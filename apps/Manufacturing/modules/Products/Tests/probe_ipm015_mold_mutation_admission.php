@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -14,11 +15,11 @@ define('APP_ROOT', $root);
 require_once $root . '/apps/Platform/Services/OrganizationMembershipResolver.php';
 require_once $root . '/apps/Platform/Services/OrganizationMembershipContext.php';
 require_once $root . '/apps/Platform/modules/Organization/Contracts/OrganizationMembershipRepositoryContract.php';
-require_once $root . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once $root . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once $root . '/apps/Manufacturing/modules/Products/Services/ProductMoldOwnership.php';
 require_once $root . '/apps/Manufacturing/modules/Products/Services/ProductMoldMutationAdmission.php';
 
-$repo = new class implements \Plugins\Organization\Contracts\OrganizationMembershipRepositoryContract {
+$repo = new class () implements \Plugins\Organization\Contracts\OrganizationMembershipRepositoryContract {
     public function listEvidenceForUser(int $userId, \DateTimeInterface $observedAt): array
     {
         return [[
@@ -32,11 +33,26 @@ $repo = new class implements \Plugins\Organization\Contracts\OrganizationMembers
             'valid_until' => null,
         ]];
     }
-    public function findById(int $membershipId): ?array { return null; }
-    public function create(array $command): array { return ['ok' => false]; }
-    public function activate(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt): array { return ['ok' => false]; }
-    public function revoke(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt, string $reason): array { return ['ok' => false]; }
-    public function replaceActive(int $userId, int $organizationId, array $command, int $actorUserId, \DateTimeInterface $observedAt): array { return ['ok' => false]; }
+    public function findById(int $membershipId): ?array
+    {
+        return null;
+    }
+    public function create(array $command): array
+    {
+        return ['ok' => false];
+    }
+    public function activate(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt): array
+    {
+        return ['ok' => false];
+    }
+    public function revoke(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt, string $reason): array
+    {
+        return ['ok' => false];
+    }
+    public function replaceActive(int $userId, int $organizationId, array $command, int $actorUserId, \DateTimeInterface $observedAt): array
+    {
+        return ['ok' => false];
+    }
 };
 
 $user = static fn (): array => ['id' => 9001];
@@ -116,12 +132,16 @@ $check(str_contains($controller, 'ProductMoldMutationAdmission::admitDeletion(')
 $check(str_contains($controller, 'organization_id, '), 'active creation path persists derived ownership');
 $check(str_contains($controller, 'organization_id=? LIMIT 1'), 'active deletion read selects ownership before mutation');
 $check(str_contains($controller, 'AND organization_id=? LIMIT 1'), 'active deletion mutation is owner-scoped');
-$check(substr_count($routes, "post('/apps/manufacturing/products/molds/add'") === 1
+$check(
+    substr_count($routes, "post('/apps/manufacturing/products/molds/add'") === 1
     && substr_count($routes, "post('/products/molds/add'") === 1,
-    'canonical and compatibility creation aliases remain equivalent');
-$check(substr_count($routes, "post('/apps/manufacturing/products/molds/delete'") === 1
+    'canonical and compatibility creation aliases remain equivalent'
+);
+$check(
+    substr_count($routes, "post('/apps/manufacturing/products/molds/delete'") === 1
     && substr_count($routes, "post('/products/molds/delete'") === 1,
-    'canonical and compatibility deletion aliases remain equivalent');
+    'canonical and compatibility deletion aliases remain equivalent'
+);
 $check(substr_count($routes, '$_POST[\'organization_id\'] ?? null') >= 1, 'deletion aliases forward one organization selection');
 $check(str_contains($migration, 'organization_id INT NULL'), 'activation remains dependent on nullable Migration 016');
 

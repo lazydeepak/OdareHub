@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -36,8 +37,7 @@ $reportService = (string)file_get_contents($root . '/apps/Procurement/Services/P
 $check(!str_contains($reportService, 'JOIN products'), 'Procurement reports no longer JOIN the products master directly (Pass 227)');
 $check(str_contains($reportService, 'fillProductLabels'), 'Procurement reports fill labels through the catalog seam (Pass 227)');
 
-$shim = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php');
-$check(str_contains($shim, 'Apps\\Catalog\\Services\\ProductReadService'), 'Manufacturing ProductReadService is a Catalog compatibility shim (Pass 231)');
+$check(!file_exists($root . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php'), 'Catalog ProductReadService shim retired after consumer migration (Pass 329)');
 $check(str_contains($readService, 'findAnyById') && str_contains($readService, 'adminLabelsByIds') && str_contains($readService, 'countActiveProducts'), 'admin-utility catalog reads exist for QRCode (Pass 231)');
 $qrcode = (string)file_get_contents($root . '/apps/Platform/modules/QRCode/Controllers/QRCodeController.php');
 $check(!str_contains($qrcode, 'FROM products') && !str_contains($qrcode, 'JOIN products'), 'QRCode no longer queries the products master directly (Pass 231)');

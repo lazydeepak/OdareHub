@@ -8135,6 +8135,13 @@ Status: Pass 327 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 328 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 329 — Shim disposition complete: shims deleted (2026-12-28)
+
+- Catalog shim migration closed: final runtime path refs (PartDetail lazy require, Manufacturing bootstrap require, ScanAdmission, MoldOwnership same-directory requires) repointed to Catalog; test/probe consumers repointed (catalog-independence asserts shim absence; source probes read Catalog files with contract-accurate assertions); the three `Plugins\Products` shim files deleted after zero-consumer verification. A same-directory require in MoldOwnership initially 500'd Parts Detail in live verification and was fixed in-pass (repointed + imported) before publish — served Parts Detail re-verified.
+- Verification: `catalog-independence` PASS; `ipm-consolidated` PASS; source probes ipm010 24/24, scan 37/37, detail 20/20, read 14/14, qr 11/11; mold probes baseline-identical; served-bootstrap-loading PASS (35/35); PHPStan OK; CS clean.
+
+Status: Pass 329 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

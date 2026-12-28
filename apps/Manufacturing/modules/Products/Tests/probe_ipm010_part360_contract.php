@@ -1,10 +1,11 @@
 <?php
+
 declare(strict_types=1);
 
 $root = dirname(__DIR__, 5);
-$scope = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php');
+$scope = (string)file_get_contents($root . '/apps/Catalog/Services/ProductOrganizationScope.php');
 $scan = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductScanAdmissionService.php');
-$read = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php');
+$read = (string)file_get_contents($root . '/apps/Catalog/Services/ProductReadService.php');
 $controller = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Controllers/ProductsController.php');
 $routes = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/routes.php');
 $part360 = (string)file_get_contents($root . '/apps/Manufacturing/modules/Products/Services/Part360Service.php');

@@ -1,11 +1,12 @@
 <?php
+
 declare(strict_types=1);
 
 $root = dirname(__DIR__, 5);
 $routesPath = $root . '/apps/Manufacturing/modules/Products/routes.php';
 $controllerPath = $root . '/apps/Manufacturing/modules/Products/Controllers/ProductsController.php';
 $servicePath = $root . '/apps/Manufacturing/modules/Products/Services/Part360Service.php';
-$readPath = $root . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
+$readPath = $root . '/apps/Catalog/Services/ProductReadService.php';
 
 $routes = (string)file_get_contents($routesPath);
 $controller = (string)file_get_contents($controllerPath);
@@ -32,7 +33,7 @@ $check(str_contains($detailRoutes, '$router->get(\'/apps/manufacturing/products/
 $check(str_contains($detailRoutes, '$target = \'/apps/manufacturing/products/360\''), 'legacy detail alias redirects to canonical route');
 $check(str_contains($routes, 'ProductsController::part360($view, (int)($_GET[\'id\'] ?? 0))'), 'canonical route invokes the existing detail handler');
 $check(str_contains($detailRoutes, "acl_require('products.360.view'"), 'detail route retains existing ACL admission');
-$check(!str_contains($detailRoutes, "organization_id'] ?? null"), 'detail route does not currently establish organization selection');
+$check(!str_contains($detailRoutes, '(int)($_POST[\'organization_id\']'), 'routes do not coerce organization input as authorization (resolver input only)');
 $check(str_contains($controller, 'Part360Service::buildWithScopedMolds'), 'detail handler uses the scoped mold Part360 entry point');
 $check(str_contains($controller, 'ProductOrganizationScope::resolve($_GET'), 'detail handler resolves organization membership through the Products adapter');
 $check(str_contains($service, 'WHERE p.id = ?'), 'Part360 primary Product lookup is by ID only');

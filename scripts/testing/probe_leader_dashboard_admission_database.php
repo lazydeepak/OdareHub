@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -89,7 +90,7 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/PartsMast
 require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcLeaderDashboardService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineLeaderDashboardService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/OperatorLayerAdapters/AssemblyAdapter.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/ProcessingOperationService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchLeaderDashboardService.php';
@@ -104,7 +105,7 @@ $GLOBALS['dashboardAdmissionContext'] = ['scope' => ['machine_ids' => [], 'part_
 if (!function_exists('platform_user_access_policy_contract')) {
     function platform_user_access_policy_contract(): object
     {
-        return new class {
+        return new class () {
             public function isAppEnabled(string $app): bool
             {
                 return $app === 'manufacturing';
@@ -120,7 +121,7 @@ if (!function_exists('platform_user_access_policy_contract')) {
 if (!function_exists('platform_user_context_contract')) {
     function platform_user_context_contract(): object
     {
-        return new class {
+        return new class () {
             public function resolveUserContext(?array $user): array
             {
                 return $GLOBALS['dashboardAdmissionContext'];
@@ -213,8 +214,10 @@ DB::query(
 $check($actorAId > 0, 'organization-A actor seeded');
 
 $insertProduct = static function (?int $organizationId, string $label): int {
-    DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
-        [$label, $label . '-' . bin2hex(random_bytes(3)), $organizationId]);
+    DB::query(
+        'INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)',
+        [$label, $label . '-' . bin2hex(random_bytes(3)), $organizationId]
+    );
     return (int)DB::conn()->insert_id;
 };
 $productA = $insertProduct($orgA, 'Admission A part');
@@ -336,8 +339,10 @@ $check(
 // Machine leader dashboard (Pass 19 admission): actor A sees A-owned and
 // legacy machines/plans, never B-owned; null user keeps previous behavior.
 $insertMachine = static function (?int $organizationId, string $label) use ($suffix): int {
-    DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,1)',
-        [$label . '-' . $suffix . '-' . bin2hex(random_bytes(3)), $label, $organizationId, 'Available']);
+    DB::query(
+        'INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,1)',
+        [$label . '-' . $suffix . '-' . bin2hex(random_bytes(3)), $label, $organizationId, 'Available']
+    );
     return (int)DB::conn()->insert_id;
 };
 $machineA = $insertMachine($orgA, 'Admission machine A');
@@ -455,14 +460,23 @@ $processingIdsOf = static function (array $rows, string $key = 'product_id'): ar
     return $ids;
 };
 $processingProductIds = $processingIdsOf((array)($processingForA['products'] ?? []), 'id');
-$check(in_array($productA, $processingProductIds, true) && !in_array($productB, $processingProductIds, true) && in_array($productLegacy, $processingProductIds, true),
-    'processing projection: product selector excludes foreign organization', json_encode($processingProductIds));
+$check(
+    in_array($productA, $processingProductIds, true) && !in_array($productB, $processingProductIds, true) && in_array($productLegacy, $processingProductIds, true),
+    'processing projection: product selector excludes foreign organization',
+    json_encode($processingProductIds)
+);
 $processingAssemblyIds = $processingIdsOf((array)($processingForA['assembly_rows'] ?? []));
-$check(in_array($productA, $processingAssemblyIds, true) && !in_array($productB, $processingAssemblyIds, true) && in_array($productLegacy, $processingAssemblyIds, true),
-    'processing projection: assembly rows exclude foreign organization', json_encode($processingAssemblyIds));
+$check(
+    in_array($productA, $processingAssemblyIds, true) && !in_array($productB, $processingAssemblyIds, true) && in_array($productLegacy, $processingAssemblyIds, true),
+    'processing projection: assembly rows exclude foreign organization',
+    json_encode($processingAssemblyIds)
+);
 $processingQcIds = $processingIdsOf((array)($processingForA['qc_rows'] ?? []));
-$check(in_array($productA, $processingQcIds, true) && !in_array($productB, $processingQcIds, true) && in_array($productLegacy, $processingQcIds, true),
-    'processing projection: QC rows exclude foreign organization', json_encode($processingQcIds));
+$check(
+    in_array($productA, $processingQcIds, true) && !in_array($productB, $processingQcIds, true) && in_array($productLegacy, $processingQcIds, true),
+    'processing projection: QC rows exclude foreign organization',
+    json_encode($processingQcIds)
+);
 
 $processingForNull = ProcessingOperationService::operatorFocus(date('Y-m-d'), null, 0, 'operator');
 $check(($processingForNull['authorized'] ?? true) === false, 'processing projection: null actor fails closed unauthorized');
@@ -494,27 +508,36 @@ $check(!in_array($productB, $dispatchReadyIds, true), 'dispatch dashboard: organ
 $check(in_array($productLegacy, $dispatchReadyIds, true), 'dispatch dashboard: organization-A actor keeps legacy NULL-owned visibility', json_encode($dispatchReadyIds));
 
 $dispatchForNull = DispatchLeaderDashboardService::build(['date' => date('Y-m-d')], null);
-$check(($dispatchForNull['ready_now'] ?? null) === [] && (int)($dispatchForNull['kpi']['ready_now'] ?? -1) === 0,
-    'dispatch dashboard: unresolved actor fails closed to empty payload');
+$check(
+    ($dispatchForNull['ready_now'] ?? null) === [] && (int)($dispatchForNull['kpi']['ready_now'] ?? -1) === 0,
+    'dispatch dashboard: unresolved actor fails closed to empty payload'
+);
 
 // Coverage adapter (pre-existing explicit-actor admission): A actor sees
 // A + legacy demand only; unresolved actor fails closed with error state.
 $coverageForA = CoverageAdapter::getData(['id' => $actorAId]);
 $check((int)($coverageForA['summary']['open_orders'] ?? -1) === 2, 'coverage adapter: organization-A actor counts own + legacy orders only', (string)($coverageForA['summary']['open_orders'] ?? 'none'));
-$check((float)($coverageForA['summary']['demand_qty'] ?? -1) === 20.0 && (float)($coverageForA['summary']['shortage_qty'] ?? -1) === 10.0,
-    'coverage adapter: A actor demand/shortage exclude foreign organization');
+$check(
+    (float)($coverageForA['summary']['demand_qty'] ?? -1) === 20.0 && (float)($coverageForA['summary']['shortage_qty'] ?? -1) === 10.0,
+    'coverage adapter: A actor demand/shortage exclude foreign organization'
+);
 $coverageCriticalIds = [];
 foreach ((array)($coverageForA['critical_orders'] ?? []) as $coverageRow) {
     if (is_array($coverageRow) && isset($coverageRow['product_id'])) {
         $coverageCriticalIds[] = (int)$coverageRow['product_id'];
     }
 }
-$check(in_array($productA, $coverageCriticalIds, true) && !in_array($productB, $coverageCriticalIds, true) && in_array($productLegacy, $coverageCriticalIds, true),
-    'coverage adapter: critical orders exclude foreign organization', json_encode($coverageCriticalIds));
+$check(
+    in_array($productA, $coverageCriticalIds, true) && !in_array($productB, $coverageCriticalIds, true) && in_array($productLegacy, $coverageCriticalIds, true),
+    'coverage adapter: critical orders exclude foreign organization',
+    json_encode($coverageCriticalIds)
+);
 
 $coverageForNull = CoverageAdapter::getData(null);
-$check(($coverageForNull['error'] ?? '') !== '' && (int)($coverageForNull['summary']['open_orders'] ?? -1) === 0,
-    'coverage adapter: unresolved actor fails closed');
+$check(
+    ($coverageForNull['error'] ?? '') !== '' && (int)($coverageForNull['summary']['open_orders'] ?? -1) === 0,
+    'coverage adapter: unresolved actor fails closed'
+);
 
 // Materials adapter (pre-existing explicit-actor admission): visibility
 // derives through active part_material_map rows; unmapped materials stay
@@ -540,21 +563,28 @@ $insertMap($productLegacy, $materialLegacy);
 $check($materialA > 0 && $materialB > 0 && $materialLegacy > 0 && $materialGlobal > 0, 'materials seeded for A, B, legacy and global');
 
 $materialsForA = MaterialsAdapter::getData(['id' => $actorAId]);
-$check((int)($materialsForA['kpi']['total_materials'] ?? -1) === 3,
+$check(
+    (int)($materialsForA['kpi']['total_materials'] ?? -1) === 3,
     'materials adapter: organization-A actor sees own + legacy + unmapped materials only',
-    (string)($materialsForA['kpi']['total_materials'] ?? 'none'));
+    (string)($materialsForA['kpi']['total_materials'] ?? 'none')
+);
 $materialsLowIds = [];
 foreach ((array)($materialsForA['low_stock'] ?? []) as $materialRow) {
     if (is_array($materialRow) && isset($materialRow['id'])) {
         $materialsLowIds[] = (int)$materialRow['id'];
     }
 }
-$check(in_array($materialA, $materialsLowIds, true) && !in_array($materialB, $materialsLowIds, true) && in_array($materialLegacy, $materialsLowIds, true) && in_array($materialGlobal, $materialsLowIds, true),
-    'materials adapter: low-stock rows exclude foreign-mapped material', json_encode($materialsLowIds));
+$check(
+    in_array($materialA, $materialsLowIds, true) && !in_array($materialB, $materialsLowIds, true) && in_array($materialLegacy, $materialsLowIds, true) && in_array($materialGlobal, $materialsLowIds, true),
+    'materials adapter: low-stock rows exclude foreign-mapped material',
+    json_encode($materialsLowIds)
+);
 
 $materialsForNull = MaterialsAdapter::getData(null);
-$check(($materialsForNull['error'] ?? '') !== '' && (int)($materialsForNull['kpi']['total_materials'] ?? -1) === 0,
-    'materials adapter: unresolved actor fails closed');
+$check(
+    ($materialsForNull['error'] ?? '') !== '' && (int)($materialsForNull['kpi']['total_materials'] ?? -1) === 0,
+    'materials adapter: unresolved actor fails closed'
+);
 
 // Production focus queue (operatorFocus): queue rows are organization
 // filtered (legacy NULL always, owned by membership); the Pass 57 status
@@ -661,33 +691,46 @@ foreach ((array)($printPackForA['plans'] ?? []) as $printPlan) {
         $printPlanIds[] = (int)$printPlan['id'];
     }
 }
-$check(in_array($planA, $printPlanIds, true) && !in_array($planB, $printPlanIds, true) && in_array($planLegacy, $printPlanIds, true),
-    'print pack: plans exclude foreign organization, keep legacy', json_encode($printPlanIds));
+$check(
+    in_array($planA, $printPlanIds, true) && !in_array($planB, $printPlanIds, true) && in_array($planLegacy, $printPlanIds, true),
+    'print pack: plans exclude foreign organization, keep legacy',
+    json_encode($printPlanIds)
+);
 $printAssignmentMachines = [];
 foreach ((array)($printPackForA['assignments'] ?? []) as $printAssignment) {
     if (is_array($printAssignment)) {
         $printAssignmentMachines[] = (string)($printAssignment['machine'] ?? '');
     }
 }
-$check($printAssignmentMachines !== [] && !in_array('Admission machine B', array_map(static fn (string $name): string => trim((string)preg_replace('/\s*\d+$/', '', $name)), $printAssignmentMachines), true) || !in_array($machineB, array_map(static fn (array $row): int => (int)($row['machine_id'] ?? 0), (array)($printPackForA['plans'] ?? [])), true),
-    'print pack: assignments/plans exclude foreign machine');
+$check(
+    $printAssignmentMachines !== [] && !in_array('Admission machine B', array_map(static fn (string $name): string => trim((string)preg_replace('/\s*\d+$/', '', $name)), $printAssignmentMachines), true) || !in_array($machineB, array_map(static fn (array $row): int => (int)($row['machine_id'] ?? 0), (array)($printPackForA['plans'] ?? [])), true),
+    'print pack: assignments/plans exclude foreign machine'
+);
 $printPackForNull = ProductionOperationService::leaderPrintPack(date('Y-m-d'), null);
-$check(($printPackForNull['state'] ?? '') === 'unavailable' && ($printPackForNull['plans'] ?? null) === [],
-    'print pack: null actor yields unavailable empty pack');
-$check(($printPackForA['roster']['state'] ?? '') === 'recorded' && (int)($printPackForA['roster']['day_count'] ?? -1) === 0,
+$check(
+    ($printPackForNull['state'] ?? '') === 'unavailable' && ($printPackForNull['plans'] ?? null) === [],
+    'print pack: null actor yields unavailable empty pack'
+);
+$check(
+    ($printPackForA['roster']['state'] ?? '') === 'recorded' && (int)($printPackForA['roster']['day_count'] ?? -1) === 0,
     'print pack: roster recorded and leave-filtered (seeded staff on leave)',
-    json_encode($printPackForA['roster']['day_count'] ?? null));
+    json_encode($printPackForA['roster']['day_count'] ?? null)
+);
 
 // Creation briefing (leaderCreateBriefing): comparison evidence is
 // membership-filtered; auto slot evidence reports the next free sequence
 // for the seeded machine/date; explicit occupied sequence stays occupied.
 $_SESSION['user_id'] = $actorAId;
 $briefingA = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId]);
-$check(($briefingA['slot_state'] ?? '') === 'free' && (int)($briefingA['next_free_sequence'] ?? 0) === 2,
+$check(
+    ($briefingA['slot_state'] ?? '') === 'free' && (int)($briefingA['next_free_sequence'] ?? 0) === 2,
     'briefing: auto slot free at next sequence for seeded machine/date',
-    (string)($briefingA['slot_state'] ?? '') . '/' . (string)($briefingA['next_free_sequence'] ?? 'none'));
-$check((int)(($briefingA['comparison_row']['product_id'] ?? 0)) === $productA,
-    'briefing: comparison evidence resolves for admitted product');
+    (string)($briefingA['slot_state'] ?? '') . '/' . (string)($briefingA['next_free_sequence'] ?? 'none')
+);
+$check(
+    (int)(($briefingA['comparison_row']['product_id'] ?? 0)) === $productA,
+    'briefing: comparison evidence resolves for admitted product'
+);
 $briefingOccupied = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 1);
 $check(($briefingOccupied['slot_state'] ?? '') === 'occupied', 'briefing: explicit seeded sequence reports occupied');
 $briefingB = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productB, $machineB, ['id' => $actorAId]);
@@ -721,22 +764,30 @@ foreach ((array)($focusExactA['recorded_entries'] ?? []) as $exactEntry) {
 $check(in_array($entryA, $exactEntryIds, true) && !in_array($entryB, $exactEntryIds, true), 'exact plan: admitted entries visible, foreign entries absent', json_encode($exactEntryIds));
 
 $focusExactB = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planB);
-$check(($focusExactB['recorded_entries_state'] ?? '') === 'denied' && ($focusExactB['recorded_entries'] ?? null) === [],
-    'exact plan: foreign plan denies recorded entries without disclosure');
+$check(
+    ($focusExactB['recorded_entries_state'] ?? '') === 'denied' && ($focusExactB['recorded_entries'] ?? null) === [],
+    'exact plan: foreign plan denies recorded entries without disclosure'
+);
 
 // Exact-plan planning readiness states (Pass 25): admitted plan stamps
 // admitted, foreign plan stamps membership_required, legacy plan stamps
 // legacy_plan — demand comparison stays available in the latter two.
-$check(($focusExactA['planning']['readiness_state'] ?? '') === 'admitted',
+$check(
+    ($focusExactA['planning']['readiness_state'] ?? '') === 'admitted',
     'exact plan planning: admitted plan readiness_state is admitted',
-    (string)($focusExactA['planning']['readiness_state'] ?? 'none'));
-$check(($focusExactB['planning']['readiness_state'] ?? '') === 'membership_required',
+    (string)($focusExactA['planning']['readiness_state'] ?? 'none')
+);
+$check(
+    ($focusExactB['planning']['readiness_state'] ?? '') === 'membership_required',
     'exact plan planning: foreign plan readiness_state is membership_required',
-    (string)($focusExactB['planning']['readiness_state'] ?? 'none'));
+    (string)($focusExactB['planning']['readiness_state'] ?? 'none')
+);
 $focusExactLegacy = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planLegacy);
-$check(($focusExactLegacy['planning']['readiness_state'] ?? '') === 'legacy_plan',
+$check(
+    ($focusExactLegacy['planning']['readiness_state'] ?? '') === 'legacy_plan',
     'exact plan planning: legacy plan readiness_state is legacy_plan',
-    (string)($focusExactLegacy['planning']['readiness_state'] ?? 'none'));
+    (string)($focusExactLegacy['planning']['readiness_state'] ?? 'none')
+);
 
 // Briefing material estimate (pinned mold/revision): admitted org mold
 // with combined-mode config yields gross material when demand exceeds
@@ -745,8 +796,10 @@ $orderAExtra = $insertOrder($productA, 'extra');
 DB::query('UPDATE part_material_map SET qty_per_part = 2, uom = ? WHERE product_id = ? AND material_id = ?', ['kg', $productA, $materialA]);
 $mapARow = DB::fetchOne('SELECT id FROM part_material_map WHERE product_id = ? AND material_id = ? LIMIT 1', [$productA, $materialA]);
 $insertMoldRow = static function (int $productId, int $organizationId, string $code): int {
-    DB::query('INSERT INTO part_molds (organization_id, product_id, mold_code, mold_name, cavity_count, status) VALUES (?,?,?,?,2,?)',
-        [$organizationId, $productId, $code, 'Admission mold ' . $code, 'active']);
+    DB::query(
+        'INSERT INTO part_molds (organization_id, product_id, mold_code, mold_name, cavity_count, status) VALUES (?,?,?,?,2,?)',
+        [$organizationId, $productId, $code, 'Admission mold ' . $code, 'active']
+    );
     return (int)DB::conn()->insert_id;
 };
 $insertRevisionRow = static function (int $moldId, int $organizationId, int $mappingId) use ($actorAId): int {
@@ -766,21 +819,27 @@ $check($orderAExtra > 0 && $moldA > 0 && $revisionA > 0 && $moldForeign > 0 && $
 
 $_SESSION['user_id'] = $actorAId;
 $briefingEstimate = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 0, $moldA, $revisionA);
-$check(is_numeric($briefingEstimate['material_estimate']['gross_material'] ?? null) && (float)$briefingEstimate['material_estimate']['gross_material'] > 0,
+$check(
+    is_numeric($briefingEstimate['material_estimate']['gross_material'] ?? null) && (float)$briefingEstimate['material_estimate']['gross_material'] > 0,
     'briefing estimate: admitted pinned mold yields positive gross material',
-    json_encode($briefingEstimate['material_estimate'] ?? null));
+    json_encode($briefingEstimate['material_estimate'] ?? null)
+);
 $briefingForeignEstimate = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 0, $moldForeign, $revisionForeign);
-$check(($briefingForeignEstimate['material_estimate'] ?? null) === [] || !isset($briefingForeignEstimate['material_estimate']['gross_material']),
-    'briefing estimate: foreign mold/revision yields no estimate');
+$check(
+    ($briefingForeignEstimate['material_estimate'] ?? null) === [] || !isset($briefingForeignEstimate['material_estimate']['gross_material']),
+    'briefing estimate: foreign mold/revision yields no estimate'
+);
 
 // Briefing runtime overflow (Pass 28 evidence family): seeded plan runtime
 // 23h leaves one hour; a 2h runtime request must flag day overflow.
 DB::query('UPDATE production_plans SET runtime = 23 WHERE id = ?', [$planA]);
 $_SESSION['user_id'] = $actorAId;
 $briefingOverflow = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 0, 0, 0, 2.0);
-$check(($briefingOverflow['runtime_overflow'] ?? null) === true && is_numeric($briefingOverflow['day_runtime_total'] ?? null) && (float)$briefingOverflow['day_runtime_total'] === 23.0,
+$check(
+    ($briefingOverflow['runtime_overflow'] ?? null) === true && is_numeric($briefingOverflow['day_runtime_total'] ?? null) && (float)$briefingOverflow['day_runtime_total'] === 23.0,
     'briefing: runtime request beyond remaining day capacity flags overflow',
-    json_encode([$briefingOverflow['runtime_overflow'] ?? null, $briefingOverflow['day_runtime_total'] ?? null]));
+    json_encode([$briefingOverflow['runtime_overflow'] ?? null, $briefingOverflow['day_runtime_total'] ?? null])
+);
 $briefingFits = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 0, 0, 0, 0.5);
 $check(($briefingFits['runtime_overflow'] ?? null) === false, 'briefing: runtime within remaining day capacity does not flag overflow');
 
@@ -796,8 +855,11 @@ foreach ((array)($briefingSeq1['free_machines'] ?? []) as $freeRow) {
         $freeSeq1Ids[] = (int)$freeRow['id'];
     }
 }
-$check(!in_array($machineA, $freeSeq1Ids, true) && !in_array($machineLegacy, $freeSeq1Ids, true),
-    'briefing free machines: occupied sequence excludes booked machines', json_encode($freeSeq1Ids));
+$check(
+    !in_array($machineA, $freeSeq1Ids, true) && !in_array($machineLegacy, $freeSeq1Ids, true),
+    'briefing free machines: occupied sequence excludes booked machines',
+    json_encode($freeSeq1Ids)
+);
 $briefingSeq2 = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 2);
 $freeSeq2ById = [];
 foreach ((array)($briefingSeq2['free_machines'] ?? []) as $freeRow) {
@@ -805,9 +867,11 @@ foreach ((array)($briefingSeq2['free_machines'] ?? []) as $freeRow) {
         $freeSeq2ById[(int)$freeRow['id']] = (string)($freeRow['state'] ?? '');
     }
 }
-$check(($freeSeq2ById[$machineA] ?? '') === 'available',
+$check(
+    ($freeSeq2ById[$machineA] ?? '') === 'available',
     'briefing free machines: admitted machine available at next sequence',
-    json_encode($freeSeq2ById));
+    json_encode($freeSeq2ById)
+);
 
 // Briefing selected-machine evidence: availability resolves available for
 // the freshly observed admitted machine, catalog capacity surfaces, and
@@ -815,14 +879,20 @@ $check(($freeSeq2ById[$machineA] ?? '') === 'available',
 DB::query('UPDATE machines SET capacity_per_hour = 12.5 WHERE id = ?', [$machineA]);
 $_SESSION['user_id'] = $actorAId;
 $briefingEvidence = ProductionOperationService::leaderCreateBriefing(date('Y-m-d'), $productA, $machineA, ['id' => $actorAId], 2);
-$check(($briefingEvidence['machine_availability']['state'] ?? '') === 'available',
+$check(
+    ($briefingEvidence['machine_availability']['state'] ?? '') === 'available',
     'briefing evidence: admitted machine availability resolves available',
-    (string)($briefingEvidence['machine_availability']['state'] ?? 'none'));
-$check(is_numeric($briefingEvidence['machine_catalog_capacity'] ?? null) && (float)$briefingEvidence['machine_catalog_capacity'] === 12.5,
-    'briefing evidence: catalog capacity surfaces for admitted machine');
-$check((int)($briefingEvidence['roster']['day_count'] ?? -1) === 0 && (int)($briefingEvidence['on_leave']['count'] ?? -1) === 1,
+    (string)($briefingEvidence['machine_availability']['state'] ?? 'none')
+);
+$check(
+    is_numeric($briefingEvidence['machine_catalog_capacity'] ?? null) && (float)$briefingEvidence['machine_catalog_capacity'] === 12.5,
+    'briefing evidence: catalog capacity surfaces for admitted machine'
+);
+$check(
+    (int)($briefingEvidence['roster']['day_count'] ?? -1) === 0 && (int)($briefingEvidence['on_leave']['count'] ?? -1) === 1,
     'briefing evidence: roster is leave-filtered with one on-leave staff',
-    json_encode([$briefingEvidence['roster']['day_count'] ?? null, $briefingEvidence['on_leave']['count'] ?? null]));
+    json_encode([$briefingEvidence['roster']['day_count'] ?? null, $briefingEvidence['on_leave']['count'] ?? null])
+);
 
 // Exact-plan QC evidence: seeded linked inspection must not surface
 // without the QC leader-view permission, even on the admitted plan.
@@ -850,46 +920,60 @@ foreach ((array)($focusQc['recorded_entries'] ?? []) as $qcFocusEntry) {
 }
 // The disposable seeds no QC leader-view ACL grant, so the honest
 // observable contract is fail-closed withholding (not empty evidence).
-$check($qcStateForEntry === 'unavailable_under_authorization' && $qcRowCountForEntry === 0,
+$check(
+    $qcStateForEntry === 'unavailable_under_authorization' && $qcRowCountForEntry === 0,
     'qc evidence: admitted exact plan without leader-view grant withholds rows fail-closed',
-    (string)$qcStateForEntry . '/' . $qcRowCountForEntry);
-$check($handoffStateForEntry === 'unavailable_under_authorization',
+    (string)$qcStateForEntry . '/' . $qcRowCountForEntry
+);
+$check(
+    $handoffStateForEntry === 'unavailable_under_authorization',
     'handoff evidence: admitted exact plan without handoff-view grant withholds tracking fail-closed',
-    (string)$handoffStateForEntry);
-$check($dispositionKeysPresent === false,
-    'disposition evidence: keys absent behind the QC authorization gate on exact plan');
+    (string)$handoffStateForEntry
+);
+$check(
+    $dispositionKeysPresent === false,
+    'disposition evidence: keys absent behind the QC authorization gate on exact plan'
+);
 
 // Production-focus today aggregates (Pass 85): KPI summary tiles and
 // coverage-risk rows are membership-filtered like every other focus
 // dataset (previously assignment-scoped only, leaking foreign counts).
 $_SESSION['user_id'] = $actorAId;
 $focusSummary = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
-$check((int)($focusSummary['summary']['low_coverage'] ?? -1) === 4 && (int)($focusSummary['summary']['shortage_parts'] ?? -1) === 4 && (int)($focusSummary['summary']['at_risk_today'] ?? -1) === 4,
+$check(
+    (int)($focusSummary['summary']['low_coverage'] ?? -1) === 4 && (int)($focusSummary['summary']['shortage_parts'] ?? -1) === 4 && (int)($focusSummary['summary']['at_risk_today'] ?? -1) === 4,
     'production focus summary: today tiles exclude foreign-organization orders',
-    json_encode($focusSummary['summary'] ?? null));
+    json_encode($focusSummary['summary'] ?? null)
+);
 $focusCoverageIds = [];
 foreach ((array)($focusSummary['coverage_rows'] ?? []) as $focusCoverageRow) {
     if (is_array($focusCoverageRow) && isset($focusCoverageRow['part_id'])) {
         $focusCoverageIds[] = (int)$focusCoverageRow['part_id'];
     }
 }
-$check(in_array($productA, $focusCoverageIds, true) && !in_array($productB, $focusCoverageIds, true) && in_array($productLegacy, $focusCoverageIds, true) && in_array($productUrgent, $focusCoverageIds, true),
+$check(
+    in_array($productA, $focusCoverageIds, true) && !in_array($productB, $focusCoverageIds, true) && in_array($productLegacy, $focusCoverageIds, true) && in_array($productUrgent, $focusCoverageIds, true),
     'production focus coverage: foreign product rows excluded, admitted rows present',
-    json_encode($focusCoverageIds));
+    json_encode($focusCoverageIds)
+);
 
 // Overstock tile filtering (Pass 85 sibling query): foreign overstock
 // must not count; admitted overstock must.
 DB::query('UPDATE daily_orders SET usable_stock_qty = 999 WHERE product_id = ?', [$productB]);
 $_SESSION['user_id'] = $actorAId;
 $focusOverstockForeign = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
-$check((int)($focusOverstockForeign['summary']['overstock_parts'] ?? -1) === 0,
+$check(
+    (int)($focusOverstockForeign['summary']['overstock_parts'] ?? -1) === 0,
     'production focus overstock: foreign overstock excluded from tile count',
-    (string)($focusOverstockForeign['summary']['overstock_parts'] ?? 'none'));
+    (string)($focusOverstockForeign['summary']['overstock_parts'] ?? 'none')
+);
 DB::query('UPDATE daily_orders SET usable_stock_qty = 999 WHERE product_id = ?', [$productA]);
 $focusOverstockOwn = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
-$check((int)($focusOverstockOwn['summary']['overstock_parts'] ?? -1) === 1,
+$check(
+    (int)($focusOverstockOwn['summary']['overstock_parts'] ?? -1) === 1,
     'production focus overstock: admitted overstock counted',
-    (string)($focusOverstockOwn['summary']['overstock_parts'] ?? 'none'));
+    (string)($focusOverstockOwn['summary']['overstock_parts'] ?? 'none')
+);
 
 // No-membership actor (Pass 85 predicate empty-evidence branch): today
 // aggregates and queue collapse to legacy NULL-owned rows only.
@@ -901,27 +985,33 @@ $userCId = (int)DB::conn()->insert_id;
 $check($userCId > 0, 'no-membership actor seeded');
 $_SESSION['user_id'] = $userCId;
 $focusNoMember = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $userCId]);
-$check((int)($focusNoMember['summary']['low_coverage'] ?? -1) === 1 && (int)($focusNoMember['summary']['shortage_parts'] ?? -1) === 1,
+$check(
+    (int)($focusNoMember['summary']['low_coverage'] ?? -1) === 1 && (int)($focusNoMember['summary']['shortage_parts'] ?? -1) === 1,
     'production focus summary: no-membership actor sees legacy-only today counts',
-    json_encode($focusNoMember['summary'] ?? null));
+    json_encode($focusNoMember['summary'] ?? null)
+);
 $noMemberCoverageIds = [];
 foreach ((array)($focusNoMember['coverage_rows'] ?? []) as $noMemberCoverageRow) {
     if (is_array($noMemberCoverageRow) && isset($noMemberCoverageRow['part_id'])) {
         $noMemberCoverageIds[] = (int)$noMemberCoverageRow['part_id'];
     }
 }
-$check($noMemberCoverageIds === [$productLegacy],
+$check(
+    $noMemberCoverageIds === [$productLegacy],
     'production focus coverage: no-membership actor sees legacy rows only',
-    json_encode($noMemberCoverageIds));
+    json_encode($noMemberCoverageIds)
+);
 $noMemberPlanIds = [];
 foreach ((array)($focusNoMember['queue_rows'] ?? []) as $noMemberPlanRow) {
     if (is_array($noMemberPlanRow) && isset($noMemberPlanRow['id'])) {
         $noMemberPlanIds[] = (int)$noMemberPlanRow['id'];
     }
 }
-$check(in_array($planLegacy, $noMemberPlanIds, true) && !in_array($planA, $noMemberPlanIds, true) && !in_array($planB, $noMemberPlanIds, true),
+$check(
+    in_array($planLegacy, $noMemberPlanIds, true) && !in_array($planA, $noMemberPlanIds, true) && !in_array($planB, $noMemberPlanIds, true),
     'production focus queue: no-membership actor sees legacy plan only',
-    json_encode($noMemberPlanIds));
+    json_encode($noMemberPlanIds)
+);
 
 // Exact-plan status summary + lifecycle gating: admitted entry summary
 // counts the seeded Posted entry; lifecycle/QC-record capabilities stay
@@ -933,9 +1023,11 @@ foreach ((array)($focusExactA['recorded_status_summary'] ?? []) as $summaryRow) 
         break;
     }
 }
-$check($exactPostedSummary !== null && (int)($exactPostedSummary['n'] ?? 0) === 1 && (float)($exactPostedSummary['posted_good_qty'] ?? 0) === 8.0 && empty($exactPostedSummary['incomplete_posted']),
+$check(
+    $exactPostedSummary !== null && (int)($exactPostedSummary['n'] ?? 0) === 1 && (float)($exactPostedSummary['posted_good_qty'] ?? 0) === 8.0 && empty($exactPostedSummary['incomplete_posted']),
     'exact plan summary: seeded Posted entry counted with posted good qty',
-    json_encode($exactPostedSummary));
+    json_encode($exactPostedSummary)
+);
 $qcGateEntry = null;
 foreach ((array)($focusQc['recorded_entries'] ?? []) as $qcGateCandidate) {
     if (is_array($qcGateCandidate) && (int)($qcGateCandidate['id'] ?? 0) === $entryA) {
@@ -943,14 +1035,18 @@ foreach ((array)($focusQc['recorded_entries'] ?? []) as $qcGateCandidate) {
         break;
     }
 }
-$check($qcGateEntry !== null && !isset($qcGateEntry['lifecycle_actions']) && !isset($qcGateEntry['can_record_qc']) && !isset($qcGateEntry['can_disposition']),
-    'exact plan lifecycle: QC-gated capabilities absent without leader-view grant');
+$check(
+    $qcGateEntry !== null && !isset($qcGateEntry['lifecycle_actions']) && !isset($qcGateEntry['can_record_qc']) && !isset($qcGateEntry['can_disposition']),
+    'exact plan lifecycle: QC-gated capabilities absent without leader-view grant'
+);
 
 // Dispatch-draft eligibility (Pass 79 wiring): without the disposition
 // record grant seeded in the disposable, both the focus-level capability
 // and the per-entry flag must fail closed.
-$check(($focusExactA['can_prepare_dispatch_draft'] ?? null) === false,
-    'dispatch draft: focus capability fails closed without disposition-record grant');
+$check(
+    ($focusExactA['can_prepare_dispatch_draft'] ?? null) === false,
+    'dispatch draft: focus capability fails closed without disposition-record grant'
+);
 $draftEntryFlag = null;
 foreach ((array)($focusExactA['recorded_entries'] ?? []) as $draftCandidate) {
     if (is_array($draftCandidate) && (int)($draftCandidate['id'] ?? 0) === $entryA) {
@@ -968,12 +1064,16 @@ foreach ((array)($focusForA['queue_rows'] ?? []) as $setupRow) {
         $setupReasonByPlan[(int)$setupRow['id']] = (string)($setupRow['setup_evidence_reason'] ?? 'none');
     }
 }
-$check(($setupReasonByPlan[$planA] ?? '') === 'unlinked',
+$check(
+    ($setupReasonByPlan[$planA] ?? '') === 'unlinked',
     'queue setup evidence: admitted unpinned plan reports unlinked',
-    json_encode($setupReasonByPlan));
-$check(($setupReasonByPlan[$planLegacy] ?? '') === 'unauthorized',
+    json_encode($setupReasonByPlan)
+);
+$check(
+    ($setupReasonByPlan[$planLegacy] ?? '') === 'unauthorized',
     'queue setup evidence: legacy plan reports unauthorized (no org to prove)',
-    json_encode($setupReasonByPlan));
+    json_encode($setupReasonByPlan)
+);
 
 // Setup evidence positive path: pinned mold/revision + matching snapshot
 // identity resolves available evidence for the admitted queue row.
@@ -1003,9 +1103,11 @@ foreach ((array)($focusPinned['queue_rows'] ?? []) as $pinnedRow) {
         break;
     }
 }
-$check($pinnedSetupReason === 'ok' && is_array($pinnedSetupEvidence) && ($pinnedSetupEvidence['available'] ?? false) === true && (int)($pinnedSetupEvidence['revision_id'] ?? 0) === $revisionA,
+$check(
+    $pinnedSetupReason === 'ok' && is_array($pinnedSetupEvidence) && ($pinnedSetupEvidence['available'] ?? false) === true && (int)($pinnedSetupEvidence['revision_id'] ?? 0) === $revisionA,
     'queue setup evidence: pinned admitted plan resolves ok evidence',
-    json_encode($pinnedSetupEvidence));
+    json_encode($pinnedSetupEvidence)
+);
 
 // Setup-evidence negative paths: snapshot identity org mismatch and
 // missing snapshot on the pinned admitted plan fail honestly.
@@ -1076,9 +1178,11 @@ foreach ((array)($focusScoped['queue_rows'] ?? []) as $scopedRow) {
     }
 }
 $check($scopedPlanIds === [$planA], 'scoped focus: queue contains only the assigned machine/product plan', json_encode($scopedPlanIds));
-$check((int)($focusScoped['summary']['low_coverage'] ?? -1) === 2 && (int)($focusScoped['summary']['shortage_parts'] ?? -1) === 2,
+$check(
+    (int)($focusScoped['summary']['low_coverage'] ?? -1) === 2 && (int)($focusScoped['summary']['shortage_parts'] ?? -1) === 2,
     'scoped focus: summary counts only assigned-product orders',
-    json_encode($focusScoped['summary'] ?? null));
+    json_encode($focusScoped['summary'] ?? null)
+);
 $scopedCoverageIds = [];
 foreach ((array)($focusScoped['coverage_rows'] ?? []) as $scopedCoverageRow) {
     if (is_array($scopedCoverageRow) && isset($scopedCoverageRow['part_id'])) {
@@ -1093,20 +1197,26 @@ $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids
 $_SESSION['user_id'] = $actorAId;
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [-1], 'task_types' => []];
 $focusDeniedParts = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
-$check(($focusDeniedParts['authorized'] ?? true) === false && ($focusDeniedParts['queue_rows'] ?? null) === [],
-    'scoped focus: part_ids -1 sentinel denies the whole focus');
+$check(
+    ($focusDeniedParts['authorized'] ?? true) === false && ($focusDeniedParts['queue_rows'] ?? null) === [],
+    'scoped focus: part_ids -1 sentinel denies the whole focus'
+);
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [-1], 'part_ids' => [], 'task_types' => []];
 $focusDeniedMachines = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
-$check(($focusDeniedMachines['authorized'] ?? true) === false && ($focusDeniedMachines['queue_rows'] ?? null) === [],
-    'scoped focus: machine_ids -1 sentinel denies the whole focus');
+$check(
+    ($focusDeniedMachines['authorized'] ?? true) === false && ($focusDeniedMachines['queue_rows'] ?? null) === [],
+    'scoped focus: machine_ids -1 sentinel denies the whole focus'
+);
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 // Malformed exact-plan filter: authorized focus with empty queue and the
 // invalid flag set (never an unrestricted listing), default status filter.
 $_SESSION['user_id'] = $actorAId;
 $focusInvalidPlan = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, true);
-$check(($focusInvalidPlan['authorized'] ?? false) === true && ($focusInvalidPlan['plan_filter_invalid'] ?? false) === true && ($focusInvalidPlan['queue_rows'] ?? null) === [] && ($focusInvalidPlan['plan_status_filter'] ?? null) === '',
-    'malformed plan filter: authorized focus empties queue with invalid flag');
+$check(
+    ($focusInvalidPlan['authorized'] ?? false) === true && ($focusInvalidPlan['plan_filter_invalid'] ?? false) === true && ($focusInvalidPlan['queue_rows'] ?? null) === [] && ($focusInvalidPlan['plan_status_filter'] ?? null) === '',
+    'malformed plan filter: authorized focus empties queue with invalid flag'
+);
 
 // Status-filter normalization edges: unknown values mean no filter;
 // exact-plan mode ignores the filter by design (explicit navigation wins).
@@ -1118,9 +1228,11 @@ foreach ((array)($focusBogusFilter['queue_rows'] ?? []) as $bogusRow) {
         $bogusPlanIds[] = (int)$bogusRow['id'];
     }
 }
-$check(($focusBogusFilter['plan_status_filter'] ?? null) === '' && in_array($planA, $bogusPlanIds, true) && in_array($planLegacy, $bogusPlanIds, true),
+$check(
+    ($focusBogusFilter['plan_status_filter'] ?? null) === '' && in_array($planA, $bogusPlanIds, true) && in_array($planLegacy, $bogusPlanIds, true),
     'status filter: unknown value normalizes to unfiltered queue',
-    json_encode([$focusBogusFilter['plan_status_filter'] ?? null, $bogusPlanIds]));
+    json_encode([$focusBogusFilter['plan_status_filter'] ?? null, $bogusPlanIds])
+);
 $focusExactFiltered = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA, false, 'draft');
 $exactFilteredIds = [];
 foreach ((array)($focusExactFiltered['queue_rows'] ?? []) as $exactFilteredRow) {
@@ -1128,19 +1240,25 @@ foreach ((array)($focusExactFiltered['queue_rows'] ?? []) as $exactFilteredRow) 
         $exactFilteredIds[] = (int)$exactFilteredRow['id'];
     }
 }
-$check($exactFilteredIds === [$planA] && ($focusExactFiltered['plan_status_filter'] ?? '') === 'draft',
+$check(
+    $exactFilteredIds === [$planA] && ($focusExactFiltered['plan_status_filter'] ?? '') === 'draft',
     'status filter: exact-plan mode ignores filter and shows the selected plan',
-    json_encode($exactFilteredIds));
+    json_encode($exactFilteredIds)
+);
 
 // Status-filter alias/case normalization: spaced and upper-case forms
 // canonicalize to the same allowlist values (queue has no such rows).
 $_SESSION['user_id'] = $actorAId;
 $focusSpacedFilter = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'in progress');
-$check(($focusSpacedFilter['plan_status_filter'] ?? '') === 'inprogress' && ($focusSpacedFilter['queue_rows'] ?? null) === [],
-    'status filter: spaced in-progress alias canonicalizes to inprogress');
+$check(
+    ($focusSpacedFilter['plan_status_filter'] ?? '') === 'inprogress' && ($focusSpacedFilter['queue_rows'] ?? null) === [],
+    'status filter: spaced in-progress alias canonicalizes to inprogress'
+);
 $focusUpperFilter = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'DRAFT');
-$check(($focusUpperFilter['plan_status_filter'] ?? '') === 'draft' && ($focusUpperFilter['queue_rows'] ?? null) === [],
-    'status filter: upper-case draft canonicalizes to draft');
+$check(
+    ($focusUpperFilter['plan_status_filter'] ?? '') === 'draft' && ($focusUpperFilter['queue_rows'] ?? null) === [],
+    'status filter: upper-case draft canonicalizes to draft'
+);
 
 // Status filter positive InProgress path: after transitioning the seeded
 // admitted plan, inprogress (and its spaced alias) select it while the
@@ -1154,8 +1272,11 @@ foreach ((array)($focusInProgress['queue_rows'] ?? []) as $inProgressRow) {
         $inProgressIds[] = (int)$inProgressRow['id'];
     }
 }
-$check(in_array($planA, $inProgressIds, true) && !in_array($planLegacy, $inProgressIds, true),
-    'status filter: inprogress selects the transitioned admitted plan only', json_encode($inProgressIds));
+$check(
+    in_array($planA, $inProgressIds, true) && !in_array($planLegacy, $inProgressIds, true),
+    'status filter: inprogress selects the transitioned admitted plan only',
+    json_encode($inProgressIds)
+);
 $focusSpacedPositive = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'in progress');
 $spacedPositiveIds = [];
 foreach ((array)($focusSpacedPositive['queue_rows'] ?? []) as $spacedRow) {
@@ -1184,8 +1305,11 @@ foreach ((array)($focusDraftPositive['queue_rows'] ?? []) as $draftPositiveRow) 
         $draftPositiveIds[] = (int)$draftPositiveRow['id'];
     }
 }
-$check(in_array($planLegacy, $draftPositiveIds, true) && !in_array($planA, $draftPositiveIds, true),
-    'status filter: draft selects the transitioned legacy plan only', json_encode($draftPositiveIds));
+$check(
+    in_array($planLegacy, $draftPositiveIds, true) && !in_array($planA, $draftPositiveIds, true),
+    'status filter: draft selects the transitioned legacy plan only',
+    json_encode($draftPositiveIds)
+);
 $focusPlannedAfterDraft = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'planned');
 $plannedAfterDraftIds = [];
 foreach ((array)($focusPlannedAfterDraft['queue_rows'] ?? []) as $plannedAfterDraftRow) {
@@ -1193,8 +1317,11 @@ foreach ((array)($focusPlannedAfterDraft['queue_rows'] ?? []) as $plannedAfterDr
         $plannedAfterDraftIds[] = (int)$plannedAfterDraftRow['id'];
     }
 }
-$check(!in_array($planLegacy, $plannedAfterDraftIds, true),
-    'status filter: planned no longer selects the draft legacy plan', json_encode($plannedAfterDraftIds));
+$check(
+    !in_array($planLegacy, $plannedAfterDraftIds, true),
+    'status filter: planned no longer selects the draft legacy plan',
+    json_encode($plannedAfterDraftIds)
+);
 
 // Terminal exclusion: completing the seeded admitted plan removes it
 // from every browse queue (branches exclude terminal statuses), while
@@ -1208,12 +1335,16 @@ foreach ((array)($focusCompletedExcluded['queue_rows'] ?? []) as $completedRow) 
         $completedQueueIds[] = (int)$completedRow['id'];
     }
 }
-$check(!in_array($planA, $completedQueueIds, true) && in_array($planLegacy, $completedQueueIds, true),
+$check(
+    !in_array($planA, $completedQueueIds, true) && in_array($planLegacy, $completedQueueIds, true),
     'queue branches: completed plan excluded from unfiltered queue, draft legacy remains',
-    json_encode($completedQueueIds));
+    json_encode($completedQueueIds)
+);
 $focusCompletedFilter = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, false, 'completed');
-$check(($focusCompletedFilter['plan_status_filter'] ?? null) === '' && !in_array($planA, array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($focusCompletedFilter['queue_rows'] ?? [])), true),
-    'status filter: completed is not an allowlisted value and normalizes to unfiltered');
+$check(
+    ($focusCompletedFilter['plan_status_filter'] ?? null) === '' && !in_array($planA, array_map(static fn (array $row): int => (int)($row['id'] ?? 0), (array)($focusCompletedFilter['queue_rows'] ?? [])), true),
+    'status filter: completed is not an allowlisted value and normalizes to unfiltered'
+);
 
 // Exact-plan reachability for terminal plans: browse branches exclude
 // Completed, but explicit exact-plan navigation still loads its queue row
@@ -1226,9 +1357,11 @@ foreach ((array)($focusExactCompleted['queue_rows'] ?? []) as $exactCompletedRow
         $exactCompletedQueueIds[] = (int)$exactCompletedRow['id'];
     }
 }
-$check(in_array($planA, $exactCompletedQueueIds, true) && ($focusExactCompleted['recorded_entries_state'] ?? '') === 'ready',
+$check(
+    in_array($planA, $exactCompletedQueueIds, true) && ($focusExactCompleted['recorded_entries_state'] ?? '') === 'ready',
     'exact plan: completed plan remains reachable by id with ready recorded state',
-    json_encode([$exactCompletedQueueIds, $focusExactCompleted['recorded_entries_state'] ?? null]));
+    json_encode([$exactCompletedQueueIds, $focusExactCompleted['recorded_entries_state'] ?? null])
+);
 
 // Cancelled terminal handling: browse queues exclude cancelled plans on
 // every branch, while exact-plan navigation still reaches the record.
@@ -1241,8 +1374,11 @@ foreach ((array)($focusCancelledBrowse['queue_rows'] ?? []) as $cancelledBrowseR
         $cancelledBrowseIds[] = (int)$cancelledBrowseRow['id'];
     }
 }
-$check(!in_array($planLegacy, $cancelledBrowseIds, true),
-    'queue branches: cancelled legacy plan excluded from unfiltered queue', json_encode($cancelledBrowseIds));
+$check(
+    !in_array($planLegacy, $cancelledBrowseIds, true),
+    'queue branches: cancelled legacy plan excluded from unfiltered queue',
+    json_encode($cancelledBrowseIds)
+);
 $focusCancelledExact = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planLegacy);
 $cancelledExactIds = [];
 foreach ((array)($focusCancelledExact['queue_rows'] ?? []) as $cancelledExactRow) {
@@ -1250,8 +1386,11 @@ foreach ((array)($focusCancelledExact['queue_rows'] ?? []) as $cancelledExactRow
         $cancelledExactIds[] = (int)$cancelledExactRow['id'];
     }
 }
-$check(in_array($planLegacy, $cancelledExactIds, true),
-    'exact plan: cancelled legacy plan remains reachable by id', json_encode($cancelledExactIds));
+$check(
+    in_array($planLegacy, $cancelledExactIds, true),
+    'exact plan: cancelled legacy plan remains reachable by id',
+    json_encode($cancelledExactIds)
+);
 
 // Queue date branches: past-due Planned and future Planned admitted
 // plans both surface in the unfiltered queue (branch partitioning).
@@ -1274,8 +1413,11 @@ foreach ((array)($focusDated['queue_rows'] ?? []) as $datedRow) {
         $datedQueueIds[] = (int)$datedRow['id'];
     }
 }
-$check(in_array($planPastDue, $datedQueueIds, true) && in_array($planFuture, $datedQueueIds, true),
-    'queue branches: past-due and future admitted plans both surface', json_encode($datedQueueIds));
+$check(
+    in_array($planPastDue, $datedQueueIds, true) && in_array($planFuture, $datedQueueIds, true),
+    'queue branches: past-due and future admitted plans both surface',
+    json_encode($datedQueueIds)
+);
 
 // Queue branch variants: past-due InProgress stays in the past-due branch
 // and a future Draft stays in the any-date Draft branch.
@@ -1303,8 +1445,11 @@ foreach ((array)($focusPastDueDraft['queue_rows'] ?? []) as $pastDueDraftRow) {
         $pastDueDraftIds[] = (int)$pastDueDraftRow['id'];
     }
 }
-$check(in_array($planPastDue, $pastDueDraftIds, true),
-    'queue branches: past-due Draft surfaces via any-date draft branch', json_encode($pastDueDraftIds));
+$check(
+    in_array($planPastDue, $pastDueDraftIds, true),
+    'queue branches: past-due Draft surfaces via any-date draft branch',
+    json_encode($pastDueDraftIds)
+);
 
 // Future InProgress variant: the upcoming branch admits future
 // non-terminal non-Draft plans, so a future InProgress plan surfaces.
@@ -1317,8 +1462,11 @@ foreach ((array)($focusFutureInProgress['queue_rows'] ?? []) as $futureInProgres
         $futureInProgressIds[] = (int)$futureInProgressRow['id'];
     }
 }
-$check(in_array($planFuture, $futureInProgressIds, true),
-    'queue branches: future InProgress plan surfaces via upcoming branch', json_encode($futureInProgressIds));
+$check(
+    in_array($planFuture, $futureInProgressIds, true),
+    'queue branches: future InProgress plan surfaces via upcoming branch',
+    json_encode($futureInProgressIds)
+);
 
 // Queue branch limits: 25 seeded future drafts must truncate to the
 // per-branch LIMIT 20 in the unfiltered queue (bounded rendering intent).
@@ -1336,9 +1484,11 @@ foreach ((array)($focusBranchLimit['queue_rows'] ?? []) as $branchLimitRow) {
         $branchLimitDraftCount++;
     }
 }
-$check($branchLimitDraftCount === 20 && count((array)($focusBranchLimit['queue_rows'] ?? [])) <= 60,
+$check(
+    $branchLimitDraftCount === 20 && count((array)($focusBranchLimit['queue_rows'] ?? [])) <= 60,
     'queue branches: draft branch truncates at LIMIT 20 under seeded 25 drafts',
-    (string)$branchLimitDraftCount . '/' . count((array)($focusBranchLimit['queue_rows'] ?? [])));
+    (string)$branchLimitDraftCount . '/' . count((array)($focusBranchLimit['queue_rows'] ?? []))
+);
 
 // Draft-branch ordering: earliest dates win the LIMIT 20 window (past-due
 // draft first, then future drafts ascending); the latest seeded draft is
@@ -1353,9 +1503,11 @@ foreach ((array)($focusDraftOrder['queue_rows'] ?? []) as $draftOrderRow) {
 }
 sort($draftDatesShown);
 $expectedLatestDraft = date('Y-m-d', strtotime('+20 day'));
-$check(count($draftDatesShown) === 20 && ($draftDatesShown[19] ?? '') === $expectedLatestDraft,
+$check(
+    count($draftDatesShown) === 20 && ($draftDatesShown[19] ?? '') === $expectedLatestDraft,
     'queue branches: draft LIMIT window keeps earliest dates (latest shown is +20d)',
-    json_encode([$draftDatesShown[0] ?? null, $draftDatesShown[19] ?? null, $expectedLatestDraft]));
+    json_encode([$draftDatesShown[0] ?? null, $draftDatesShown[19] ?? null, $expectedLatestDraft])
+);
 
 // Past-due branch LIMIT ordering: 25 seeded past-due Planned plans plus
 // the earlier past-due InProgress plan truncate to the earliest 20 dates.
@@ -1383,9 +1535,11 @@ foreach ((array)($focusPastWindow['queue_rows'] ?? []) as $pastWindowRow) {
     }
 }
 sort($pastWindowDates);
-$check(count($pastWindowDates) === 20 && ($pastWindowDates[0] ?? '') === date('Y-m-d', strtotime('-26 day')) && ($pastWindowDates[19] ?? '') === date('Y-m-d', strtotime('-7 day')),
+$check(
+    count($pastWindowDates) === 20 && ($pastWindowDates[0] ?? '') === date('Y-m-d', strtotime('-26 day')) && ($pastWindowDates[19] ?? '') === date('Y-m-d', strtotime('-7 day')),
     'queue branches: past-due LIMIT window keeps earliest dates and truncates the rest',
-    json_encode($pastWindowDates));
+    json_encode($pastWindowDates)
+);
 
 // Upcoming-branch LIMIT ordering: the future InProgress plan plus 25
 // seeded future Planned plans truncate to the earliest 20 dates.
@@ -1409,9 +1563,11 @@ foreach ((array)($focusUpcomingWindow['queue_rows'] ?? []) as $upcomingWindowRow
     }
 }
 sort($upcomingWindowDates);
-$check(count($upcomingWindowDates) === 20 && ($upcomingWindowDates[0] ?? '') === date('Y-m-d', strtotime('+1 day')) && ($upcomingWindowDates[19] ?? '') === date('Y-m-d', strtotime('+48 day')),
+$check(
+    count($upcomingWindowDates) === 20 && ($upcomingWindowDates[0] ?? '') === date('Y-m-d', strtotime('+1 day')) && ($upcomingWindowDates[19] ?? '') === date('Y-m-d', strtotime('+48 day')),
     'queue branches: upcoming LIMIT window keeps earliest dates (latest shown is +48d)',
-    json_encode($upcomingWindowDates));
+    json_encode($upcomingWindowDates)
+);
 
 // Past-due same-date tie-break: 25 plans on one past date fill the
 // remaining window slots newest-id first (ORDER BY plan_date ASC, id DESC).
@@ -1435,9 +1591,11 @@ foreach ((array)($focusTieBreak['queue_rows'] ?? []) as $tieRow) {
 // 16 earlier past-due dates precede the tie date in the window, leaving
 // 4 slots filled newest-id first.
 $expectedTieIds = array_slice(array_reverse($tieIds), 0, 4);
-$check($tieShownIds === $expectedTieIds,
+$check(
+    $tieShownIds === $expectedTieIds,
     'queue branches: same-date tie-break keeps newest ids in past-due window',
-    json_encode([$tieShownIds, $expectedTieIds]));
+    json_encode([$tieShownIds, $expectedTieIds])
+);
 
 // Draft-branch same-date tie-break: 25 drafts on the latest window date
 // compete for the final slot; newest id wins (plan_date ASC, id DESC).
@@ -1458,9 +1616,11 @@ foreach ((array)($focusDraftTie['queue_rows'] ?? []) as $draftTieRow) {
         $draftTieShownIds[] = (int)$draftTieRow['id'];
     }
 }
-$check($draftTieShownIds === [$tieDraftIds[24]],
+$check(
+    $draftTieShownIds === [$tieDraftIds[24]],
     'queue branches: draft same-date tie-break keeps newest id in final window slot',
-    json_encode([$draftTieShownIds, $tieDraftIds[24] ?? null]));
+    json_encode([$draftTieShownIds, $tieDraftIds[24] ?? null])
+);
 
 // Upcoming-branch same-date tie-break: 25 plans on the latest window
 // date compete for the final slot; newest id wins.
@@ -1481,9 +1641,11 @@ foreach ((array)($focusUpcomingTie['queue_rows'] ?? []) as $upcomingTieRow) {
         $upcomingTieShownIds[] = (int)$upcomingTieRow['id'];
     }
 }
-$check($upcomingTieShownIds === [$tieUpcomingIds[24]],
+$check(
+    $upcomingTieShownIds === [$tieUpcomingIds[24]],
     'queue branches: upcoming same-date tie-break keeps newest id in final window slot',
-    json_encode([$upcomingTieShownIds, $tieUpcomingIds[24] ?? null]));
+    json_encode([$upcomingTieShownIds, $tieUpcomingIds[24] ?? null])
+);
 
 // Denied-scope briefing: -1 sentinel scope yields the empty briefing.
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [-1], 'task_types' => []];
@@ -1513,8 +1675,10 @@ $_SESSION['user_id'] = $actorAId;
 $alertsDenied = ProductionOperationService::leaderLeaveAlerts(['id' => $actorAId], (array)($focusForA['queue_rows'] ?? []));
 $check($alertsDenied === [], 'leave alerts: denied part scope yields no alerts');
 $printDenied = ProductionOperationService::leaderPrintPack(date('Y-m-d'), ['id' => $actorAId]);
-$check(($printDenied['state'] ?? '') === 'unavailable' && ($printDenied['plans'] ?? null) === [],
-    'print pack: denied part scope yields unavailable empty pack');
+$check(
+    ($printDenied['state'] ?? '') === 'unavailable' && ($printDenied['plans'] ?? null) === [],
+    'print pack: denied part scope yields unavailable empty pack'
+);
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 // Denied-scope exact plan: -1 sentinel with an explicit plan id still
@@ -1522,8 +1686,10 @@ $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [-1], 'task_types' => []];
 $_SESSION['user_id'] = $actorAId;
 $focusDeniedExact = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA);
-$check(($focusDeniedExact['authorized'] ?? true) === false && ($focusDeniedExact['recorded_entries_state'] ?? '') === 'not_selected' && ($focusDeniedExact['queue_rows'] ?? null) === [],
-    'scoped focus: denied scope with exact plan id fails closed unauthorized');
+$check(
+    ($focusDeniedExact['authorized'] ?? true) === false && ($focusDeniedExact['recorded_entries_state'] ?? '') === 'not_selected' && ($focusDeniedExact['queue_rows'] ?? null) === [],
+    'scoped focus: denied scope with exact plan id fails closed unauthorized'
+);
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 // Scoped-out exact plan: assignment scope restricted to another product
@@ -1531,8 +1697,10 @@ $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [$productA], 'task_types' => []];
 $_SESSION['user_id'] = $actorAId;
 $focusScopedOutExact = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planB);
-$check(($focusScopedOutExact['recorded_entries_state'] ?? '') === 'denied' && ($focusScopedOutExact['planning'] ?? null) === [],
-    'exact plan: product outside assignment scope denies entries and planning');
+$check(
+    ($focusScopedOutExact['recorded_entries_state'] ?? '') === 'denied' && ($focusScopedOutExact['planning'] ?? null) === [],
+    'exact plan: product outside assignment scope denies entries and planning'
+);
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 // Machine-scoped-out exact plan: machine outside assignment scope denies
@@ -1540,11 +1708,15 @@ $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [$machineA], 'part_ids' => [], 'task_types' => []];
 $_SESSION['user_id'] = $actorAId;
 $focusMachineOutExact = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planB);
-$check(($focusMachineOutExact['recorded_entries_state'] ?? '') === 'denied',
-    'exact plan: machine outside assignment scope denies recorded entries');
-$check(($focusMachineOutExact['planning']['readiness_state'] ?? '') === 'membership_required',
+$check(
+    ($focusMachineOutExact['recorded_entries_state'] ?? '') === 'denied',
+    'exact plan: machine outside assignment scope denies recorded entries'
+);
+$check(
+    ($focusMachineOutExact['planning']['readiness_state'] ?? '') === 'membership_required',
     'exact plan: machine-scoped-out foreign plan stamps membership_required planning',
-    (string)($focusMachineOutExact['planning']['readiness_state'] ?? 'none'));
+    (string)($focusMachineOutExact['planning']['readiness_state'] ?? 'none')
+);
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 // Admitted plan scoped out by machine: recorded entries deny and the
@@ -1553,11 +1725,15 @@ $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [$machineB], 'part_ids' => [], 'task_types' => []];
 $_SESSION['user_id'] = $actorAId;
 $focusMachineScopedOutAdmitted = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA);
-$check(($focusMachineScopedOutAdmitted['recorded_entries_state'] ?? '') === 'denied',
-    'exact plan: admitted plan outside machine scope denies recorded entries');
-$check(($focusMachineScopedOutAdmitted['planning']['readiness_state'] ?? '') === 'membership_required',
+$check(
+    ($focusMachineScopedOutAdmitted['recorded_entries_state'] ?? '') === 'denied',
+    'exact plan: admitted plan outside machine scope denies recorded entries'
+);
+$check(
+    ($focusMachineScopedOutAdmitted['planning']['readiness_state'] ?? '') === 'membership_required',
     'exact plan: machine-scoped-out admitted plan stamps membership_required planning',
-    (string)($focusMachineScopedOutAdmitted['planning']['readiness_state'] ?? 'none'));
+    (string)($focusMachineScopedOutAdmitted['planning']['readiness_state'] ?? 'none')
+);
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 // Admitted plan scoped out by product: recorded entries deny and
@@ -1566,8 +1742,10 @@ $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [$productB], 'task_types' => []];
 $_SESSION['user_id'] = $actorAId;
 $focusProductScopedOutAdmitted = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA);
-$check(($focusProductScopedOutAdmitted['recorded_entries_state'] ?? '') === 'denied' && ($focusProductScopedOutAdmitted['planning'] ?? null) === [],
-    'exact plan: admitted plan outside product scope denies entries and planning');
+$check(
+    ($focusProductScopedOutAdmitted['recorded_entries_state'] ?? '') === 'denied' && ($focusProductScopedOutAdmitted['planning'] ?? null) === [],
+    'exact plan: admitted plan outside product scope denies entries and planning'
+);
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 // Legacy plan scoped out by machine: entries deny (null organization
@@ -1576,9 +1754,11 @@ $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [$machineA], 'part_ids' => [], 'task_types' => []];
 $_SESSION['user_id'] = $actorAId;
 $focusLegacyMachineOut = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planLegacy);
-$check(($focusLegacyMachineOut['recorded_entries_state'] ?? '') === 'denied' && ($focusLegacyMachineOut['planning']['readiness_state'] ?? '') === 'legacy_plan',
+$check(
+    ($focusLegacyMachineOut['recorded_entries_state'] ?? '') === 'denied' && ($focusLegacyMachineOut['planning']['readiness_state'] ?? '') === 'legacy_plan',
     'exact plan: legacy plan outside machine scope denies entries and stamps legacy_plan planning',
-    (string)($focusLegacyMachineOut['planning']['readiness_state'] ?? 'none'));
+    (string)($focusLegacyMachineOut['planning']['readiness_state'] ?? 'none')
+);
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 // Legacy plan scoped out by product: entries deny and planning stays
@@ -1587,8 +1767,10 @@ $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [$productA], 'task_types' => []];
 $_SESSION['user_id'] = $actorAId;
 $focusLegacyProductOut = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planLegacy);
-$check(($focusLegacyProductOut['recorded_entries_state'] ?? '') === 'denied' && ($focusLegacyProductOut['planning'] ?? null) === [],
-    'exact plan: legacy plan outside product scope denies entries and planning');
+$check(
+    ($focusLegacyProductOut['recorded_entries_state'] ?? '') === 'denied' && ($focusLegacyProductOut['planning'] ?? null) === [],
+    'exact plan: legacy plan outside product scope denies entries and planning'
+);
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 // Malformed assignment scope: mixed denied sentinel, invalid ids, and

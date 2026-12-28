@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 use App\Core\PackageManager;
@@ -31,7 +32,7 @@ require_once __DIR__ . '/Controllers/ProcessingOperationController.php';
 require_once __DIR__ . '/Controllers/ProductionOperationController.php';
 require_once __DIR__ . '/Services/HandoffBoardService.php';
 require_once __DIR__ . '/Services/ManufacturingLegacyImportService.php';
-require_once __DIR__ . '/modules/Products/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once __DIR__ . '/Services/ProcessingOperationService.php';
 require_once __DIR__ . '/Services/ProductionOperationService.php';
 require_once __DIR__ . '/Routes/production_queue.php';

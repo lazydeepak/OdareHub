@@ -1,12 +1,15 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Products\Services;
 
+use Apps\Catalog\Services\ProductOrganizationScope;
+use Apps\Catalog\Services\ProductReadService;
 use Apps\Platform\Services\OrganizationMembershipContext;
 
-require_once __DIR__ . '/ProductOrganizationScope.php';
-require_once __DIR__ . '/ProductReadService.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
 
 /**
  * Products-owned read admission for the bounded QR scan consumer.

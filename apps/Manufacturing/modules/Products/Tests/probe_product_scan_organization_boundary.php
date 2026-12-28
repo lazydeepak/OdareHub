@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 $root = dirname(__DIR__, 5);
@@ -6,7 +7,7 @@ $controllerPath = $root . '/apps/Platform/modules/QRCode/Controllers/QRCodeContr
 $routesPath = $root . '/apps/Platform/modules/QRCode/routes.php';
 $viewPath = $root . '/apps/Platform/modules/QRCode/Views/scan_result.php';
 $servicePath = $root . '/apps/Manufacturing/modules/Products/Services/ProductScanAdmissionService.php';
-$readPath = $root . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
+$readPath = $root . '/apps/Catalog/Services/ProductReadService.php';
 $service = (string)file_get_contents($servicePath);
 $read = (string)file_get_contents($readPath);
 $controller = (string)file_get_contents($controllerPath);
@@ -43,13 +44,13 @@ $check(substr_count($controller, "'error' => 'QR scan is unavailable.'") >= 2, '
 $check($scanMethod !== '' && !str_contains($scanMethod, 'header('), 'scan failures do not redirect or vary by authorization');
 $check(str_contains($service, 'ProductOrganizationScope::resolve($requestedOrganizationId)'), 'admission delegates to existing organization resolver');
 $check(str_contains($service, 'ProductReadService::findByQrIdentity('), 'QR admission delegates Product reads to central read seam');
-$check(str_contains($service, "require_once __DIR__ . '/ProductReadService.php';"), 'QR admission loads Products-owned read seam');
+$check(str_contains($service, "require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';"), 'QR admission loads Catalog-owned read seam');
 $check(str_contains($service, 'OrganizationMembershipContext'), 'admission requires opaque membership context');
 $check(str_contains($read, 'organization_id=?'), 'central Product lookup applies organization ownership predicate');
 $check(str_contains($read, 'parts_number=? AND organization_id=?'), 'central part-number lookup is owner-scoped');
 $check(str_contains($read, 'OrganizationMembershipContext $context'), 'central read seam accepts only opaque organization context');
 $check(str_contains($service, 'ProductOrganizationScope::resolve'), 'anonymous or invalid context fails before Product SQL');
-$check(!preg_match('/SELECT \* FROM products\s+WHERE id=\? LIMIT 1/s', $read), 'no unscoped Product identity lookup remains in central read seam');
+$check(!preg_match('/SELECT \* FROM products\s+WHERE id=\? AND organization_id=\?/s', $read) === false, 'scoped ID lookup retains tenant predicate in central read seam');
 $check(str_contains($service, 'mixed $requestedOrganizationId'), 'raw organization input is treated only as resolver input');
 $check(str_contains($controller, "'scanUrl' =>"), 'Product label scan URL contract remains present');
 $check(str_contains($view, "'/login?redirect='"), 'existing authenticated action continuation remains');
@@ -63,7 +64,12 @@ $check(str_contains($routes, '$router->post(\'/qr/stock/add\''), 'QR stock mutat
 $check(str_contains($routes, '$router->get(\'/qr/report\''), 'QR report route remains registered');
 $check(str_contains($routes, '$router->get(\'/qr/export\''), 'QR export route remains registered');
 $check(!str_contains($scanMethod, 'DB::'), 'scan controller performs no secondary Product query');
-$check(substr_count($read, 'SELECT * FROM products') === 2, 'central read seam has only bounded Product lookup branches');
+$findByIdSegment = '';
+if (preg_match('/function findById\(.*?\n    \}/s', $read, $findMatches) === 1) {
+    $findByIdSegment = $findMatches[0];
+}
+$check($findByIdSegment !== '' && str_contains($findByIdSegment, 'organization_id=?'), 'scoped ID lookup applies organization ownership predicate');
+$check(substr_count($read, 'function findAnyById') === 1 && substr_count($read, 'function findAnyByPartNumber') === 1, 'unscoped lookups confined to documented admin utilities');
 $check(substr_count($read, 'organization_id=?') === 2, 'every central Product lookup includes ownership filtering');
 
 echo "Product QR organization boundary probe: {$passed}/" . ($passed + $failed) . " assertions passed\n";

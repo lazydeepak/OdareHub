@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -17,7 +18,7 @@ require_once $root . '/apps/Platform/Services/OrganizationMembershipContext.php'
 require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionReadService.php';
 require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldRevisionMutationException.php';
 require_once $root . '/apps/Manufacturing/modules/InjectionMolding/Services/MoldProductionRequirementCalculator.php';
-require_once $root . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once $root . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once $root . '/apps/Manufacturing/modules/ProductionPlans/Services/InjectionMoldingPlanAdmissionService.php';
 require_once $root . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntrySetupEvidenceProjection.php';
 
@@ -28,7 +29,11 @@ use Plugins\ProductionEntries\Services\ProductionEntrySetupEvidenceProjection as
 $passed = 0;
 $failed = 0;
 $check = static function (bool $condition, string $label) use (&$passed, &$failed): void {
-    if ($condition) { $passed++; echo "PASS: {$label}\n"; return; }
+    if ($condition) {
+        $passed++;
+        echo "PASS: {$label}\n";
+        return;
+    }
     $failed++;
     echo "FAIL: {$label}\n";
 };

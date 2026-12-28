@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -13,7 +14,7 @@ define('APP_ROOT', $root);
 require_once $root . '/apps/Platform/Services/OrganizationMembershipResolver.php';
 require_once $root . '/apps/Platform/Services/OrganizationMembershipContext.php';
 require_once $root . '/apps/Platform/modules/Organization/Contracts/OrganizationMembershipRepositoryContract.php';
-require_once $root . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+require_once $root . '/apps/Catalog/Services/ProductOrganizationScope.php';
 require_once $root . '/apps/Manufacturing/modules/Products/Services/ProductMoldOwnership.php';
 
 $passed = 0;
@@ -28,7 +29,7 @@ $check = static function (bool $condition, string $label) use (&$passed, &$faile
     echo "FAIL: {$label}\n";
 };
 
-$repo = new class implements \Plugins\Organization\Contracts\OrganizationMembershipRepositoryContract {
+$repo = new class () implements \Plugins\Organization\Contracts\OrganizationMembershipRepositoryContract {
     public function listEvidenceForUser(int $userId, \DateTimeInterface $observedAt): array
     {
         return [[
@@ -42,11 +43,26 @@ $repo = new class implements \Plugins\Organization\Contracts\OrganizationMembers
             'valid_until' => null,
         ]];
     }
-    public function findById(int $membershipId): ?array { return null; }
-    public function create(array $command): array { return ['ok' => false]; }
-    public function activate(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt): array { return ['ok' => false]; }
-    public function revoke(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt, string $reason): array { return ['ok' => false]; }
-    public function replaceActive(int $userId, int $organizationId, array $command, int $actorUserId, \DateTimeInterface $observedAt): array { return ['ok' => false]; }
+    public function findById(int $membershipId): ?array
+    {
+        return null;
+    }
+    public function create(array $command): array
+    {
+        return ['ok' => false];
+    }
+    public function activate(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt): array
+    {
+        return ['ok' => false];
+    }
+    public function revoke(int $membershipId, int $actorUserId, \DateTimeInterface $observedAt, string $reason): array
+    {
+        return ['ok' => false];
+    }
+    public function replaceActive(int $userId, int $organizationId, array $command, int $actorUserId, \DateTimeInterface $observedAt): array
+    {
+        return ['ok' => false];
+    }
 };
 
 $user = static fn (): array => ['id' => 9001];

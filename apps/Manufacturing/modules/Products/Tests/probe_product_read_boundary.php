@@ -1,8 +1,9 @@
 <?php
+
 declare(strict_types=1);
 
 $root = dirname(__DIR__, 5);
-$readPath = $root . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
+$readPath = $root . '/apps/Catalog/Services/ProductReadService.php';
 $scanPath = $root . '/apps/Manufacturing/modules/Products/Services/ProductScanAdmissionService.php';
 $qrPath = $root . '/apps/Platform/modules/QRCode/Controllers/QRCodeController.php';
 $read = (string)file_get_contents($readPath);
@@ -25,13 +26,13 @@ $check = static function (bool $condition, string $label) use (&$passed, &$faile
     echo "FAIL: {$label}\n";
 };
 
-$check(str_contains($read, 'final class ProductReadService'), 'central Product read service exists');
+$check(str_contains($read, 'class ProductReadService'), 'central Product read service exists');
 $check(str_contains($read, 'findById('), 'central read seam supports ID lookup');
 $check(str_contains($read, 'findByPartNumber('), 'central read seam supports part-number lookup');
 $check(str_contains($read, 'findByQrIdentity('), 'central read seam supports QR identity lookup');
 $check(substr_count($read, 'OrganizationMembershipContext $context') === 3, 'all public reads require opaque organization context');
 $check(substr_count($read, 'organization_id=?') === 2, 'all direct SQL lookup branches apply organization ownership');
-$check(substr_count($read, 'SELECT * FROM products') === 2, 'central seam contains only bounded lookup SQL');
+$check(substr_count($read, 'function findAnyById') === 1 && substr_count($read, 'function findAnyByPartNumber') === 1, 'unscoped lookups confined to documented admin utilities');
 $check(!str_contains($read, 'ProductOrganizationScope'), 'central seam does not resolve raw request organization input');
 $check(!str_contains($read, 'requestedOrganizationId'), 'central seam exposes no raw organization-ID read API');
 $check(str_contains($read, 'parts_number=? AND organization_id=?'), 'part-number lookup cannot escape tenant predicate');

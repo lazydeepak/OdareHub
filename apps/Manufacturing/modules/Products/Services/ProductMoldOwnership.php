@@ -1,13 +1,15 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Products\Services;
 
+use Apps\Catalog\Services\ProductOrganizationScope;
 use Apps\Platform\Services\OrganizationMembershipContext;
 use Plugins\Organization\Contracts\OrganizationMembershipRepositoryContract;
 
 require_once __DIR__ . '/../../../../../apps/Platform/Services/OrganizationMembershipContext.php';
-require_once __DIR__ . '/ProductOrganizationScope.php';
+require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 
 /**
  * Database-free mold ownership admission foundation.

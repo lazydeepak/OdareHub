@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -31,9 +32,6 @@ use App\Services\AppMigrationService;
 
 require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
 require_once APP_ROOT . '/apps/Catalog/Services/ProductWriteService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductCreationService.php';
-require_once APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
 
 $passed = 0;
 $failed = 0;
@@ -80,7 +78,7 @@ $check(isset($labelsA[$productA]) && !isset($labelsA[$productB]) && isset($label
 $check(\Apps\Catalog\Services\ProductReadService::findAnyById($productB) !== null, 'admin-utility findAnyById resolves any-org product');
 $check(count(\Apps\Catalog\Services\ProductReadService::activeProductOptions()) === 3, 'active options list serves all catalog products');
 $check(\Apps\Catalog\Services\ProductReadService::countActiveProducts() === 3, 'active count served by catalog contract');
-$check(is_subclass_of('Plugins\\Products\\Services\\ProductReadService', 'Apps\\Catalog\\Services\\ProductReadService'), 'Manufacturing ProductReadService is a Catalog shim');
+$check(!is_file(APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductReadService.php') && class_exists('Apps\\Catalog\\Services\\ProductReadService'), 'Catalog ProductReadService sole read seam (shim retired, Pass 329)');
 
 // Write service (Pass 232): context-based create, org-guarded update/
 // delete, lifecycle toggle. Contexts are constructed directly here to
@@ -107,8 +105,8 @@ try {
 }
 $check($foreignDeleteDenied, 'write service denies foreign-organization delete');
 $check(\Apps\Catalog\Services\ProductWriteService::deleteById($createdId, $contextA), 'write service deletes own-org product');
-$check(is_subclass_of('Plugins\Products\\Services\\ProductCreationService', 'Apps\Catalog\\Services\\ProductWriteService'), 'Manufacturing ProductCreationService is a Catalog write shim');
-$check(is_subclass_of('Plugins\Products\\Services\\ProductOrganizationScope', 'Apps\Catalog\\Services\\ProductOrganizationScope'), 'Manufacturing ProductOrganizationScope is a Catalog shim');
+$check(!is_file(APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductCreationService.php') && class_exists('Apps\\Catalog\\Services\\ProductWriteService'), 'Catalog write seam sole owner (creation shim retired, Pass 329)');
+$check(!is_file(APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php') && class_exists('Apps\\Catalog\\Services\\ProductOrganizationScope'), 'Catalog scope seam sole owner (scope shim retired, Pass 329)');
 
 // Structural: external consumers no longer query the master directly.
 foreach ([

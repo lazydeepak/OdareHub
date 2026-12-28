@@ -35,7 +35,7 @@ final class OperatorPartDetailContributionService
                 throw new \RuntimeException('Part 360 service is not available.');
             }
 
-            $organizationScopePath = APP_ROOT . '/apps/Manufacturing/modules/Products/Services/ProductOrganizationScope.php';
+            $organizationScopePath = APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
             if (!class_exists(ProductOrganizationScope::class, false) && is_file($organizationScopePath)) {
                 require_once $organizationScopePath;
             }
