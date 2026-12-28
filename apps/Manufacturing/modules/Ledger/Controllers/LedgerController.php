@@ -247,24 +247,67 @@ final class LedgerController
 
     public static function postEntry(int $productId, string $movementType, float $qtyDelta, string $referenceNo = '', ?string $sourceModule = null, ?int $sourceId = null, string $notes = ''): void
     {
+        // Delegates to the serialized mutation boundary (M1 remaining
+        // scope, Owner grant OWNER-DEC-20261228T064309Z-03): product-row
+        // lock, in-lock balance, identity replay. Manual entries carry no
+        // source identity, so a synthetic identity is allocated under the
+        // product lock (MAX(source_id)+1 for the module) inside this
+        // transaction; cross-product allocation races retry on duplicate.
+        LedgerMaintenance::ensureSchema();
+        $module = trim((string)$sourceModule);
+        if ($module === '') {
+            $module = 'Ledger';
+        }
+        $synthetic = !($sourceId !== null && $sourceId > 0);
+
         $db = DB::conn();
-        $db->begin_transaction();
-        try {
-            // Serialize against per-product ledger rebuilds (same lock).
-            DB::fetchOne('SELECT id FROM products WHERE id=? LIMIT 1 FOR UPDATE', [$productId]);
-            $currentBalanceRow = DB::fetchOne('SELECT COALESCE(SUM(qty_delta), 0) AS balance FROM stock_ledger_entries WHERE product_id = ?', [$productId]);
-            $currentBalance = (float)($currentBalanceRow['balance'] ?? 0);
-            $balanceAfter = $currentBalance + $qtyDelta;
+        $attempts = 0;
+        while (true) {
+            $attempts++;
+            $db->begin_transaction();
+            try {
+                // Serialize against per-product ledger rebuilds (same lock).
+                $lockedProduct = DB::fetchOne('SELECT id FROM products WHERE id=? LIMIT 1 FOR UPDATE', [$productId]);
+                if (!is_array($lockedProduct)) {
+                    throw new \RuntimeException('Ledger Product was not found.');
+                }
 
-            DB::query(
-                'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-                [$productId, $movementType, $qtyDelta, $balanceAfter, $referenceNo, $sourceModule, $sourceId, $notes]
-            );
+                $key = $sourceId;
+                if ($synthetic) {
+                    $maxRow = DB::fetchOne('SELECT COALESCE(MAX(source_id), 0) AS next_id FROM stock_ledger_entries WHERE source_module = ?', [$module]);
+                    $key = (int)($maxRow['next_id'] ?? 0) + 1;
+                }
+                \Plugins\Ledger\Services\LedgerMutationService::post(
+                    $productId,
+                    $movementType,
+                    $qtyDelta,
+                    $referenceNo,
+                    $module,
+                    (int)$key,
+                    $notes,
+                    null,
+                    false,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    true
+                );
 
-            $db->commit();
-        } catch (\Throwable $e) {
-            $db->rollback();
-            throw $e;
+                $db->commit();
+                break;
+            } catch (\Throwable $e) {
+                $db->rollback();
+                // Retry synthetic allocation only from a fresh transaction:
+                // a duplicate means a cross-product allocator committed the
+                // same MAX+1 key after this transaction's snapshot, so the
+                // next attempt must re-read MAX in a new snapshot.
+                if (!$synthetic || $attempts >= 5 || !str_contains($e->getMessage(), 'Duplicate')) {
+                    throw $e;
+                }
+            }
         }
     }
 

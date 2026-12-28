@@ -1,0 +1,47 @@
+{
+  "schema": "relay-owner-register-entry/v1",
+  "id": "OWNER-DEC-20261228T064309Z-03",
+  "kind": "approval",
+  "title": "2026-12-28 — Owner directed remaining M1 scope execution (postEntry delegation, QRCode participation, 50k qualification)",
+  "owner_statement": "Owner direction received 2026-12-28 in conversation: \"don't stop worker working,\" immediately following explanation of the remaining M1 scope and its authorization requirement. Planner interpreted that direction as proceeding with the three specifically presented items, under disposable-only limits. Scope: (1) Manual postEntry delegation through LedgerMutationService::post, preserving sign mapping and safe identity replay. (2) QRCode ledger participation through the mutation service, preserving traceability, locking and balance convergence. (3) 50k-row disposable requalification, recording correctness and timings. Use OWNER-DEC-20261225T124536Z-01 disposable conditions. Persistent DB changes, production execution, deployment, automatic remediation and Decision D remain excluded. Dispatch-execute remains NO-GO. This supersedes the earlier same-day Defer answer for Decision B remaining scope only; the A+B grant (OWNER-DEC-20261228T062941Z-02) and all exclusions are preserved.",
+  "owner_channel": "planner",
+  "owner_date": "2026-12-28",
+  "recorded_by": "Worker",
+  "recorded_at": "2026-12-28T06:43:09Z",
+  "provenance": {
+    "type": "conversation",
+    "reference": "Owner direction in conversation 2026-12-28 following remaining-M1-scope explanation; Planner interpretation Relay 69c534ec51c34adfa0299b12 and confirmation relay (Owner direction — Resume OdareHub development)",
+    "verification": "owner_quote_recorded"
+  },
+  "scope": {
+    "repository": "lazydeepak/OdareHub",
+    "projects": [
+      "OdareHub"
+    ],
+    "pairs": [],
+    "actions": [
+      "OH-MFG-INVENTORY-MUTATION-01 remaining scope: postEntry delegation, QRCode participation, 50k disposable requalification"
+    ],
+    "paths": [],
+    "environment": null,
+    "exclusions": [
+      "Persistent database changes excluded",
+      "Production execution and deployment excluded",
+      "Automatic remediation excluded",
+      "Decision D persistent execution requires separate authorization",
+      "Dispatch execution remains NO-GO"
+    ]
+  },
+  "constraints": [
+    "Disposable qualification only under OWNER-DEC-20261225T124536Z-01 conditions (isolation/attestation/cleanup, no production DB/migrations/deployment)"
+  ],
+  "valid_from": "2026-12-28",
+  "expires_at": null,
+  "review_by": null,
+  "supersedes": [],
+  "evidence": [
+    "docs/progress.yaml",
+    "docs/active/OH-MFG-INVENTORY-MUTATION-01.md"
+  ],
+  "runtime_reference": null
+}

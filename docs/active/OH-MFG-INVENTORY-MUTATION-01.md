@@ -227,3 +227,90 @@ Answer recorded verbatim: **Defer**. No grant is recorded; `authorization`
 remains the A+B entry (`OWNER-DEC-20261228T062941Z-02`) only, and no
 implementation of the remaining items was started. Release condition
 unchanged: explicit Owner grant of the packet text above.
+
+## Remaining M1 scope executed under later Owner direction (2026-12-28, Pass 157)
+
+The Pass 156 Defer is preserved above. Immediately after the remaining-scope
+explanation, the Owner's later direction — “don't stop worker working” — was
+interpreted by the Planner as proceeding with the three specifically
+presented items under disposable-only limits. That later direction was
+recorded **before implementation** as
+`OWNER-DEC-20261228T064309Z-03`; it supersedes the same-day Defer for the
+remaining-scope slice only. The A+B grant
+(`OWNER-DEC-20261228T062941Z-02`), the disposable conditions in
+`OWNER-DEC-20261225T124536Z-01`, and every exclusion remain in force:
+persistent DB changes, production execution/deployment, automatic
+remediation, Decision D persistent execution, and dispatch execution
+(all NO-GO/excluded) were not touched.
+
+### Implementation (Ledger module only; no Core change)
+
+- **Manual `postEntry` delegation:** `LedgerController::postEntry` delegates
+  to `LedgerMutationService::post` (`participateInTransaction=true`) inside
+  its own transaction, preserving caller sign mapping (`movementDelta`
+  unchanged at the controller boundary). The Product row is locked and
+  existence-checked first (unknown Product throws; no orphan row).
+  Identity-bearing calls replay exactly once via the mutation boundary.
+  No-identity manual calls allocate a synthetic `MAX(source_id)+1` identity
+  for the module under the Product lock; a cross-product duplicate collision
+  rolls the whole attempt back and retries from a fresh transaction (fresh
+  snapshot for the MAX re-read), bounded at five attempts — duplicates fail
+  honestly instead of silently dropping or double-posting.
+- **QRCode participation:** both rebuild paths in `LedgerMaintenance`
+  (global `rebuildFromSources` and per-product `rebuildForProduct`) now sync
+  `qr_stock_updates` through `LedgerMutationService::post` with identity
+  `(QRCode, entry_id, movement_type)`, replacing direct inserts, manual
+  exists-checks, and `balance_after=0` placeholders. Global rebuilds pass
+  their transactional state (`participateInTransaction=$transactional`);
+  per-product rebuilds participate in the rebuild transaction. Balances are
+  computed in-lock by the mutation service; identity replay provides
+  idempotence (`posted` counts only true posts in the global path). The
+  Production/Dispatch/QC rebuild families keep their existing direct-sync
+  paths in this increment — they were not in the authorized slice.
+- **50k requalification:** new governed disposable probe
+  `probe_inventory_delegation_50k_database.php` (selector
+  `mfg-inventory-delegation`) covers manual delegation, QRCode participation
+  (global + per-product), the 50,000-row rebuild, balance convergence, and
+  post-rebuild uniqueness enforcement. Timing is recorded as a diagnostic
+  only; no wall-time SLA is asserted.
+
+### Qualification evidence (governed disposable, this increment)
+
+- `mfg-inventory-delegation`: **12/12 PASS** — manual sign mapping +
+  running balance (10 → 6), synthetic identities increasing, supplied-identity
+  replay exactly-once, unknown Product fails closed, QR global sync 3 rows
+  with computed balances (30 → 18), `reset=false` replay idempotent,
+  per-product rebuild preserves QR rows exactly once, 50k rebuild syncs
+  50,000 production rows with per-product `SUM(qty_delta)` equal to final
+  `balance_after`, duplicate identity rejected post-rebuild. Rebuild timing
+  diagnostic: **9.195s** (cleanup=true, installed service preserved).
+- Regressions re-run: `mfg-inventory-schema` **20/20 PASS**;
+  ledger mutation-service probe **19/19 PASS**; `ledger-writer-locking`
+  **8/8 PASS**; `mfg-posting-operator` **13/13 PASS**.
+- Schema variants: B **22/22 PASS**; A **22/1** — the sole failure is again
+  `digest instrumentation available in disposable instance`, identical to the
+  retained pre-existing baseline documented at Pass 153/155 (21/1 digest-only
+  before Decision B existed; +1 pass since is the normalized assertions). The
+  baseline failure is explicitly retained, not a regression from this work.
+- PHPStan: **OK** (no errors). Full architecture gates: **PASS**
+  (`ARCHITECTURE GATES: PASS`, known layout-debt warnings only).
+  `composer cs-check:changed`: PASS (0 of 2 changed PHP files fixable).
+  `python3 scripts/progress_tool.py check`: OK (run after register update).
+
+### Remaining gaps / boundaries preserved
+
+- Job submitted **verified** for Planner technical acceptance of the
+  remaining-scope slice (job-level `acceptance.technical` remains `pending`
+  until the Planner records it; Owner acceptance remains separate/pending).
+- Manual no-identity posts are distinct manual entries by design (each call
+  allocates a fresh synthetic identity); exactly-once replay applies to
+  identity-bearing posts and to all mutation-service writers with a source
+  identity. A duplicate form submission without an identity is a second
+  manual entry, as before this delegation.
+- Cross-product synthetic allocation relies on the unique key plus bounded
+  fresh-transaction retry (no uniqueness violation can commit); no dedicated
+  sequence table was introduced (schema change beyond this grant).
+- Decision D persistent execution, production deployment, automatic
+  remediation, and dispatch-execute remain excluded/NO-GO.
+  `OH-MFG-DISPATCH-EXECUTE-01` still depends on this job reaching
+  `technically_accepted`.

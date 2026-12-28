@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 157 Inventory remaining M1 scope executed (disposable only)
+
+- Latest Owner direction reconciled with the earlier Defer and recorded before implementation as `OWNER-DEC-20261228T064309Z-03`: manual `postEntry` delegation, QRCode mutation-boundary participation, and 50k disposable requalification only. Both the Defer and the later direction remain in the decision history.
+- Implemented Ledger-module delegation only: manual posts keep caller sign mapping, validate the Product under lock, allocate synthetic identities for no-identity calls with fresh-transaction retry on cross-product duplicate races, and replay identity-bearing posts exactly once; global and per-product QRCode rebuild paths now use `LedgerMutationService::post` with in-lock balances and identity replay.
+- Qualification: `mfg-inventory-delegation` **12/12 PASS** (50k rebuild in **9.195s**, convergence + enforcement intact); `mfg-inventory-schema` **20/20**; mutation-service probe **19/19**; writer-locking **8/8**; posting-operator **13/13**. Variants B **22/22**; variants A **22/1** with the sole failure identical to the retained pre-existing digest-instrumentation baseline. PHPStan OK, full architecture gates PASS, CS check PASS.
+- No routes, views/widgets, schema migration, or Core files changed. Persistent DB changes, production execution/deployment, automatic remediation, Decision D, and dispatch execution remain excluded; Planner technical acceptance and Owner acceptance remain pending.
+
 ## 2026-12-28 — Pass 156 Remaining M1 authorization deferred
 
 - A+B slice acceptance already recorded (Pass 155). Compatibility read-only check: manual postEntry (source_id NULL) bypasses mutation-service replay/balance-in-lock; QRCode rebuild inserts direct with balance_after=0 — delegation designs identified, none started.

@@ -151,16 +151,31 @@ final class LedgerMaintenance
                     if ($entryId <= 0 || $productId <= 0 || $qty <= 0) {
                         continue;
                     }
-                    $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1 FOR UPDATE', ['QRCode', $entryId, $movementType]);
-                    if ($exists) {
-                        continue;
-                    }
                     $delta = $movementType === 'OUT' ? -abs($qty) : ($movementType === 'IN' ? abs($qty) : $qty);
-                    DB::query(
-                        'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-                        [$productId, $movementType, $delta, 0, (string)($entry['reference_no'] ?? ''), 'QRCode', $entryId, (string)($entry['notes'] ?? '')]
+                    // QRCode participation via the mutation boundary
+                    // (M1 remaining scope): identity replay replaces the
+                    // manual exists-check; balances computed in-lock.
+                    $qrResult = \Plugins\Ledger\Services\LedgerMutationService::post(
+                        $productId,
+                        $movementType,
+                        $delta,
+                        (string)($entry['reference_no'] ?? ''),
+                        'QRCode',
+                        $entryId,
+                        (string)($entry['notes'] ?? ''),
+                        null,
+                        false,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        $transactional
                     );
-                    $counts['qr']++;
+                    if (($qrResult['posted'] ?? false) === true) {
+                        $counts['qr']++;
+                    }
                 }
             }
 
@@ -301,9 +316,23 @@ final class LedgerMaintenance
                         continue;
                     }
                     $delta = $movementType === 'OUT' ? -abs($qty) : ($movementType === 'IN' ? abs($qty) : $qty);
-                    DB::query(
-                        'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-                        [$productId, $movementType, $delta, 0, (string)($entry['reference_no'] ?? ''), 'QRCode', $entryId, (string)($entry['notes'] ?? '')]
+                    \Plugins\Ledger\Services\LedgerMutationService::post(
+                        $productId,
+                        $movementType,
+                        $delta,
+                        (string)($entry['reference_no'] ?? ''),
+                        'QRCode',
+                        $entryId,
+                        (string)($entry['notes'] ?? ''),
+                        null,
+                        false,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        true
                     );
                 }
             }

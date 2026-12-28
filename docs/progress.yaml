@@ -2030,7 +2030,7 @@ jobs:
   milestone: OH-IPM-LIFECYCLE
   title: Inventory mutation architecture (M1 ledger owner service / Product serialization)
   objective: Inventory mutation architecture (M1 ledger owner service / Product serialization)
-  status: active
+  status: verified
   priority:
     value: null
     set_by: documented_order
@@ -2038,13 +2038,14 @@ jobs:
   slot: null
   depends_on: []
   authorization:
-    ref: 'OWNER-DEC-20261228T062941Z-02 (+ OWNER-DEC-20261225T124536Z-01 disposable conditions)'
-    text: 'Owner Decision B granted 2026-12-28: Decisions A+B as written in packet (canonical UNIQUE identity + schema-normalization development and disposable qualification only). Persistent DB changes, production execution, deployment and automatic remediation excluded; Decision D separate.'
+    ref: 'OWNER-DEC-20261228T062941Z-02 + OWNER-DEC-20261228T064309Z-03 (+ OWNER-DEC-20261225T124536Z-01 disposable conditions)'
+    text: 'Owner Decision B (A+B disposable normalization) granted 2026-12-28; later Owner direction recorded before remaining-scope implementation as OWNER-DEC-20261228T064309Z-03 (postEntry delegation + QRCode participation + 50k disposable requalification only). Earlier same-day Defer preserved in history and superseded for that slice only. Persistent DB changes, production execution, deployment and automatic remediation excluded; Decision D separate; dispatch-execute NO-GO.'
     scope_in: []
     scope_out: []
   acceptance:
     criteria:
       - 'Decision B disposable qualification matrix PASS (mfg-inventory-schema): migration-first and ensureSchema-first upgrades apply uniq_source exactly once; double-run idempotent; duplicate-seeded attempt leaves table unchanged with honest ensureSchema failure and retryable remediation; manual NULL rows preserved and still allowed post-key; duplicate identity inserts rejected; reassignment keeps identity; tx rollback leaves no row. Persistent execution excluded.'
+      - 'Remaining M1 scope disposable qualification PASS (mfg-inventory-delegation 12/12): manual postEntry delegates through LedgerMutationService preserving sign mapping, Product fails closed, identity-bearing replay exactly-once, synthetic no-identity allocation with fresh-transaction duplicate retry; QRCode global + per-product rebuild participation with computed in-lock balances and idempotent replay; 50k-row rebuild convergence and uniqueness enforcement intact (timing diagnostic only, 9.195s). Persistent execution, production, deployment, remediation excluded; Decision D separate.'
     technical:
       mode: planner_required
       state: pending
@@ -2053,14 +2054,16 @@ jobs:
     owner:
       state: pending
       by: null
-  verify_commands: []
+  verify_commands:
+  - 'OH_TEST_ONLY=mfg-inventory-delegation bash scripts/testing/run_business_integrity_regression.sh'
+  - 'OH_TEST_ONLY=mfg-inventory-schema bash scripts/testing/run_business_integrity_regression.sh'
   records:
     record: docs/active/OH-MFG-INVENTORY-MUTATION-01.md
     history: docs/active/OH-MFG-INVENTORY-MUTATION-01.md
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'A+B slice technically accepted (Planner Pass 155). Remaining M1 scope presented to Owner 2026-12-28 (Relay 69c534ec51c34adfa0299b12): answer Defer - NO additional grant recorded. Exact authorization text in packet (postEntry delegation + QRCode participation + 50k disposable qualification only, persistent/production/deployment/remediation excluded, Decision D separate). Compatibility confirmed read-only (manual NULL identity + QR bypass documented in packet addendum). Awaiting explicit Owner grant; job active under OWNER-DEC-20261228T062941Z-02 for B scope only.'
+  next_action: 'Remaining M1 scope implemented + disposable-qualified (Pass 157) under OWNER-DEC-20261228T064309Z-03; earlier Defer preserved in history. Evidence: delegation 12/12 (50k rebuild 9.195s diagnostic), schema 20/20, mutation-service 19/19, writer-locking 8/8, posting-operator 13/13, variants B 22/22 / A 22/1 identical retained digest baseline; PHPStan + full architecture gates PASS. Submitted verified for Planner technical acceptance (technical state pending Planner; Owner acceptance separate). Decision D persistent execution excluded; dispatch-execute remains NO-GO.'
   provenance:
     derived_from: []
   extensions:

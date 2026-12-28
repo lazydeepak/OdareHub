@@ -2269,3 +2269,13 @@ Operator plan adjustment extends from Draft-only to Draft + Planned (workflow dr
 Manufacturing readiness consumes SBAIO's scheduled-staff evidence seam (`StaffingAvailabilityReadService`) descriptively: recorded scheduled counts merge into the staffing lane without altering requirement/authorization semantics, and absence of SBAIO evidence leaves the unavailable stub intact. Legacy null-organization admission is unchanged (fail-closed); no parallel HR, inventory, or staffing system is created.
 
 **Evidence:** umbrella brief Passes 2-3 in `docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md`; probes 44/44 + 51/51 + readiness 50/50; PHPStan and architecture gates PASS on the served tree.
+
+### 2026-12-28 — Manual and QRCode ledger writes use the mutation boundary (OH-MFG-INVENTORY-MUTATION-01 Pass 157)
+
+**Status:** Implemented and disposable-qualified under `OWNER-DEC-20261228T064309Z-03`; Planner technical acceptance and Owner acceptance remain pending. Persistent execution (Decision D) is not authorized by this decision.
+
+Manual `LedgerController::postEntry` now delegates to `LedgerMutationService::post` inside its caller transaction (`participateInTransaction=true`), preserving the caller's movement sign mapping. Identity-bearing calls replay exactly once. No-identity manual calls allocate `MAX(source_id)+1` for the module under the Product lock; a cross-product duplicate collision rolls back and retries allocation from a fresh transaction (bounded at five attempts) rather than reusing a stale snapshot. Unknown Products fail closed before any ledger write.
+
+Both global and per-product QRCode rebuild paths in `LedgerMaintenance` now sync through `LedgerMutationService::post` with `QRCode` source identity, replacing direct inserts, manual exists-checks, and `balance_after=0` placeholders. Global transactional rebuilds participate in the rebuild transaction; non-transactional rebuilds use the service's independent product-locked transactions. The other rebuild families keep their existing direct-sync paths in this increment.
+
+**Evidence:** governed disposable `mfg-inventory-delegation` **12/12 PASS**, including 50,000 production-row rebuild convergence and uniqueness enforcement (rebuild **9.195s**, timing diagnostic only); `mfg-inventory-schema` **20/20**; ledger mutation-service probe **19/19**; writer-locking **8/8**; posting-operator **13/13**; schema variants B **22/22**, A **22/1** (sole failure = retained pre-existing digest-instrumentation baseline); PHPStan, full architecture gates, and changed-file CS check PASS. No Core, route, view/widget, schema, persistent-database, production, deployment, or dispatch-execution change was made.
