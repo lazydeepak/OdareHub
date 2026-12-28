@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 264 approval/snapshot planning characterization + extraction
+
+- Added committed characterization probe `apps/Studio/tests/probe_gui_studio_approval_snapshot_planning.php` (locked normalized hashes, approval validation denials, content-derived snapshot-hash recomputation, execution-simulation reasons for create/unsupported/unmanaged/core-blocked artifacts, publish-gate preconditions) and extracted the 14-method planning slice from `GuiStudioService` (5499 -> 5159 lines) into new `Apps\Studio\Services\GuiStudioApprovalSnapshotService` (planning-only, no filesystem persistence; `ARTIFACT_TYPES` alias carried). Facade delegates preserve all signatures; Pass 260 snapshot and Pass 263 package filesystem parity probes still identical; structured-diff probe 22/22.
+
+
 ## 2026-12-28 — Pass 263 package registry extraction (A4)
 
 - Extracted the package export/signing/registry cluster from `GuiStudioService` (5837 -> 5499 lines) into new `Apps\Studio\Services\GuiStudioPackageRegistryService`: exportSnapshotPackage, persistSnapshotPackage (ZIP + HMAC signature), verifyPackageSignature, loadPackageHistory, registry load/persist, registerPackage (dedupe/regenerated entry shape unchanged), enable/disable/setPackageStatus, signing-key handling and slug helper. `readJsonFileSafely` relocated to `GuiStudioSnapshotPersistenceService` (facade delegate kept). `GuiStudioService` keeps same-signature delegates; routes/controllers and the governed Analyze -> Apply -> History workflow are unchanged. Parity: isolated-APP_ROOT package probe (export manifest/artifacts, ZIP+signature persist, VALID -> tamper-INVALID, registry register/dedupe/enable/disable/missing-toggle, history events) byte-identical before/after; Pass 260 snapshot parity probe still identical; structured-diff characterization 22/22; PHPStan OK; CS clean; Studio boundary/capability/core-lock gates PASS.
