@@ -34,7 +34,7 @@ declare(strict_types=1);
  * queue setup-evidence reasons (incl. pinned positive path and
  * identity-mismatch/missing-snapshot negatives, malformed/incomplete/
  * unsupported-contract reasons), assignment-scoped focus datasets, and
- * denied-scope fail-closed behavior.
+ * denied-scope fail-closed behavior, and malformed plan-filter handling.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1084,6 +1084,13 @@ $focusDeniedMachines = ProductionOperationService::operatorFocus(date('Y-m-d'), 
 $check(($focusDeniedMachines['authorized'] ?? true) === false && ($focusDeniedMachines['queue_rows'] ?? null) === [],
     'scoped focus: machine_ids -1 sentinel denies the whole focus');
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
+
+// Malformed exact-plan filter: authorized focus with empty queue and the
+// invalid flag set (never an unrestricted listing), default status filter.
+$_SESSION['user_id'] = $actorAId;
+$focusInvalidPlan = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], 0, true);
+$check(($focusInvalidPlan['authorized'] ?? false) === true && ($focusInvalidPlan['plan_filter_invalid'] ?? false) === true && ($focusInvalidPlan['queue_rows'] ?? null) === [] && ($focusInvalidPlan['plan_status_filter'] ?? null) === '',
+    'malformed plan filter: authorized focus empties queue with invalid flag');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

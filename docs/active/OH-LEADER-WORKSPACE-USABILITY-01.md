@@ -4180,3 +4180,11 @@ Status: Pass 95 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (123/123)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 96 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 97 — Disposable coverage for malformed plan filter (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies malformed exact-plan filter handling: with `planFilterInvalid`, the authorized focus returns an empty queue with the invalid flag set and the default (empty) status filter — never an unrestricted listing. Suite now **124 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (124/124)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 97 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
