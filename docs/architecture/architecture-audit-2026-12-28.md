@@ -34,7 +34,7 @@ mitigated by scope predicates at each site (admission suites PASS
 170/170 historically). Classification: architectural debt, not a
 demonstrated authorization defect.
 
-### A2 — Core demo seed service writes HR/SBAIO tables (Medium, Core decision pending)
+### A2 — Core demo seed service writes HR/SBAIO tables (Medium, corrected Pass 277)
 
 `app/Services/SbaioWorkbookDemoSeedService.php` (Core, ~1370 lines)
 inserts directly into HR-owned (`sbaio_staff`, schedules,
@@ -104,7 +104,7 @@ transitions. Documented residual duality; no demonstrated defect.
 
 ## Pending specific decisions
 
-- **CORE-3:** relocate/delete `SbaioWorkbookDemoSeedService` (Core file). **Authorized 2026-12-28** (`OWNER-DEC-20261228T135224Z-CORE34`): relocate to owning Apps (HR workbook/HR tables; SBAIO money/timecard seeding), remove Core file.
+- **CORE-3:** relocate/delete `SbaioWorkbookDemoSeedService` (Core file). **Implemented Pass 277** under `OWNER-DEC-20261228T135224Z-CORE34`: workbook parsing + HR-table seeding in `Apps\Hr\Services\HrWorkbookDemoSeedService`, SBAIO money/timecard seeding in `Apps\SBAIO\Services\SbaioWorkbookDemoSeedService`; Core file removed; disposable suite `sbaio-workbook-demo-seed` PASS (missing-workbook parity, empty-seed safety, full minimal-XLSX seed execution).
 - **CORE-4:** delete obsolete Core `SupplyModel` bridge. **Authorized 2026-12-28** (same decision): delete after consumer parity verification.
 - Previously recorded: `sbaio_*` rename (separate authorization),
   Accounting extraction (trigger-based), tablet viewport

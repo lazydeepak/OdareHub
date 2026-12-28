@@ -7762,6 +7762,13 @@ Status: Pass 275 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 276 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 277 — CORE-3 demo-seed relocation to owning Apps (2026-12-28)
+
+- Implemented under `OWNER-DEC-20261228T135224Z-CORE34` (recorded before implementation): split the Core `SbaioWorkbookDemoSeedService` by table ownership — new `Apps\Hr\Services\HrWorkbookDemoSeedService` owns workbook resolution/parsing and HR-table seeding (staff/schedules/holidays/leave/attendance; physical `sbaio_*` names/IDs preserved) and orchestrates verbatim, and new `Apps\SBAIO\Services\SbaioWorkbookDemoSeedService` owns SBAIO money/timecard seeding (salary rates, fixed profiles, sales/expenses, timecard generation/approval, payroll scaffold) behind `seedMoney(...)`. The Core file is removed (it had no static callers); supported demo-seeding behavior is preserved in the owning Apps (single workbook open/parse, identical counts assembly, identical missing-workbook exception).
+- Qualification: new disposable suite `sbaio-workbook-demo-seed` PASS — Core file/class absent, owning services present, missing-workbook parity exception, SBAIO empty-seed zero counts, and full seed execution against a minimal XLSX fixture inserting exactly one staff row with workbook-derived identity. `sbaio-independence` still PASS; PHPStan/CS clean; core-lock gate PASS via the documented `ARCHITECTURE_GATE_ALLOW_CORE=1` exception scoped to the approved Core file.
+
+Status: Pass 277 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:
