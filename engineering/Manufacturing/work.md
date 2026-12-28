@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 92 Disposable: pinned setup evidence (served dev tree)
+
+- leader-dashboard-admission suite extended to positive setup-evidence path (pinned mold/revision + snapshot identity resolves ok). 113/113 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 91 Disposable: setup-evidence reasons (served dev tree)
 
 - leader-dashboard-admission suite extended to queue setup_evidence_reason assertions (admitted unpinned=unlinked; legacy=unauthorized). 112/112 PASS.
