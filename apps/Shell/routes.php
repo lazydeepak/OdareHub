@@ -2175,7 +2175,13 @@ $router->post('/u/machines/setup/open', function () use ($resolveOperatorPostRou
             $context
         );
         if (($result['state'] ?? '') !== 'recorded') {
-            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.failed', 'Could not record the setup.'));
+            $setupOpenErrorKey = match ((string)($result['reason'] ?? '')) {
+                'intervention_already_open' => 'operator.machines.setup.already_open',
+                'intervention_note_too_long' => 'operator.machines.setup.note_too_long',
+                'machine_not_available_in_organization' => 'operator.machines.setup.denied',
+                default => 'operator.machines.setup.failed',
+            };
+            throw new \RuntimeException($operatorRouteTr($setupOpenErrorKey, 'Could not record the setup.'));
         }
         $_SESSION['operator_machines_flash_ok'] = $operatorRouteTr('operator.machines.setup.opened', 'Mold setup started.');
     } catch (\Throwable $e) {
@@ -2200,11 +2206,11 @@ $router->post('/u/machines/setup/close', function () use ($resolveOperatorPostRo
             throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
         }
         $intervention = \App\Core\DB::fetchOne(
-            "SELECT id, machine_id, organization_id, reason_code FROM machine_interventions WHERE id = ? AND intervention_state = 'open' LIMIT 1",
+            "SELECT id, machine_id, organization_id, reason_code, intervention_state FROM machine_interventions WHERE id = ? LIMIT 1",
             [$interventionId]
         );
-        if (!is_array($intervention) || ($intervention['reason_code'] ?? '') !== 'mold_change') {
-            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
+        if (!is_array($intervention)) {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.no_longer_open', 'This setup is no longer open. Refresh the setup queue.'));
         }
         $machineId = (int)$intervention['machine_id'];
         if (($scope['machine_ids'] ?? []) !== [] && !in_array($machineId, array_map('intval', (array)$scope['machine_ids']), true)) {
@@ -2222,13 +2228,19 @@ $router->post('/u/machines/setup/close', function () use ($resolveOperatorPostRo
         if (($membership['allowed'] ?? false) !== true || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext) {
             throw new \RuntimeException($operatorRouteTr('operator.machines.setup.denied', 'You are not authorized to record machine setup.'));
         }
+        if (($intervention['intervention_state'] ?? '') !== 'open' || ($intervention['reason_code'] ?? '') !== 'mold_change') {
+            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.no_longer_open', 'This setup is no longer open. Refresh the setup queue.'));
+        }
         $result = \Plugins\Machines\Services\MachineOperationalStateService::closeIntervention(
             $interventionId,
             (int)($user['id'] ?? 0),
             $context
         );
         if (($result['state'] ?? '') !== 'recorded') {
-            throw new \RuntimeException($operatorRouteTr('operator.machines.setup.failed', 'Could not record the setup.'));
+            $setupCloseErrorKey = ((string)($result['reason'] ?? '') === 'intervention_not_available')
+                ? 'operator.machines.setup.no_longer_open'
+                : 'operator.machines.setup.failed';
+            throw new \RuntimeException($operatorRouteTr($setupCloseErrorKey, 'Could not record the setup.'));
         }
         $_SESSION['operator_machines_flash_ok'] = $operatorRouteTr('operator.machines.setup.closed', 'Mold setup completed.');
     } catch (\Throwable $e) {

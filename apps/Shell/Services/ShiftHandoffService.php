@@ -90,10 +90,10 @@ final class ShiftHandoffService
                    FROM operator_shift_handoff h
                    LEFT JOIN operator_shift_handoff_ack a
                           ON a.handoff_id = h.id AND a.user_id = ?
-                  WHERE h.shift_date = CURDATE()
+                  WHERE h.shift_date = ?
                     AND a.acked_at IS NULL
                     AND h.author_user_id <> ?" . $visibilitySql,
-                array_merge([$userId, $userId], $visibilityParams)
+                array_merge([$userId, date('Y-m-d'), $userId], $visibilityParams)
             );
             return (int)($row['cnt'] ?? 0);
         } catch (\Throwable $e) {
@@ -174,8 +174,8 @@ final class ShiftHandoffService
             // acknowledgeAll/countUnacked self-exclusion).
             [$visibilitySql, $visibilityParams] = self::authorVisibilityClause($userId, 'author_user_id');
             $row = DB::fetchOne(
-                "SELECT id FROM operator_shift_handoff WHERE id = ? AND shift_date = CURDATE() AND author_user_id <> ?" . $visibilitySql,
-                array_merge([$handoffId, $userId], $visibilityParams)
+                "SELECT id FROM operator_shift_handoff WHERE id = ? AND shift_date = ? AND author_user_id <> ?" . $visibilitySql,
+                array_merge([$handoffId, date('Y-m-d'), $userId], $visibilityParams)
             );
             if ($row === null || $row === false) {
                 return ['ok' => false, 'error' => 'Note not found or not from today.'];
@@ -214,10 +214,10 @@ final class ShiftHandoffService
                    FROM operator_shift_handoff h
                    LEFT JOIN operator_shift_handoff_ack a
                           ON a.handoff_id = h.id AND a.user_id = ?
-                  WHERE h.shift_date = CURDATE()
+                  WHERE h.shift_date = ?
                     AND a.acked_at IS NULL
                     AND h.author_user_id <> ?" . $visibilitySql,
-                array_merge([$userId, $userId, $userId], $visibilityParams)
+                array_merge([$userId, $userId, date('Y-m-d'), $userId], $visibilityParams)
             );
             if ($ackedAll === false) {
                 return ['ok' => false, 'error' => 'Failed to acknowledge notes.'];

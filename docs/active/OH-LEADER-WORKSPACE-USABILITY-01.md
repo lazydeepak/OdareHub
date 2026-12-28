@@ -7947,6 +7947,13 @@ Status: Pass 301 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 302 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 303 — Setup error clarity + elapsed + mold context; handover date alignment (2026-12-28)
+
+- Mold Technician increment from live/code evaluation: setup service reasons now map to localized actionable messages (already-open, note-too-long, machine unavailable) and stale closes (membership/scope-checked) say the setup is no longer open instead of “not authorized”; the in-progress line shows elapsed duration; the next-pinned-plan line carries Mold/Rev. Qualification exposed and fixed a pre-existing handover flaw: ack SQL used DB `CURDATE()` while reads use the app date — divergent near midnight across timezones (failed E2E handover assertions at the JST/UTC boundary); ack/count queries now bind the app date. New keys in Shell lang (route errors) and Manufacturing lang (elapsed).
+- Verification: `manufacturing-e2e-cycle` PASS (pinned-plan mold fields + handover ack assertions); `shift-handoff-isolation` PASS; served-bootstrap-loading probe re-run PASS (35/35) per the runtime-safety rule; served Machines setup section renders normally; PHPStan OK; CS clean; operator-confinement PASS.
+
+Status: Pass 303 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

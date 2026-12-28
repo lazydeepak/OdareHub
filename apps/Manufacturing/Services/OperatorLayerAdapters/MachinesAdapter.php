@@ -242,7 +242,7 @@ final class MachinesAdapter
             $pinnedMachineIds = array_keys($machineIds);
             $pinnedPlaceholders = implode(',', array_fill(0, count($pinnedMachineIds), '?'));
             $pinnedRows = DB::fetchAll(
-                "SELECT pp.id, pp.machine_id, pp.organization_id, pp.plan_date, pp.planned_qty,
+                "SELECT pp.id, pp.machine_id, pp.organization_id, pp.plan_date, pp.planned_qty, pp.mold_id, pp.mold_revision_id,
                         COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', pp.product_id)) AS part_name
                  FROM production_plans pp
                  LEFT JOIN products p ON p.id = pp.product_id
@@ -267,6 +267,8 @@ final class MachinesAdapter
                         'plan_date' => (string)($pinnedRow['plan_date'] ?? ''),
                         'planned_qty' => (float)($pinnedRow['planned_qty'] ?? 0),
                         'part_name' => (string)($pinnedRow['part_name'] ?? ''),
+                        'mold_id' => (int)($pinnedRow['mold_id'] ?? 0),
+                        'mold_revision_id' => (int)($pinnedRow['mold_revision_id'] ?? 0),
                     ];
                 }
             }
