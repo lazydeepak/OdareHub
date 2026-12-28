@@ -38,7 +38,8 @@ declare(strict_types=1);
  * status-filter normalization edges (incl. alias/case canonicalization
  * positive InProgress selection, positive Draft selection, and
  * terminal-status queue exclusion, incl. exact-plan terminal
- * reachability, and cancelled-terminal exclusion/reachability).
+ * reachability, cancelled-terminal exclusion/reachability, and
+ * past-due/future queue-branch visibility).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1240,6 +1241,30 @@ foreach ((array)($focusCancelledExact['queue_rows'] ?? []) as $cancelledExactRow
 }
 $check(in_array($planLegacy, $cancelledExactIds, true),
     'exact plan: cancelled legacy plan remains reachable by id', json_encode($cancelledExactIds));
+
+// Queue date branches: past-due Planned and future Planned admitted
+// plans both surface in the unfiltered queue (branch partitioning).
+$insertDatedPlan = static function (string $date): int {
+    global $machineA, $productA, $orgA;
+    DB::query(
+        'INSERT INTO production_plans (plan_date, machine_id, product_id, planned_qty, sequence_no, status, organization_id) VALUES (?, ?, ?, 10, 7, ?, ?)',
+        [$date, $machineA, $productA, 'Planned', $orgA]
+    );
+    return (int)DB::conn()->insert_id;
+};
+$planPastDue = $insertDatedPlan(date('Y-m-d', strtotime('-1 day')));
+$planFuture = $insertDatedPlan(date('Y-m-d', strtotime('+1 day')));
+$check($planPastDue > 0 && $planFuture > 0, 'dated plans seeded (past-due and future)');
+$_SESSION['user_id'] = $actorAId;
+$focusDated = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$datedQueueIds = [];
+foreach ((array)($focusDated['queue_rows'] ?? []) as $datedRow) {
+    if (is_array($datedRow) && isset($datedRow['id'])) {
+        $datedQueueIds[] = (int)$datedRow['id'];
+    }
+}
+$check(in_array($planPastDue, $datedQueueIds, true) && in_array($planFuture, $datedQueueIds, true),
+    'queue branches: past-due and future admitted plans both surface', json_encode($datedQueueIds));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
