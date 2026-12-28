@@ -416,8 +416,8 @@
                                         <th><?php echo htmlspecialchars($this->tr('operator.production.plan.qty', 'Planned Qty')); ?></th>
                                         <th><?php echo htmlspecialchars($this->tr('operator.production.plan.machine', 'Machine')); ?></th>
                                         <th><?php echo htmlspecialchars($this->tr('common.status', 'Status')); ?></th>
-                                        <th><?php echo htmlspecialchars($this->tr('common.coverage', 'Coverage')); ?></th>
                                         <th><?php echo htmlspecialchars($this->tr('common.actions', 'Actions')); ?></th>
+                                        <th><?php echo htmlspecialchars($this->tr('common.coverage', 'Coverage')); ?></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -442,7 +442,6 @@
                                                     <?php endif; ?></td>
                                                 <td><?php echo htmlspecialchars((string)($planRow['machine_label'] ?? '-')); ?></td>
                                                 <td><span class="badge<?php echo match (strtolower(trim((string)($planRow['status'] ?? '')))) { 'completed' => ' badge--success', 'inprogress', 'in progress' => ' badge--active', 'planned' => ' badge--warn', 'cancelled', 'canceled' => ' badge--danger', default => '' }; ?>"><?php echo htmlspecialchars((string)($planRow['status'] ?? '-')); ?></span><?php if (trim((string)($planRow['plan_date'] ?? '')) !== '' && (string)($planRow['plan_date'] ?? '') < date('Y-m-d') && in_array(strtolower(trim((string)($planRow['status'] ?? ''))), ['planned', 'inprogress', 'in progress'], true)): ?> <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.planning.bucket_overdue', 'Overdue')); ?></span><?php endif; ?><?php if (isset($planRow['workflow_state']) && (string)$planRow['workflow_state'] !== '' && (string)$planRow['workflow_state'] !== 'draft'): ?><div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.workflow.' . (string)$planRow['workflow_state'], ucfirst((string)$planRow['workflow_state']))); ?></div><?php endif; ?></td>
-                                                <td><span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.coverage_not_calculated', 'Not calculated')); ?></span></td>
                                                 <td>
                                                     <?php
                                                         $planStatus = strtolower(trim((string)($planRow['status'] ?? '')));
@@ -529,6 +528,7 @@
                                                         </form>
                                                     <?php endif; ?>
                                                 </td>
+                                                <td><span class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.coverage_not_calculated', 'Not calculated')); ?></span></td>
                                             </tr>
                                         <?php endforeach; ?>
                                     <?php endif; ?>

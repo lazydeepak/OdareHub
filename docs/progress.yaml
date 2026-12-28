@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 142 landed directly on main: admin-layer Manufacturing evaluation (Portal/Queue/Demand/Management/Engine/Dispatch/Daily Orders/Workboard/QC/Assembly/Stage/Handoff/Approval) clean except admin date/code wraps, now nowrap in four views. Browser-verified on merged main tree; PHPStan OK (2G), 9 gates PASS, disposables PASS. Planner review + Owner acceptance pending; mutate-capable session still needed for POST workflow browser acceptance. Next: continue eligible read-only/workspace increments directly on main.'
+  next_action: 'Pass 143 landed directly on main: Pass 142 claims reproduced (170/170); Production queue ACTIONS column moved before COVERAGE so the primary Planning action is fully visible at tablet width. Browser-verified; PHPStan OK (2G), gates PASS, disposables PASS. Mutation workflows remain unverified pending an authorized mutate-capable test environment (no seeding done). Planner review + Owner acceptance pending. Next: continue eligible leader-path increments directly on main.'
   provenance:
     derived_from: []
   extensions:

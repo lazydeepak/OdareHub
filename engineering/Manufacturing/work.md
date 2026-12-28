@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 143 Leader path: Planning action visibility (direct on main)
+
+- Planner review: Pass 142 commit/publication/170-170 claims reproduced; narrow-width nowrap audit (84–149px in-wrap excess, no page overflow, actions reachable).
+- Leader path evaluated (readiness→handoff→QC links honest for read-only actor). Gap: Planning button 648–741px at 732px viewport, clipped behind COVERAGE column.
+- Fix: queue columns reordered ACTIONS before COVERAGE (production.php header+rows). Browser-verified button 556–649px fully visible. Mutation testing remains unverified (no test account, no seeding).
+- PHPStan OK, gates PASS, disposables PASS. Direct-to-main commit.
+
 ## 2026-12-28 — Pass 142 Admin-layer evaluation (direct on main)
 
 - Ground truth: unified main @09896a1f; umbrella active OWNER-GRANT-2026-12-26-D1-D2; decision-gated backlog untouched.

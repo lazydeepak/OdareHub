@@ -6769,3 +6769,13 @@ Status: Pass 141 merge committed on local `main` and pushed fast-forward to `ori
 Verification: browser re-check on served tree — all sampled admin date/code cells one line, `white-space:nowrap` computed; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS. Landed directly on `main` per post-merge workflow; browser evidence is therefore on the published-main tree content.
 
 Status: Pass 142 implemented, verified and pushed directly on `main`; Planner technical review and Owner acceptance remain pending.
+
+## Pass 143 — Planner review + Production Leader execution path (direct on main, 2026-12-28)
+
+- Planner review of Pass 142 (Relay 3e2d17300a7d472c91f93db8): commit `831969a1` and publication reproduced (`git ls-remote` == `831969a1…`, 8 files); claims reproduced — `leader-dashboard-admission` 170/170, `leader-plan-intake` PASS, PHPStan OK, `progress_tool.py check` OK. Narrow-width nowrap audit (732px): wrap excess scroll 84–149px on examined tables, no page-level overflow, actions reachable by in-wrap scroll.
+- Leader execution evaluation (readiness → handoff → QC): queue triage (status chips, Overdue badges), exact-plan Planning workspace (demand/stock, readiness state, current-plan progress), recorded-entries/QC withholding states, and QC→Production exact-plan links all render honestly for the read-only admin actor. Highest-impact gap measured: the primary **Planning** row action sat partially off-screen at tablet width (right edge 741px at 732px viewport), behind the uniform low-information COVERAGE (“Not calculated”) column.
+- Fix: Production queue column order is now PART / PLAN DATE / PLANNED QTY / MACHINE / STATUS / **ACTIONS** / COVERAGE (header + rows in `production.php` only; no service/data change). Create→record→QC→dispatch mutation testing remains explicitly unverified (no mutate-capable test account; no seeding/permissions/live-data changes made).
+
+Verification: in-browser on the merged main tree — Planning button fully visible (556–649px at 732px viewport, was 648–741px clipped); PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Landed directly on `main`.
+
+Status: Pass 143 implemented, verified and pushed directly on `main`; Planner technical review and Owner acceptance remain pending.
