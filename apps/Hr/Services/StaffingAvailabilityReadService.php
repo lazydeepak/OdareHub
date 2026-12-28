@@ -6,6 +6,8 @@ namespace Apps\Hr\Services;
 
 use App\Core\DB;
 
+require_once APP_ROOT . '/apps/Platform/modules/Organization/Services/OrganizationMembershipRepository.php';
+
 /**
  * Responsibility: Shared HR read contract (HR-owned masters:
  * sbaio_staff, sbaio_schedule_assignments, sbaio_leave_requests —
@@ -812,6 +814,167 @@ class StaffingAvailabilityReadService
             }
         }
         return $latest;
+    }
+
+    /**
+     * Whether sbaio_staff carries the organization_id column
+     * (Pass 239 migration). Cached per request.
+     */
+    public static function staffOrganizationColumnAvailable(): bool
+    {
+        static $available = null;
+        if ($available !== null) {
+            return $available;
+        }
+        $available = self::tableHasColumn('sbaio_staff', 'organization_id');
+        return $available;
+    }
+
+    /**
+     * Active organization ids for a platform user (Pass 239), via the
+     * Platform membership repository. Empty when unavailable.
+     *
+     * @return array<int,int>
+     */
+    public static function userOrganizationIds(int $userId): array
+    {
+        if ($userId <= 0) {
+            return [];
+        }
+        try {
+            $repository = new \Plugins\Organization\Services\OrganizationMembershipRepository();
+            $evidence = $repository->listEvidenceForUser($userId, new \DateTimeImmutable());
+        } catch (\Throwable) {
+            return [];
+        }
+        $organizationIds = [];
+        foreach ($evidence as $entry) {
+            if (!is_array($entry) || ($entry['is_active'] ?? false) !== true) {
+                continue;
+            }
+            $organizationId = (int)($entry['organization_id'] ?? 0);
+            if ($organizationId > 0) {
+                $organizationIds[$organizationId] = $organizationId;
+            }
+        }
+        return array_values($organizationIds);
+    }
+
+    /**
+     * Active staff options scoped to one organization (Pass 239).
+     * Requires the organization column; legacy NULL-org staff are
+     * excluded (fail-closed for org-scoped callers).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function activeStaffOptionsForOrganization(int $organizationId): array
+    {
+        if ($organizationId <= 0 || !self::staffOrganizationColumnAvailable()) {
+            return [];
+        }
+        try {
+            return DB::fetchAll(
+                "SELECT id, full_name, employee_code FROM sbaio_staff WHERE organization_id = ? AND (employment_status = 'active' OR employment_status IS NULL) ORDER BY full_name ASC LIMIT 500",
+                [$organizationId]
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Active staff options across several organizations (Pass 239;
+     * multi-membership viewers). Same fail-closed column rule.
+     *
+     * @param array<int,int> $organizationIds
+     * @return array<int,array<string,mixed>>
+     */
+    public static function activeStaffOptionsForOrganizations(array $organizationIds): array
+    {
+        $ids = [];
+        foreach ($organizationIds as $organizationId) {
+            $organizationId = (int)$organizationId;
+            if ($organizationId > 0) {
+                $ids[$organizationId] = $organizationId;
+            }
+        }
+        if ($ids === [] || !self::staffOrganizationColumnAvailable()) {
+            return [];
+        }
+        try {
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            return DB::fetchAll(
+                "SELECT id, full_name, employee_code FROM sbaio_staff WHERE organization_id IN ({$placeholders}) AND (employment_status = 'active' OR employment_status IS NULL) ORDER BY full_name ASC LIMIT 500",
+                array_values($ids)
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Scheduled active-staff count for one organization + date via
+     * recorded assignments (Pass 239), approved-leave adjusted like
+     * scheduledForDate(). Descriptive only.
+     *
+     * @return array<string,mixed>
+     */
+    public static function scheduledCountForOrganization(string $date, int $organizationId): array
+    {
+        $unavailable = [
+            'state' => 'unavailable',
+            'reason' => 'organization_scope_unavailable',
+            'scheduled_count' => null,
+            'scheduled_date' => $date,
+            'organization_id' => $organizationId,
+            'semantics' => 'hr_scheduled_active_staff_count_for_organization',
+        ];
+        if ($organizationId <= 0 || !self::validDate($date)) {
+            return $unavailable;
+        }
+        try {
+            $row = DB::fetchOne(
+                "SELECT COUNT(*) AS c
+                 FROM sbaio_schedule_assignments a
+                 INNER JOIN sbaio_staff s ON s.id = a.staff_id
+                 WHERE a.schedule_date = ? AND a.organization_id = ?
+                   AND LOWER(COALESCE(s.employment_status, '')) = 'active'
+                   AND LOWER(COALESCE(a.assignment_status, '')) NOT IN ('cancelled', 'canceled', 'void')
+                   AND NOT EXISTS (
+                       SELECT 1 FROM sbaio_leave_requests l
+                       WHERE l.staff_id = a.staff_id
+                         AND LOWER(COALESCE(l.leave_status, '')) = 'approved'
+                         AND l.start_date <= ? AND l.end_date >= ?
+                   )",
+                [$date, $organizationId, $date, $date]
+            ) ?: [];
+        } catch (\Throwable) {
+            return $unavailable;
+        }
+        $count = (int)($row['c'] ?? 0);
+        return [
+            'state' => $count > 0 ? 'recorded' : 'none_recorded',
+            'reason' => '',
+            'scheduled_count' => $count,
+            'scheduled_date' => $date,
+            'organization_id' => $organizationId,
+            'semantics' => 'hr_scheduled_active_staff_count_for_organization',
+        ];
+    }
+
+    private static function tableHasColumn(string $table, string $column): bool
+    {
+        try {
+            $rows = DB::fetchAll("SHOW COLUMNS FROM {$table}") ?: [];
+        } catch (\Throwable) {
+            return false;
+        }
+        foreach ($rows as $row) {
+            if (is_array($row) && (string)($row['Field'] ?? '') === $column) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function validDate(string $date): bool

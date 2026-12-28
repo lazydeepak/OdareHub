@@ -1,10 +1,13 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Leave\Controllers;
 
 use App\Core\Auth;
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
 
 /**
  * Responsibility: Leave administration entry: lists leave balances and records leave and holiday entries.
@@ -17,15 +20,35 @@ final class LeaveController
 {
     public static function index($view): void
     {
-        $leaveRows = DB::fetchAll(
-            'SELECT l.start_date, l.end_date, s.full_name, l.legacy_name_ref, l.leave_code, l.leave_type, l.partial_day_unit, l.leave_status, l.approved_at
-             FROM sbaio_leave_requests l
-             LEFT JOIN sbaio_staff s ON s.id = l.staff_id
-             ORDER BY l.start_date DESC, l.id DESC
-             LIMIT 20'
-        );
+        $visibleOrganizationIds = self::visibleOrganizationIds();
+        if ($visibleOrganizationIds === null) {
+            $leaveRows = DB::fetchAll(
+                'SELECT l.start_date, l.end_date, s.full_name, l.legacy_name_ref, l.leave_code, l.leave_type, l.partial_day_unit, l.leave_status, l.approved_at
+                 FROM sbaio_leave_requests l
+                 LEFT JOIN sbaio_staff s ON s.id = l.staff_id
+                 ORDER BY l.start_date DESC, l.id DESC
+                 LIMIT 20'
+            );
+        } elseif ($visibleOrganizationIds === []) {
+            $leaveRows = [];
+        } else {
+            $placeholders = implode(',', array_fill(0, count($visibleOrganizationIds), '?'));
+            $leaveRows = DB::fetchAll(
+                "SELECT l.start_date, l.end_date, s.full_name, l.legacy_name_ref, l.leave_code, l.leave_type, l.partial_day_unit, l.leave_status, l.approved_at
+                 FROM sbaio_leave_requests l
+                 LEFT JOIN sbaio_staff s ON s.id = l.staff_id
+                 WHERE s.organization_id IN ({$placeholders})
+                 ORDER BY l.start_date DESC, l.id DESC
+                 LIMIT 20",
+                $visibleOrganizationIds
+            );
+        }
         $holidayRows = DB::fetchAll('SELECT holiday_date, holiday_name, holiday_type, holiday_code, is_closed_day, notes, is_active FROM sbaio_holiday_calendar ORDER BY holiday_date DESC, id DESC LIMIT 20');
-        $staffRows = DB::fetchAll("SELECT id, full_name, employee_code FROM sbaio_staff WHERE employment_status='active' OR employment_status IS NULL ORDER BY full_name ASC");
+        $staffRows = $visibleOrganizationIds === null
+            ? DB::fetchAll("SELECT id, full_name, employee_code FROM sbaio_staff WHERE employment_status='active' OR employment_status IS NULL ORDER BY full_name ASC")
+            : ($visibleOrganizationIds === []
+                ? []
+                : \Apps\Hr\Services\StaffingAvailabilityReadService::activeStaffOptionsForOrganizations($visibleOrganizationIds));
 
         $view->render('Leave::index.php', [
             'pageTitle' => t('sbaio.leave.title'),
@@ -107,5 +130,74 @@ final class LeaveController
     {
         header('Location: /apps/hr/leave?' . $key . '=' . rawurlencode($message));
         exit;
+    }
+
+    /**
+     * Organization ids the current user may see staff records for
+     * (Pass 239): null = unscoped (platform admin or pre-migration
+     * schema), otherwise the user's active memberships (possibly
+     * empty = see nothing).
+     *
+     * @return array<int,int>|null
+     */
+    private static function visibleOrganizationIds(): ?array
+    {
+        $user = \App\Core\Auth::user();
+        if (!is_array($user)) {
+            return [];
+        }
+        if (strtolower(trim((string)($user['authority_role'] ?? ''))) === 'platform_admin') {
+            return null;
+        }
+        $roleSlug = str_replace([' ', '_', '-'], '', strtolower(trim((string)($user['role'] ?? ''))));
+        if (in_array($roleSlug, ['admin', 'itadmin', 'itadministrator', 'sysadmin', 'systemadmin', 'systemadministrator'], true)) {
+            return null;
+        }
+        if (!\Apps\Hr\Services\StaffingAvailabilityReadService::staffOrganizationColumnAvailable()) {
+            return null;
+        }
+        return \Apps\Hr\Services\StaffingAvailabilityReadService::userOrganizationIds((int)($user['id'] ?? 0));
+    }
+
+    /**
+     * @param array<int,int> $organizationIds
+     */
+    private static function organizationFilterSql(string $alias = '', array $organizationIds = []): string
+    {
+        if ($organizationIds === []) {
+            return '1=0';
+        }
+        $column = ($alias !== '' ? $alias . '.' : '') . 'organization_id IN ('
+            . implode(',', array_fill(0, count($organizationIds), '?')) . ')';
+        return $column;
+    }
+
+    /**
+     * Organizations selectable on the create form (id + display name).
+     *
+     * @return array<int,array{organization_id:int,company_name:string}>
+     */
+    private static function visibleOrganizations(): array
+    {
+        $organizationIds = self::visibleOrganizationIds();
+        if ($organizationIds === null) {
+            try {
+                $rows = DB::fetchAll('SELECT id, company_name FROM org_companies WHERE is_active = 1 ORDER BY company_name ASC LIMIT 100') ?: [];
+            } catch (\Throwable) {
+                return [];
+            }
+            $organizations = [];
+            foreach ($rows as $row) {
+                if (is_array($row) && isset($row['id'])) {
+                    $organizations[] = ['organization_id' => (int)$row['id'], 'company_name' => (string)($row['company_name'] ?? ('Organization #' . (int)$row['id']))];
+                }
+            }
+            return $organizations;
+        }
+        $organizations = [];
+        foreach ($organizationIds as $organizationId) {
+            $organizations[] = ['organization_id' => $organizationId, 'company_name' => 'Organization #' . $organizationId];
+        }
+        return $organizations;
     }
 }

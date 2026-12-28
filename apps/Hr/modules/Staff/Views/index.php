@@ -29,6 +29,16 @@ require APP_ROOT . '/apps/Hr/Views/partials/module_page_filters.php';
     <div class="muted mb-10"><?= e(t('sbaio.staff.form_desc')) ?></div>
     <form method="post" action="/apps/hr/staff/create" class="grid form-grid-4">
       <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+      <?php if (!empty($organizations ?? [])): ?>
+      <label>Organization
+        <select name="organization_id">
+          <option value="">—</option>
+          <?php foreach ((array)$organizations as $organization): ?>
+            <option value="<?= (int)$organization['organization_id'] ?>"><?= e((string)$organization['company_name']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <?php endif; ?>
       <label>Legacy SN<input class="input" type="text" name="legacy_sn"></label>
       <label>Employee Code<input class="input" type="text" name="employee_code"></label>
       <label>Full Name<input class="input" type="text" name="full_name" required></label>

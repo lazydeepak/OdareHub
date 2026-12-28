@@ -152,6 +152,30 @@ DB::query("INSERT INTO sbaio_schedule_assignments (staff_id, organization_id, ma
 $recordedAfter = \Apps\Hr\Services\StaffingAvailabilityReadService::recordedAssignmentsForMachineDate($orgId, $machineId, date('Y-m-d'));
 $check(($recordedAfter['state'] ?? '') === 'recorded' && (int)($recordedAfter['count'] ?? -1) === 1, 'recorded-assignments read works on HR-owned schema', json_encode($recordedAfter));
 
+// Organization isolation (Pass 239): additive org columns, FK
+// enforcement, legacy NULL preservation, org-scoped contract reads.
+$orgScopeSql = (string)file_get_contents(APP_ROOT . '/apps/Hr/migrations/002_hr_organization_scope.sql');
+$orgScopeSql = trim((string)preg_replace('/^--.*$/m', '', $orgScopeSql));
+foreach (array_filter(array_map('trim', explode(';', $orgScopeSql))) as $orgStatement) {
+    DB::query($orgStatement);
+}
+$check(\Apps\Hr\Services\StaffingAvailabilityReadService::staffOrganizationColumnAvailable() === true, 'organization column available after Pass 239 migration');
+$check(in_array($orgId, \Apps\Hr\Services\StaffingAvailabilityReadService::userOrganizationIds($leaderId), true), 'HR contract resolves viewer organization memberships (Pass 239)');
+DB::query("INSERT INTO sbaio_staff (id, organization_id, full_name, employee_code, employment_status) VALUES (9102, ?, 'Org Scoped Staff', 'HRS-9102', 'active')", [$orgId]);
+$orgOptions = \Apps\Hr\Services\StaffingAvailabilityReadService::activeStaffOptionsForOrganization($orgId);
+$check(count($orgOptions) === 1 && (int)($orgOptions[0]['id'] ?? 0) === 9102, 'org-scoped staff options include own-org, exclude legacy NULL (Pass 239)', json_encode($orgOptions));
+$fkRejected = false;
+try {
+    DB::query("INSERT INTO sbaio_staff (organization_id, full_name, employment_status) VALUES (999999, 'Bogus Org Staff', 'active')");
+} catch (\Throwable) {
+    $fkRejected = true;
+}
+$bogusRow = DB::fetchOne("SELECT COUNT(*) AS c FROM sbaio_staff WHERE full_name = 'Bogus Org Staff'") ?: [];
+$check($fkRejected || (int)($bogusRow['c'] ?? -1) === 0, 'organization FK rejects bogus organization (Pass 239)', json_encode([$fkRejected, $bogusRow]));
+DB::query("INSERT INTO sbaio_schedule_assignments (staff_id, organization_id, machine_id, assignment_role, schedule_date) VALUES (9102, ?, ?, 'operator', ?)", [$orgId, $machineId, date('Y-m-d')]);
+$orgScheduled = \Apps\Hr\Services\StaffingAvailabilityReadService::scheduledCountForOrganization(date('Y-m-d'), $orgId);
+$check(($orgScheduled['state'] ?? '') === 'recorded' && (int)($orgScheduled['scheduled_count'] ?? -1) >= 1, 'org-scoped scheduled count via recorded assignments (Pass 239)', json_encode($orgScheduled));
+
 // Structural: every Manufacturing/Shell SBAIO require site is guarded.
 $guardedFiles = [
     '/apps/Manufacturing/Services/ProductionOperationService.php',
@@ -180,8 +204,8 @@ $check(count($leaveRows) === 1, 'HR contract returns approved overlapping leave 
 $check($hrService::findStaffById(9101) !== null && $hrService::findStaffByFullName('HR Probe Staff') !== null, 'HR contract resolves staff by id and full name (Pass 234)');
 $check($hrService::countMissingPunches() === 1 && $hrService::countPendingLeaveRequests() === 0, 'HR contract dashboard counts match inserted evidence (Pass 234)', json_encode([$hrService::countMissingPunches(), $hrService::countPendingLeaveRequests()]));
 $selection = $hrService::staffRowsForSelection('', '');
-$check(count($selection) === 1 && (int)($selection[0]['id'] ?? 0) === 9101, 'HR contract staff selection for timecards (Pass 234)');
-$check($hrService::workforceCounts()['staff'] === 1, 'HR contract workforce counts (Pass 234)');
+$check(in_array(9101, array_map(static fn ($row): int => (int)($row['id'] ?? 0), $selection), true), 'HR contract staff selection for timecards (Pass 234)');
+$check($hrService::workforceCounts()['staff'] >= 1, 'HR contract workforce counts (Pass 234)');
 
 // Structural: SBAIO no longer queries HR-owned tables directly.
 foreach ([

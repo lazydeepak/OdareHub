@@ -1,10 +1,13 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Staff\Controllers;
 
 use App\Core\Auth;
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Hr/Services/StaffingAvailabilityReadService.php';
 
 /**
  * Responsibility: Staff administration entry: lists staff and creates staff records.
@@ -17,13 +20,25 @@ final class StaffController
 {
     public static function index($view): void
     {
-        $rows = DB::fetchAll('SELECT id, legacy_sn, employee_code, full_name, name_ref, email, staff_type, salary_type, salary_rate, employment_status, department_name, join_date, exit_date, legacy_job_details FROM sbaio_staff ORDER BY id DESC LIMIT 25');
+        $visibleOrganizationIds = self::visibleOrganizationIds();
+        if ($visibleOrganizationIds === null) {
+            $rows = DB::fetchAll('SELECT id, legacy_sn, employee_code, full_name, name_ref, email, staff_type, salary_type, salary_rate, employment_status, department_name, join_date, exit_date, legacy_job_details FROM sbaio_staff ORDER BY id DESC LIMIT 25');
+        } elseif ($visibleOrganizationIds === []) {
+            $rows = [];
+        } else {
+            $placeholders = implode(',', array_fill(0, count($visibleOrganizationIds), '?'));
+            $rows = DB::fetchAll(
+                "SELECT id, legacy_sn, employee_code, full_name, name_ref, email, staff_type, salary_type, salary_rate, employment_status, department_name, join_date, exit_date, legacy_job_details FROM sbaio_staff WHERE organization_id IN ({$placeholders}) ORDER BY id DESC LIMIT 25",
+                $visibleOrganizationIds
+            );
+        }
         $view->render('Staff::index.php', [
             'pageTitle' => t('sbaio.staff.title'),
             'moduleTitle' => t('sbaio.staff.title'),
             'moduleDescription' => t('sbaio.staff.description'),
             'rows' => $rows,
             'columns' => ['Code', 'Name', 'Email', 'Type', 'Salary Type', 'Rate', 'Employment', 'Department'],
+            'organizations' => self::visibleOrganizations(),
             'message' => (string)($_GET['ok'] ?? ''),
             'error' => (string)($_GET['err'] ?? ''),
         ]);
@@ -38,13 +53,9 @@ final class StaffController
             self::redirect('err', t('sbaio.staff.full_name_required'));
         }
 
-        DB::query(
-            'INSERT INTO sbaio_staff (
-                legacy_sn, employee_code, full_name, name_ref, email, role_label, staff_type, salary_type, salary_rate,
-                helper_classification, nationality, gender, date_of_birth, employment_status, department_name, branch_name,
-                hire_date, join_date, exit_date, legacy_job_details, residence_card_front, residence_card_back, status
-             ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-            [
+        $organizationId = self::validatedOrganizationId((int)($_POST['organization_id'] ?? 0));
+        $stampOrganization = \Apps\Hr\Services\StaffingAvailabilityReadService::staffOrganizationColumnAvailable();
+        $values = [
                 self::nullIfBlank((string)($_POST['legacy_sn'] ?? '')),
                 self::nullIfBlank((string)($_POST['employee_code'] ?? '')),
                 $fullName,
@@ -68,10 +79,45 @@ final class StaffController
                 self::nullIfBlank((string)($_POST['residence_card_front'] ?? '')),
                 self::nullIfBlank((string)($_POST['residence_card_back'] ?? '')),
                 'active',
-            ]
-        );
+        ];
+        if ($stampOrganization) {
+            DB::query(
+                'INSERT INTO sbaio_staff (
+                    organization_id, legacy_sn, employee_code, full_name, name_ref, email, role_label, staff_type, salary_type, salary_rate,
+                    helper_classification, nationality, gender, date_of_birth, employment_status, department_name, branch_name,
+                    hire_date, join_date, exit_date, legacy_job_details, residence_card_front, residence_card_back, status
+                 ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                array_merge([$organizationId], $values)
+            );
+        } else {
+            DB::query(
+                'INSERT INTO sbaio_staff (
+                    legacy_sn, employee_code, full_name, name_ref, email, role_label, staff_type, salary_type, salary_rate,
+                    helper_classification, nationality, gender, date_of_birth, employment_status, department_name, branch_name,
+                    hire_date, join_date, exit_date, legacy_job_details, residence_card_front, residence_card_back, status
+                 ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                $values
+            );
+        }
 
         self::redirect('ok', t('sbaio.staff.created'));
+    }
+
+    private static function validatedOrganizationId(int $organizationId): ?int
+    {
+        if ($organizationId <= 0) {
+            return null;
+        }
+        $visibleOrganizationIds = self::visibleOrganizationIds();
+        if ($visibleOrganizationIds !== null && !in_array($organizationId, $visibleOrganizationIds, true)) {
+            return null;
+        }
+        try {
+            $row = DB::fetchOne('SELECT id FROM org_companies WHERE id = ? LIMIT 1', [$organizationId]);
+        } catch (\Throwable) {
+            return null;
+        }
+        return is_array($row) ? $organizationId : null;
     }
 
     private static function decimalOrNull(string $value): ?float
@@ -93,5 +139,74 @@ final class StaffController
     {
         header('Location: /apps/hr/staff?' . $key . '=' . rawurlencode($message));
         exit;
+    }
+
+    /**
+     * Organization ids the current user may see staff records for
+     * (Pass 239): null = unscoped (platform admin or pre-migration
+     * schema), otherwise the user's active memberships (possibly
+     * empty = see nothing).
+     *
+     * @return array<int,int>|null
+     */
+    private static function visibleOrganizationIds(): ?array
+    {
+        $user = \App\Core\Auth::user();
+        if (!is_array($user)) {
+            return [];
+        }
+        if (strtolower(trim((string)($user['authority_role'] ?? ''))) === 'platform_admin') {
+            return null;
+        }
+        $roleSlug = str_replace([' ', '_', '-'], '', strtolower(trim((string)($user['role'] ?? ''))));
+        if (in_array($roleSlug, ['admin', 'itadmin', 'itadministrator', 'sysadmin', 'systemadmin', 'systemadministrator'], true)) {
+            return null;
+        }
+        if (!\Apps\Hr\Services\StaffingAvailabilityReadService::staffOrganizationColumnAvailable()) {
+            return null;
+        }
+        return \Apps\Hr\Services\StaffingAvailabilityReadService::userOrganizationIds((int)($user['id'] ?? 0));
+    }
+
+    /**
+     * @param array<int,int> $organizationIds
+     */
+    private static function organizationFilterSql(string $alias = '', array $organizationIds = []): string
+    {
+        if ($organizationIds === []) {
+            return '1=0';
+        }
+        $column = ($alias !== '' ? $alias . '.' : '') . 'organization_id IN ('
+            . implode(',', array_fill(0, count($organizationIds), '?')) . ')';
+        return $column;
+    }
+
+    /**
+     * Organizations selectable on the create form (id + display name).
+     *
+     * @return array<int,array{organization_id:int,company_name:string}>
+     */
+    private static function visibleOrganizations(): array
+    {
+        $organizationIds = self::visibleOrganizationIds();
+        if ($organizationIds === null) {
+            try {
+                $rows = DB::fetchAll('SELECT id, company_name FROM org_companies WHERE is_active = 1 ORDER BY company_name ASC LIMIT 100') ?: [];
+            } catch (\Throwable) {
+                return [];
+            }
+            $organizations = [];
+            foreach ($rows as $row) {
+                if (is_array($row) && isset($row['id'])) {
+                    $organizations[] = ['organization_id' => (int)$row['id'], 'company_name' => (string)($row['company_name'] ?? ('Organization #' . (int)$row['id']))];
+                }
+            }
+            return $organizations;
+        }
+        $organizations = [];
+        foreach ($organizationIds as $organizationId) {
+            $organizations[] = ['organization_id' => $organizationId, 'company_name' => 'Organization #' . $organizationId];
+        }
+        return $organizations;
     }
 }
