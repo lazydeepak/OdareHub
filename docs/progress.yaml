@@ -1163,7 +1163,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 130 integrated onto published main: machine-availability reason/state tokens localized in Machines + Production views (18 keys en/ja/ne). Verified on integrated tree: PHPStan OK (2G), gates PASS, disposables PASS; browser-verified on served tree. Published-main browser acceptance remains outstanding. Planner review pending.'
+  next_action: 'Pass 131 integrated onto published main: QC plan/production date cells keep YYYY-MM-DD on one line. Verified on integrated tree: PHPStan OK (2G), gates PASS, disposables PASS; browser-verified on served tree. Published-main browser acceptance remains outstanding. Planner review pending.'
   provenance:
     derived_from: []
   extensions:

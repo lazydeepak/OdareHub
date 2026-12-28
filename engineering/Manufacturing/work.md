@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 131 QC date nowrap (integrated onto published main)
+
+- QC date spans carry `.mfg-plan-date-nowrap` (Run Now + Pending tables).
+- Verification: PHPStan OK (2G), gates PASS, disposables PASS on integrated tree; browser-verified on served tree.
+
 ## 2026-12-28 — Pass 130 Localize availability tokens (integrated onto published main)
 
 - 18 lang keys (reason+state, en/ja/ne); Machines/Production machine evidence renders localized text. [i18n: clean]

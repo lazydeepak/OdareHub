@@ -6649,3 +6649,13 @@ Dev commit `1ffa51a4`:
 Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
 Status: Pass 130 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 131 — QC date-cell nowrap (integrated onto published main, 2026-12-28)
+
+Dev commit `c7919d0c`:
+
+- QC Run-Now `plan_date` and Pending `production_date` cells now wrap date text in `.mfg-plan-date-nowrap`, fixing mid-value hyphen wraps beside the Overdue badge found in the related-surface browser tour (Dashboard/Assembly/Processing/Dispatch/Preparation otherwise clean: no escaped links, raw tokens, or console errors).
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 131 integrated onto published main and qualified; Planner technical review pending.
