@@ -45,7 +45,8 @@ declare(strict_types=1);
  * included, upcoming window included, same-date tie-breaks included
  * for past-due, draft, and upcoming branches, and denied-scope
  * briefing behavior (both part- and machine-dimension sentinels), and
- * denied-scope urgent-parts behavior.
+ * denied-scope urgent-parts behavior, denied-scope leave/print
+ * behavior.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1499,6 +1500,17 @@ $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids
 $_SESSION['user_id'] = $actorAId;
 $urgentDenied = ProductionOperationService::leaderUrgentParts(['id' => $actorAId]);
 $check($urgentDenied === [], 'urgent parts: denied part scope yields no rows');
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
+
+// Denied-scope leave alerts + print pack: -1 sentinel yields no alerts
+// and the unavailable pack (same fail-closed scope gate as focus).
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [-1], 'task_types' => []];
+$_SESSION['user_id'] = $actorAId;
+$alertsDenied = ProductionOperationService::leaderLeaveAlerts(['id' => $actorAId], (array)($focusForA['queue_rows'] ?? []));
+$check($alertsDenied === [], 'leave alerts: denied part scope yields no alerts');
+$printDenied = ProductionOperationService::leaderPrintPack(date('Y-m-d'), ['id' => $actorAId]);
+$check(($printDenied['state'] ?? '') === 'unavailable' && ($printDenied['plans'] ?? null) === [],
+    'print pack: denied part scope yields unavailable empty pack');
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
