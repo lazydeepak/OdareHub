@@ -48,3 +48,13 @@ Status: **Presented for Owner decision. Items marked IMPLEMENTED already landed 
 ## Presentation record (2026-12-28)
 
 L-1 through L-4 were presented together in one Owner decision request with the recommended option and operational consequence for each (L-1A mandatory-reason short-close, L-2A hold-then-cancel, L-3A expose hold/resume, L-4B allow overproduction with visibility). Recorded answers: **Owner confirmation required** (all four). No option was approved in that exchange, so **nothing in L-1..L-4 is implemented**; current behavior (Pass 245) stands. Each decision remains independently approvable on explicit Owner confirmation.
+
+## Approval awaited (2026-12-28)
+
+Owner approval is still needed for all four rules. The exact
+approval form is: **"Approved L-1A, L-2A, L-3A, L-4B"** —
+L-1A short-close requires a reason; L-2A hold first, then cancel
+with approval and reason, preserving posted stock; L-3A authorized
+Hold/Resume with a reason for Hold; L-4B excess production allowed
+with variance shown. Until that approval is recorded, none of
+L-1..L-4 is implemented and Pass 245 behavior stands.
