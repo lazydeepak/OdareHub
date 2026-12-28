@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 82 Recorded status badges (integrated onto published main)
+
+- Recorded entry statuses render toned badges (posted/open/draft/cancelled) consistent with queue rows. Display-only.
+- Verification: probes 44/44 + 39/39 + 26/26, PHPStan OK (2G), gates PASS, disposables PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 81 Deployment readiness (integrated onto published main, docs-only)
 
 - bash scripts/system/check_deployment_readiness.sh: DEPLOYMENT READINESS PASS (aggregate gates PASS, diff hygiene clean, generated assets current).

@@ -6158,3 +6158,13 @@ Dev commit `6276969a`. Evidence recorded:
 Verification: deployment readiness script re-run PASS on this tree; register validates. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 81 integrated onto published main; Planner technical review pending.
+
+## Pass 82 — Recorded-entry status badges (integrated onto published main, 2026-12-28)
+
+Dev commit `9e17e5de`:
+
+- Recorded entries status cells rendered raw text while queue rows use toned badges; entry statuses now badge consistently (Posted success, Open active, Draft warn, Cancelled danger). Display-only; status values unchanged.
+
+Verification: `php -l` clean (view); `git diff --check` clean; probes operator production authorization 44/44, operator plan filter 39/39, QC visibility 26/26 on this tree; PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS. Governed disposables: `leader-plan-intake` **SUITE PASS** and `leader-dashboard-admission` **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 82 integrated onto published main and qualified; Planner technical review pending.

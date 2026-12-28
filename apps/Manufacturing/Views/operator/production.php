@@ -914,7 +914,7 @@
                                                         <?php endif; ?></td>
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['setup_minutes'] ?? '')); ?></td>
                                                     <td><?php echo htmlspecialchars((string)($recordedEntry['changeover_minutes'] ?? '')); ?></td>
-                                                    <td><?php echo htmlspecialchars((string)($recordedEntry['status'] ?? '-')); ?></td>
+                                                    <td><span class="badge<?php echo match (strtolower(trim((string)($recordedEntry['status'] ?? '')))) { 'posted' => ' badge--success', 'open' => ' badge--active', 'draft' => ' badge--warn', 'cancelled', 'canceled' => ' badge--danger', default => '' }; ?>"><?php echo htmlspecialchars((string)($recordedEntry['status'] ?? '-')); ?></span></td>
                                                     <td><?php echo htmlspecialchars(trim((string)($recordedEntry['machine_no'] ?? '')) . ' ' . trim((string)($recordedEntry['machine_name'] ?? ''))); ?></td>
                                                     <td>
                                                         <?php if (($qcEvidence['state'] ?? '') === 'available'): ?>
