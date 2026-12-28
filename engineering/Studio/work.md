@@ -1,5 +1,10 @@
 # Studio — Work
 
+## 2026-12-28 — Pass 260 snapshot persistence extraction (A4)
+
+- Extracted the snapshot/apply/history persistence cluster from `GuiStudioService` (6128 -> ~5840 lines) into new `Apps\Studio\Services\GuiStudioSnapshotPersistenceService`: persistSnapshot, loadSnapshotRecord/History, recordHistoryEvent, loadHistory, loadApplyHistory/Record, isSnapshotAlreadyApplied, persistApplyRecord, legacy apply-log backfill, and storageAbsolutePath (APPSTUDIO_STORAGE_ROOT carried with the block). `GuiStudioService` keeps same-signature delegates, so routes/controllers and the governed analyze -> diff -> approval -> snapshot -> apply lifecycle are unchanged. Parity: isolated-APP_ROOT filesystem probe (snapshot persist/load, history events, manual + legacy-backfilled apply records) byte-identical before/after; structured-diff characterization probe 22/22; PHPStan OK; CS clean (touched facade fixer-cleaned, style-only); Studio boundary/capability/core-lock gates PASS.
+
+
 ## 2026-12-22 — OH-DEV-INTEGRATION-READINESS-01 reporting milestone consolidation
 
 - Verified the combined unpublished range (49 commits, origin/main 870d9c04..f9a1c474): 208 files, no runtime logs, no credential-bearing paths, no secret-pattern hits.

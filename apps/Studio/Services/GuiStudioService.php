@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Services;
@@ -446,7 +447,7 @@ final class GuiStudioService
             ];
         }
 
-        usort($artifacts, static fn(array $a, array $b): int => strcmp((string)($a['artifact_id'] ?? ''), (string)($b['artifact_id'] ?? '')));
+        usort($artifacts, static fn (array $a, array $b): int => strcmp((string)($a['artifact_id'] ?? ''), (string)($b['artifact_id'] ?? '')));
         $migrationPlan = is_array($compilePlan['migration_plan'] ?? null)
             ? $compilePlan['migration_plan']
             : (is_array($approvalPayload['migration_plan'] ?? null) ? $approvalPayload['migration_plan'] : []);
@@ -827,7 +828,7 @@ final class GuiStudioService
             self::generatedApplyArtifact('navigation', $appKey, $moduleKey, $basePath . '/navigation.php', 'navigation_entry', 'low', 'Generated navigation contract for the admin sidebar.'),
         ];
 
-        $hashArtifacts = array_map(static fn(array $artifact): array => [
+        $hashArtifacts = array_map(static fn (array $artifact): array => [
             'artifact_id' => (string)($artifact['artifact_id'] ?? ''),
             'artifact_type' => (string)($artifact['artifact_type'] ?? ''),
             'owning_app' => (string)($artifact['owning_app'] ?? ''),
@@ -1062,7 +1063,7 @@ final class GuiStudioService
             'status' => $status,
             'started_at' => $startedAt,
             'completed_at' => gmdate('c'),
-            'results' => array_map(static fn(array $step): array => [
+            'results' => array_map(static fn (array $step): array => [
                 'artifact' => (string)($step['artifact'] ?? ''),
                 'action' => (string)($step['action'] ?? ''),
                 'status' => (string)($step['result'] ?? ''),
@@ -1108,188 +1109,188 @@ final class GuiStudioService
         }
 
         try {
-        $snapshotRecord = self::loadGeneratedSnapshotByCompileId($compileId);
-        $rollbackId = self::previewUuid('generated-rollback:' . $compileId . ':' . gmdate('c'));
-        $startedAt = gmdate('c');
-        $steps = [];
-        $preconditions = [];
+            $snapshotRecord = self::loadGeneratedSnapshotByCompileId($compileId);
+            $rollbackId = self::previewUuid('generated-rollback:' . $compileId . ':' . gmdate('c'));
+            $startedAt = gmdate('c');
+            $steps = [];
+            $preconditions = [];
 
-        if ($snapshotRecord === []) {
-            $preconditions[] = 'snapshot_not_found';
-        }
-
-        $context = is_array($snapshotRecord['generated_context'] ?? null) ? $snapshotRecord['generated_context'] : [];
-        $modulePaths = is_array($snapshotRecord['module_paths'] ?? null) ? $snapshotRecord['module_paths'] : [];
-        $storedCompileId = (string)($snapshotRecord['compile_id'] ?? $compileId);
-        $snapshotId = (string)($snapshotRecord['snapshot_id'] ?? '');
-        $generatorId = (string)($snapshotRecord['generated_by'] ?? '');
-        $liveRelativePath = (string)($modulePaths['live_path'] ?? $context['relative_path'] ?? '');
-        $liveAbsolutePath = self::absolutePath($liveRelativePath);
-        $restoreTmpRelativePath = self::generatedTempRelativePath('rollback_restore_' . $storedCompileId);
-        $backupTmpRelativePath = self::generatedTempRelativePath('rollback_backup_' . $storedCompileId);
-        $restoreTmpAbsolutePath = self::absolutePath($restoreTmpRelativePath);
-        $backupTmpAbsolutePath = self::absolutePath($backupTmpRelativePath);
-
-        if ($snapshotRecord !== [] && $generatorId !== self::FIRST_APPLY_GENERATOR_ID) {
-            $preconditions[] = 'generator_mismatch';
-        }
-        if (!is_array($context) || $context === [] || !empty($context['errors'])) {
-            $preconditions[] = 'invalid_snapshot_context';
-        }
-        if (!self::isSafeGeneratedLivePath($liveRelativePath)) {
-            $preconditions[] = 'unsafe_live_path';
-        }
-        if (!self::isSafeGeneratedRoutePath((string)($context['route_path'] ?? ''))) {
-            $preconditions[] = 'unsafe_route_path';
-        }
-
-        if ($preconditions !== []) {
-            $result = [
-                'rollback_id' => $rollbackId,
-                'compile_id' => $storedCompileId,
-                'snapshot_id' => $snapshotId,
-                'status' => 'FAILED',
-                'started_at' => $startedAt,
-                'completed_at' => gmdate('c'),
-                'steps' => [],
-                'summary' => ['total' => 0, 'done' => 0, 'failed' => 0, 'skipped' => 0],
-                'precondition_failures' => array_values(array_unique($preconditions)),
-                'message' => 'rollback_blocked',
-            ];
-            self::appendStructuredApplyLog('rollback_failed', $result, $context);
-            return $result;
-        }
-
-        self::deleteGeneratedTempTree($restoreTmpRelativePath);
-        self::deleteGeneratedTempTree($backupTmpRelativePath);
-
-        $files = self::snapshotModuleFilesForRestore($snapshotRecord, $restoreTmpRelativePath, $liveRelativePath);
-        $failed = false;
-        foreach ($files as $relativePath => $content) {
-            $writeResult = self::writeGeneratedTempFile((string)$relativePath, (string)$content);
-            $ok = $writeResult === 'created';
-            $steps[] = [
-                'artifact' => (string)$relativePath,
-                'rollback_action' => 'restore',
-                'reversible' => true,
-                'result' => $ok ? 'done' : 'failed',
-                'message' => $ok ? 'restore_file_staged' : 'restore_file_stage_failed',
-            ];
-            if (!$ok) {
-                $failed = true;
-                break;
+            if ($snapshotRecord === []) {
+                $preconditions[] = 'snapshot_not_found';
             }
-        }
 
-        $tempValidation = $failed
-            ? ['valid' => false, 'errors' => ['restore_stage_failed']]
-            : self::validateGeneratedTempTree($restoreTmpRelativePath);
-        if (!$failed && empty($tempValidation['valid'])) {
-            $failed = true;
-            foreach ((array)($tempValidation['errors'] ?? []) as $error) {
+            $context = is_array($snapshotRecord['generated_context'] ?? null) ? $snapshotRecord['generated_context'] : [];
+            $modulePaths = is_array($snapshotRecord['module_paths'] ?? null) ? $snapshotRecord['module_paths'] : [];
+            $storedCompileId = (string)($snapshotRecord['compile_id'] ?? $compileId);
+            $snapshotId = (string)($snapshotRecord['snapshot_id'] ?? '');
+            $generatorId = (string)($snapshotRecord['generated_by'] ?? '');
+            $liveRelativePath = (string)($modulePaths['live_path'] ?? $context['relative_path'] ?? '');
+            $liveAbsolutePath = self::absolutePath($liveRelativePath);
+            $restoreTmpRelativePath = self::generatedTempRelativePath('rollback_restore_' . $storedCompileId);
+            $backupTmpRelativePath = self::generatedTempRelativePath('rollback_backup_' . $storedCompileId);
+            $restoreTmpAbsolutePath = self::absolutePath($restoreTmpRelativePath);
+            $backupTmpAbsolutePath = self::absolutePath($backupTmpRelativePath);
+
+            if ($snapshotRecord !== [] && $generatorId !== self::FIRST_APPLY_GENERATOR_ID) {
+                $preconditions[] = 'generator_mismatch';
+            }
+            if (!is_array($context) || $context === [] || !empty($context['errors'])) {
+                $preconditions[] = 'invalid_snapshot_context';
+            }
+            if (!self::isSafeGeneratedLivePath($liveRelativePath)) {
+                $preconditions[] = 'unsafe_live_path';
+            }
+            if (!self::isSafeGeneratedRoutePath((string)($context['route_path'] ?? ''))) {
+                $preconditions[] = 'unsafe_route_path';
+            }
+
+            if ($preconditions !== []) {
+                $result = [
+                    'rollback_id' => $rollbackId,
+                    'compile_id' => $storedCompileId,
+                    'snapshot_id' => $snapshotId,
+                    'status' => 'FAILED',
+                    'started_at' => $startedAt,
+                    'completed_at' => gmdate('c'),
+                    'steps' => [],
+                    'summary' => ['total' => 0, 'done' => 0, 'failed' => 0, 'skipped' => 0],
+                    'precondition_failures' => array_values(array_unique($preconditions)),
+                    'message' => 'rollback_blocked',
+                ];
+                self::appendStructuredApplyLog('rollback_failed', $result, $context);
+                return $result;
+            }
+
+            self::deleteGeneratedTempTree($restoreTmpRelativePath);
+            self::deleteGeneratedTempTree($backupTmpRelativePath);
+
+            $files = self::snapshotModuleFilesForRestore($snapshotRecord, $restoreTmpRelativePath, $liveRelativePath);
+            $failed = false;
+            foreach ($files as $relativePath => $content) {
+                $writeResult = self::writeGeneratedTempFile((string)$relativePath, (string)$content);
+                $ok = $writeResult === 'created';
+                $steps[] = [
+                    'artifact' => (string)$relativePath,
+                    'rollback_action' => 'restore',
+                    'reversible' => true,
+                    'result' => $ok ? 'done' : 'failed',
+                    'message' => $ok ? 'restore_file_staged' : 'restore_file_stage_failed',
+                ];
+                if (!$ok) {
+                    $failed = true;
+                    break;
+                }
+            }
+
+            $tempValidation = $failed
+                ? ['valid' => false, 'errors' => ['restore_stage_failed']]
+                : self::validateGeneratedTempTree($restoreTmpRelativePath);
+            if (!$failed && empty($tempValidation['valid'])) {
+                $failed = true;
+                foreach ((array)($tempValidation['errors'] ?? []) as $error) {
+                    $steps[] = [
+                        'artifact' => $restoreTmpRelativePath,
+                        'rollback_action' => 'validate',
+                        'reversible' => true,
+                        'result' => 'failed',
+                        'message' => (string)$error,
+                    ];
+                }
+            }
+
+            if (!$failed && $files === []) {
+                $failed = true;
                 $steps[] = [
                     'artifact' => $restoreTmpRelativePath,
                     'rollback_action' => 'validate',
                     'reversible' => true,
                     'result' => 'failed',
-                    'message' => (string)$error,
+                    'message' => 'snapshot_files_missing',
                 ];
             }
-        }
 
-        if (!$failed && $files === []) {
-            $failed = true;
-            $steps[] = [
-                'artifact' => $restoreTmpRelativePath,
-                'rollback_action' => 'validate',
-                'reversible' => true,
-                'result' => 'failed',
-                'message' => 'snapshot_files_missing',
-            ];
-        }
-
-        $backupCreated = false;
-        if (!$failed && is_dir($liveAbsolutePath)) {
-            $backupParent = dirname($backupTmpAbsolutePath);
-            if (!is_dir($backupParent)) {
-                mkdir($backupParent, 0775, true);
-            }
-            if (!rename($liveAbsolutePath, $backupTmpAbsolutePath)) {
-                $failed = true;
-                $steps[] = [
-                    'artifact' => $liveRelativePath,
-                    'rollback_action' => 'backup_current',
-                    'reversible' => true,
-                    'result' => 'failed',
-                    'message' => 'current_module_backup_failed',
-                ];
-            } else {
-                $backupCreated = true;
-                $steps[] = [
-                    'artifact' => $liveRelativePath,
-                    'rollback_action' => 'backup_current',
-                    'reversible' => true,
-                    'result' => 'done',
-                    'message' => 'current_module_backed_up',
-                ];
-            }
-        }
-
-        if (!$failed) {
-            $parentDir = dirname($liveAbsolutePath);
-            if ((file_exists($parentDir) && !is_dir($parentDir)) || (!is_dir($parentDir) && !mkdir($parentDir, 0775, true)) || !rename($restoreTmpAbsolutePath, $liveAbsolutePath)) {
-                $failed = true;
-                $steps[] = [
-                    'artifact' => $liveRelativePath,
-                    'rollback_action' => 'restore_snapshot',
-                    'reversible' => true,
-                    'result' => 'failed',
-                    'message' => 'snapshot_restore_failed',
-                ];
-                if ($backupCreated && !is_dir($liveAbsolutePath) && is_dir($backupTmpAbsolutePath)) {
-                    rename($backupTmpAbsolutePath, $liveAbsolutePath);
+            $backupCreated = false;
+            if (!$failed && is_dir($liveAbsolutePath)) {
+                $backupParent = dirname($backupTmpAbsolutePath);
+                if (!is_dir($backupParent)) {
+                    mkdir($backupParent, 0775, true);
                 }
-            } else {
-                $steps[] = [
-                    'artifact' => $liveRelativePath,
-                    'rollback_action' => 'restore_snapshot',
-                    'reversible' => true,
-                    'result' => 'done',
-                    'message' => 'snapshot_restored',
-                ];
+                if (!rename($liveAbsolutePath, $backupTmpAbsolutePath)) {
+                    $failed = true;
+                    $steps[] = [
+                        'artifact' => $liveRelativePath,
+                        'rollback_action' => 'backup_current',
+                        'reversible' => true,
+                        'result' => 'failed',
+                        'message' => 'current_module_backup_failed',
+                    ];
+                } else {
+                    $backupCreated = true;
+                    $steps[] = [
+                        'artifact' => $liveRelativePath,
+                        'rollback_action' => 'backup_current',
+                        'reversible' => true,
+                        'result' => 'done',
+                        'message' => 'current_module_backed_up',
+                    ];
+                }
             }
-        }
 
-        if ($failed) {
-            self::deleteGeneratedTempTree($restoreTmpRelativePath);
-        } else {
-            self::deleteGeneratedTempTree($backupTmpRelativePath);
-        }
+            if (!$failed) {
+                $parentDir = dirname($liveAbsolutePath);
+                if ((file_exists($parentDir) && !is_dir($parentDir)) || (!is_dir($parentDir) && !mkdir($parentDir, 0775, true)) || !rename($restoreTmpAbsolutePath, $liveAbsolutePath)) {
+                    $failed = true;
+                    $steps[] = [
+                        'artifact' => $liveRelativePath,
+                        'rollback_action' => 'restore_snapshot',
+                        'reversible' => true,
+                        'result' => 'failed',
+                        'message' => 'snapshot_restore_failed',
+                    ];
+                    if ($backupCreated && !is_dir($liveAbsolutePath) && is_dir($backupTmpAbsolutePath)) {
+                        rename($backupTmpAbsolutePath, $liveAbsolutePath);
+                    }
+                } else {
+                    $steps[] = [
+                        'artifact' => $liveRelativePath,
+                        'rollback_action' => 'restore_snapshot',
+                        'reversible' => true,
+                        'result' => 'done',
+                        'message' => 'snapshot_restored',
+                    ];
+                }
+            }
 
-        $summary = self::summarizeGeneratedRollbackSteps($steps);
-        $result = [
-            'rollback_id' => $rollbackId,
-            'compile_id' => $storedCompileId,
-            'snapshot_id' => $snapshotId,
-            'status' => $failed ? 'FAILED' : 'COMPLETED',
-            'started_at' => $startedAt,
-            'completed_at' => gmdate('c'),
-            'steps' => $steps,
-            'summary' => $summary,
-            'precondition_failures' => $failed ? ['rollback_failed'] : [],
-            'message' => $failed ? 'rollback_failed' : 'rollback_completed',
-            'generated_module' => [
-                'app_key' => (string)($context['app_key'] ?? ''),
-                'module_key' => (string)($context['module_key'] ?? ''),
-                'route_path' => (string)($context['route_path'] ?? ''),
-                'relative_path' => $liveRelativePath,
-            ],
-        ];
-        if (!$failed) {
-            self::registerGeneratedAppVersion($context, $storedCompileId, $snapshotRecord);
-        }
-        self::appendStructuredApplyLog($failed ? 'rollback_failed' : 'rollback_completed', $result, $context);
-        return $result;
+            if ($failed) {
+                self::deleteGeneratedTempTree($restoreTmpRelativePath);
+            } else {
+                self::deleteGeneratedTempTree($backupTmpRelativePath);
+            }
+
+            $summary = self::summarizeGeneratedRollbackSteps($steps);
+            $result = [
+                'rollback_id' => $rollbackId,
+                'compile_id' => $storedCompileId,
+                'snapshot_id' => $snapshotId,
+                'status' => $failed ? 'FAILED' : 'COMPLETED',
+                'started_at' => $startedAt,
+                'completed_at' => gmdate('c'),
+                'steps' => $steps,
+                'summary' => $summary,
+                'precondition_failures' => $failed ? ['rollback_failed'] : [],
+                'message' => $failed ? 'rollback_failed' : 'rollback_completed',
+                'generated_module' => [
+                    'app_key' => (string)($context['app_key'] ?? ''),
+                    'module_key' => (string)($context['module_key'] ?? ''),
+                    'route_path' => (string)($context['route_path'] ?? ''),
+                    'relative_path' => $liveRelativePath,
+                ],
+            ];
+            if (!$failed) {
+                self::registerGeneratedAppVersion($context, $storedCompileId, $snapshotRecord);
+            }
+            self::appendStructuredApplyLog($failed ? 'rollback_failed' : 'rollback_completed', $result, $context);
+            return $result;
         } finally {
             self::releaseGeneratedRollbackLock();
         }
@@ -1373,7 +1374,7 @@ final class GuiStudioService
             ];
         }
 
-        usort($definitions, static fn(array $a, array $b): int => strcmp((string)$a['route_path'], (string)$b['route_path']));
+        usort($definitions, static fn (array $a, array $b): int => strcmp((string)$a['route_path'], (string)$b['route_path']));
         return $definitions;
     }
 
@@ -1659,7 +1660,7 @@ final class GuiStudioService
                 'updated_at' => (string)($entry['updated_at'] ?? ''),
             ];
         }
-        usort($entries, static fn(array $a, array $b): int => strcmp((string)($a['app_key'] ?? ''), (string)($b['app_key'] ?? '')));
+        usort($entries, static fn (array $a, array $b): int => strcmp((string)($a['app_key'] ?? ''), (string)($b['app_key'] ?? '')));
         return $entries;
     }
 
@@ -1737,7 +1738,7 @@ final class GuiStudioService
                 ];
             }
 
-            usort($modules, static fn(array $a, array $b): int => strcmp((string)($a['module_key'] ?? ''), (string)($b['module_key'] ?? '')));
+            usort($modules, static fn (array $a, array $b): int => strcmp((string)($a['module_key'] ?? ''), (string)($b['module_key'] ?? '')));
             $list[] = [
                 'app_key' => $safeAppKey,
                 'status' => (string)($entry['status'] ?? 'disabled'),
@@ -1746,7 +1747,7 @@ final class GuiStudioService
             ];
         }
 
-        usort($list, static fn(array $a, array $b): int => strcmp((string)($a['app_key'] ?? ''), (string)($b['app_key'] ?? '')));
+        usort($list, static fn (array $a, array $b): int => strcmp((string)($a['app_key'] ?? ''), (string)($b['app_key'] ?? '')));
         return $list;
     }
 
@@ -3763,7 +3764,7 @@ final class GuiStudioService
 
     private static function storageAbsolutePath(string $relativePath): string
     {
-        return rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/' . ltrim($relativePath, '/');
+        return GuiStudioSnapshotPersistenceService::storageAbsolutePath($relativePath);
     }
 
     private static function appendStructuredApplyLog(string $event, array $payload, array $context): void
@@ -4200,56 +4201,56 @@ final class GuiStudioService
         $overallFailed = false;
 
         try {
-        foreach ($artifacts as $artifact) {
-            if (!is_array($artifact)) {
-                continue;
+            foreach ($artifacts as $artifact) {
+                if (!is_array($artifact)) {
+                    continue;
+                }
+                $step = self::executeArtifactSafely($artifact);
+                $steps[] = $step;
+                if ($step['result'] === 'failed') {
+                    $overallFailed = true;
+                    break; // stop immediately on failure
+                }
             }
-            $step = self::executeArtifactSafely($artifact);
-            $steps[] = $step;
-            if ($step['result'] === 'failed') {
-                $overallFailed = true;
-                break; // stop immediately on failure
+
+            $status = $overallFailed ? 'FAILED' : 'APPLIED';
+
+            $apply = [
+                'apply_id' => $applyId,
+                'snapshot_id' => (string)($snapshot['snapshot_id'] ?? ''),
+                'compile_id' => (string)($snapshot['compile_id'] ?? ''),
+                'approval_id' => (string)($snapshot['approval_id'] ?? ''),
+                'status' => $status,
+                'started_at' => $startedAt,
+                'completed_at' => gmdate('c'),
+                'steps' => $steps,
+                'results' => array_map(static fn (array $s): array => [
+                    'artifact' => (string)($s['artifact'] ?? ''),
+                    'action' => (string)($s['action'] ?? ''),
+                    'status' => $s['result'] === 'applied' ? 'applied' : 'failed',
+                    'message' => (string)($s['message'] ?? ''),
+                ], $steps),
+                'integrity' => [
+                    'snapshot_hash' => $snapshotHash,
+                    'verified' => $hashVerified,
+                ],
+            ];
+
+            $apply = self::bindRollbackToApply($apply, $rollbackPlan);
+
+            if ($status === 'APPLIED') {
+                $apply['post_publish_verification'] = self::verifyPostPublishState($snapshot, $apply);
             }
-        }
 
-        $status = $overallFailed ? 'FAILED' : 'APPLIED';
+            self::persistApplyRecord($apply);
 
-        $apply = [
-            'apply_id' => $applyId,
-            'snapshot_id' => (string)($snapshot['snapshot_id'] ?? ''),
-            'compile_id' => (string)($snapshot['compile_id'] ?? ''),
-            'approval_id' => (string)($snapshot['approval_id'] ?? ''),
-            'status' => $status,
-            'started_at' => $startedAt,
-            'completed_at' => gmdate('c'),
-            'steps' => $steps,
-            'results' => array_map(static fn(array $s): array => [
-                'artifact' => (string)($s['artifact'] ?? ''),
-                'action' => (string)($s['action'] ?? ''),
-                'status' => $s['result'] === 'applied' ? 'applied' : 'failed',
-                'message' => (string)($s['message'] ?? ''),
-            ], $steps),
-            'integrity' => [
-                'snapshot_hash' => $snapshotHash,
-                'verified' => $hashVerified,
-            ],
-        ];
-
-        $apply = self::bindRollbackToApply($apply, $rollbackPlan);
-
-        if ($status === 'APPLIED') {
-            $apply['post_publish_verification'] = self::verifyPostPublishState($snapshot, $apply);
-        }
-
-        self::persistApplyRecord($apply);
-
-        self::recordHistoryEvent([
-            'event' => 'apply_' . strtolower($status),
-            'apply_id' => $applyId,
-            'snapshot_id' => (string)($snapshot['snapshot_id'] ?? ''),
-            'status' => $status,
-            'occurred_at' => gmdate('c'),
-        ]);
+            self::recordHistoryEvent([
+                'event' => 'apply_' . strtolower($status),
+                'apply_id' => $applyId,
+                'snapshot_id' => (string)($snapshot['snapshot_id'] ?? ''),
+                'status' => $status,
+                'occurred_at' => gmdate('c'),
+            ]);
 
         } finally {
             self::releaseApplyLock($snapshotIdForHardening);
@@ -4445,41 +4446,7 @@ final class GuiStudioService
 
     private static function persistApplyRecord(array $apply): void
     {
-        $applyId = preg_replace('/[^a-zA-Z0-9\-]/', '_', (string)($apply['apply_id'] ?? 'unknown'));
-        $storageDir = rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/storage/appstudio/applies';
-
-        if (!is_dir($storageDir)) {
-            mkdir($storageDir, 0775, true);
-        }
-
-        $filename = 'apply_' . $applyId . '.json';
-        $targetFile = $storageDir . '/' . $filename;
-        $tmpFile = $storageDir . '/.' . $applyId . '.tmp.' . bin2hex(random_bytes(4));
-
-        $payload = [
-            'apply_id' => (string)($apply['apply_id'] ?? ''),
-            'snapshot_id' => (string)($apply['snapshot_id'] ?? ''),
-            'compile_id' => (string)($apply['compile_id'] ?? ''),
-            'approval_id' => (string)($apply['approval_id'] ?? ''),
-            'status' => (string)($apply['status'] ?? 'UNKNOWN'),
-            'started_at' => (string)($apply['started_at'] ?? ''),
-            'completed_at' => (string)($apply['completed_at'] ?? ''),
-            'integrity' => is_array($apply['integrity'] ?? null) ? $apply['integrity'] : [],
-            'results' => is_array($apply['results'] ?? null) ? $apply['results'] : [],
-            'steps' => is_array($apply['steps'] ?? null) ? $apply['steps'] : [],
-            'rollback_binding' => is_array($apply['rollback_binding'] ?? null) ? $apply['rollback_binding'] : [],
-            'post_publish_verification' => is_array($apply['post_publish_verification'] ?? null) ? $apply['post_publish_verification'] : [],
-        ];
-
-        $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        if ($json === false) {
-            return;
-        }
-
-        // Atomic write: temp file → rename
-        if (file_put_contents($tmpFile, $json, LOCK_EX) !== false) {
-            rename($tmpFile, $targetFile);
-        }
+        GuiStudioSnapshotPersistenceService::persistApplyRecord($apply);
     }
 
     // -------------------------------------------------------------------------
@@ -4489,24 +4456,7 @@ final class GuiStudioService
     /** @return array<string,mixed> */
     public static function loadApplyRecord(string $applyId): array
     {
-        $safeId = preg_replace('/[^a-zA-Z0-9\-]/', '', $applyId);
-        if ($safeId === '') {
-            return [];
-        }
-        $storageDir = rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/storage/appstudio/applies';
-        $targetFile = $storageDir . '/apply_' . $safeId . '.json';
-        if (!is_file($targetFile)) {
-            self::backfillLegacyApplyRecords($safeId);
-        }
-        if (!is_file($targetFile)) {
-            return [];
-        }
-        $content = file_get_contents($targetFile);
-        if ($content === false) {
-            return [];
-        }
-        $record = json_decode($content, true);
-        return is_array($record) ? $record : [];
+        return GuiStudioSnapshotPersistenceService::loadApplyRecord($applyId);
     }
 
     /** @return array<string,mixed> */
@@ -4586,9 +4536,9 @@ final class GuiStudioService
             }
         }
 
-        $done = count(array_filter($steps, static fn(array $s): bool => ($s['result'] ?? '') === 'done'));
-        $failed = count(array_filter($steps, static fn(array $s): bool => ($s['result'] ?? '') === 'failed'));
-        $skipped = count(array_filter($steps, static fn(array $s): bool => ($s['result'] ?? '') === 'skipped'));
+        $done = count(array_filter($steps, static fn (array $s): bool => ($s['result'] ?? '') === 'done'));
+        $failed = count(array_filter($steps, static fn (array $s): bool => ($s['result'] ?? '') === 'failed'));
+        $skipped = count(array_filter($steps, static fn (array $s): bool => ($s['result'] ?? '') === 'skipped'));
 
         $result = [
             'rollback_id' => $rollbackId,
@@ -4829,273 +4779,46 @@ final class GuiStudioService
 
     public static function persistSnapshot(array $snapshot): void
     {
-        $snapshotId = preg_replace('/[^a-zA-Z0-9\-:_]/', '_', (string)($snapshot['snapshot_id'] ?? 'unknown'));
-        $storageDir = rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/storage/appstudio/snapshots';
-
-        if (!is_dir($storageDir)) {
-            mkdir($storageDir, 0775, true);
-        }
-
-        $filename = 'snapshot_' . preg_replace('/[^a-zA-Z0-9\-_]/', '_', $snapshotId) . '.json';
-        $targetFile = $storageDir . '/' . $filename;
-        $tmpFile = $storageDir . '/.' . bin2hex(random_bytes(4)) . '.tmp';
-
-        $payload = [
-            'snapshot_id' => (string)($snapshot['snapshot_id'] ?? ''),
-            'compile_id' => (string)($snapshot['compile_id'] ?? ''),
-            'approval_id' => (string)($snapshot['approval_id'] ?? ''),
-            'snapshot_hash' => (string)($snapshot['snapshot_hash'] ?? ''),
-            'created_at' => (string)($snapshot['created_at'] ?? gmdate('c')),
-            'approval_valid' => !empty($snapshot['approval_valid']),
-            'risk_summary' => is_array($snapshot['risk_summary'] ?? null) ? $snapshot['risk_summary'] : [],
-            'approval_summary' => is_array($snapshot['approval_summary'] ?? null) ? $snapshot['approval_summary'] : [],
-            'integrity' => is_array($snapshot['integrity'] ?? null) ? $snapshot['integrity'] : [],
-            'artifact_ids' => array_values(array_map(
-                static fn(array $a): string => (string)($a['artifact_id'] ?? ''),
-                array_filter(is_array($snapshot['artifacts'] ?? null) ? $snapshot['artifacts'] : [], 'is_array')
-            )),
-        ];
-
-        $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        if ($json === false) {
-            return;
-        }
-
-        if (file_put_contents($tmpFile, $json, LOCK_EX) !== false) {
-            rename($tmpFile, $targetFile);
-        }
-
-        self::recordHistoryEvent([
-            'event' => 'snapshot_persisted',
-            'snapshot_id' => (string)($snapshot['snapshot_id'] ?? ''),
-            'compile_id' => (string)($snapshot['compile_id'] ?? ''),
-            'snapshot_hash' => (string)($snapshot['snapshot_hash'] ?? ''),
-            'occurred_at' => gmdate('c'),
-        ]);
+        GuiStudioSnapshotPersistenceService::persistSnapshot($snapshot);
     }
 
     public static function loadSnapshotRecord(string $snapshotId): array
     {
-        $safeId = preg_replace('/[^a-zA-Z0-9\-:_]/', '_', $snapshotId);
-        if ($safeId === '') {
-            return [];
-        }
-        $storageDir = rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/storage/appstudio/snapshots';
-        $filename = 'snapshot_' . preg_replace('/[^a-zA-Z0-9\-_]/', '_', $safeId) . '.json';
-        $targetFile = $storageDir . '/' . $filename;
-        if (!is_file($targetFile)) {
-            foreach (glob($storageDir . '/*.json') ?: [] as $candidate) {
-                $candidateContent = @file_get_contents($candidate);
-                $candidateRecord = $candidateContent !== false ? json_decode((string)$candidateContent, true) : null;
-                if (
-                    is_array($candidateRecord)
-                    && (
-                        (string)($candidateRecord['snapshot_id'] ?? '') === $snapshotId
-                        || (string)($candidateRecord['compile_id'] ?? '') === $snapshotId
-                    )
-                ) {
-                    return $candidateRecord;
-                }
-            }
-            return [];
-        }
-        $content = file_get_contents($targetFile);
-        if ($content === false) {
-            return [];
-        }
-        $record = json_decode($content, true);
-        return is_array($record) ? $record : [];
+        return GuiStudioSnapshotPersistenceService::loadSnapshotRecord($snapshotId);
     }
 
     /** @return array<int,array<string,mixed>> */
     public static function loadSnapshotHistory(): array
     {
-        $storageDir = rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/storage/appstudio/snapshots';
-        if (!is_dir($storageDir)) {
-            return [];
-        }
-        $results = [];
-        foreach (glob($storageDir . '/*.json') ?: [] as $file) {
-            $content = @file_get_contents($file);
-            if ($content === false) {
-                continue;
-            }
-            $record = json_decode($content, true);
-            if (is_array($record)) {
-                $results[] = $record;
-            }
-        }
-        usort($results, static fn(array $a, array $b): int => strcmp(
-            (string)($b['created_at'] ?? ''),
-            (string)($a['created_at'] ?? '')
-        ));
-        return $results;
+        return GuiStudioSnapshotPersistenceService::loadSnapshotHistory();
     }
 
     public static function recordHistoryEvent(array $event): void
     {
-        $storageDir = rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/storage/appstudio';
-        if (!is_dir($storageDir)) {
-            mkdir($storageDir, 0775, true);
-        }
-
-        $historyFile = $storageDir . '/history.json';
-        $tmpFile = $storageDir . '/.history.' . bin2hex(random_bytes(4)) . '.tmp';
-
-        // Load existing history (single JSON array)
-        $history = [];
-        if (is_file($historyFile)) {
-            $raw = @file_get_contents($historyFile);
-            if ($raw !== false) {
-                $decoded = json_decode($raw, true);
-                if (is_array($decoded)) {
-                    $history = $decoded;
-                }
-            }
-        }
-
-        $history[] = array_merge(['event' => 'unknown', 'occurred_at' => gmdate('c')], $event);
-
-        // Keep last 500 events
-        if (count($history) > 500) {
-            $history = array_slice($history, -500);
-        }
-
-        $json = json_encode(array_values($history), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        if ($json === false) {
-            return;
-        }
-        if (file_put_contents($tmpFile, $json, LOCK_EX) !== false) {
-            rename($tmpFile, $historyFile);
-        }
+        GuiStudioSnapshotPersistenceService::recordHistoryEvent($event);
     }
 
     /** @return array<int,array<string,mixed>> */
     public static function loadHistory(): array
     {
-        $historyFile = rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/storage/appstudio/history.json';
-        if (!is_file($historyFile)) {
-            return [];
-        }
-        $raw = @file_get_contents($historyFile);
-        if ($raw === false) {
-            return [];
-        }
-        $decoded = json_decode($raw, true);
-        return is_array($decoded) ? array_values($decoded) : [];
+        return GuiStudioSnapshotPersistenceService::loadHistory();
     }
 
     /** @return array<int,array<string,mixed>> */
     public static function loadApplyHistory(): array
     {
-        self::backfillLegacyApplyRecords();
-        $storageDir = rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/storage/appstudio/applies';
-        $resultsById = [];
-        if (is_dir($storageDir)) {
-            foreach (glob($storageDir . '/apply_*.json') ?: [] as $file) {
-                $content = @file_get_contents($file);
-                if ($content === false) {
-                    continue;
-                }
-                $record = json_decode($content, true);
-                if (is_array($record)) {
-                    $normalized = [
-                    'apply_id' => (string)($record['apply_id'] ?? ''),
-                    'snapshot_id' => (string)($record['snapshot_id'] ?? ''),
-                    'status' => (string)($record['status'] ?? ''),
-                    'started_at' => (string)($record['started_at'] ?? ''),
-                    'completed_at' => (string)($record['completed_at'] ?? ''),
-                    'has_rollback_binding' => !empty($record['rollback_binding']),
-                    'verification_status' => (string)($record['post_publish_verification']['status'] ?? ''),
-                    ];
-                    $applyId = $normalized['apply_id'];
-                    if ($applyId !== '') {
-                        $resultsById[$applyId] = $normalized;
-                    }
-                }
-            }
-        }
-        $results = array_values($resultsById);
-        usort($results, static fn(array $a, array $b): int => strcmp(
-            (string)($b['started_at'] ?? ''),
-            (string)($a['started_at'] ?? '')
-        ));
-        return $results;
+        return GuiStudioSnapshotPersistenceService::loadApplyHistory();
     }
 
     private static function backfillLegacyApplyRecords(?string $targetApplyId = null): void
     {
-        $logPath = self::storageAbsolutePath(self::APPSTUDIO_STORAGE_ROOT . '/apply_log.ndjson');
-        if (!is_file($logPath)) {
-            return;
-        }
-        $lines = @file($logPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-        if (!is_array($lines) || $lines === []) {
-            return;
-        }
-
-        $storageDir = rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/storage/appstudio/applies';
-        if (!is_dir($storageDir)) {
-            mkdir($storageDir, 0775, true);
-        }
-
-        foreach ($lines as $line) {
-            $decoded = json_decode((string)$line, true);
-            if (!is_array($decoded)) {
-                continue;
-            }
-            $event = strtolower((string)($decoded['event'] ?? ''));
-            if (!in_array($event, ['apply_applied', 'apply_failed'], true)) {
-                continue;
-            }
-            $applyId = trim((string)($decoded['apply_id'] ?? ''));
-            if ($applyId === '') {
-                continue;
-            }
-            if ($targetApplyId !== null && $applyId !== $targetApplyId) {
-                continue;
-            }
-
-            $targetFile = $storageDir . '/apply_' . preg_replace('/[^a-zA-Z0-9\-]/', '_', $applyId) . '.json';
-            if (is_file($targetFile)) {
-                if ($targetApplyId !== null) {
-                    return;
-                }
-                continue;
-            }
-
-            self::persistApplyRecord(self::legacyApplyRecordFromLogEntry($decoded));
-
-            if ($targetApplyId !== null) {
-                return;
-            }
-        }
+        GuiStudioSnapshotPersistenceService::backfillLegacyApplyRecords($targetApplyId);
     }
 
     /** @param array<string,mixed> $entry @return array<string,mixed> */
     private static function legacyApplyRecordFromLogEntry(array $entry): array
     {
-        $timestamp = (string)($entry['timestamp'] ?? '');
-        $verificationStatus = trim((string)($entry['verification_status'] ?? ''));
-
-        return [
-            'apply_id' => (string)($entry['apply_id'] ?? ''),
-            'snapshot_id' => (string)($entry['snapshot_id'] ?? ''),
-            'compile_id' => (string)($entry['compile_id'] ?? ''),
-            'approval_id' => '',
-            'status' => (string)($entry['status'] ?? 'UNKNOWN'),
-            'started_at' => $timestamp,
-            'completed_at' => $timestamp,
-            'integrity' => [],
-            'results' => [],
-            'steps' => [],
-            'rollback_binding' => [],
-            'post_publish_verification' => $verificationStatus === '' ? [] : [
-                'status' => $verificationStatus,
-                'checks' => [],
-                'source' => 'legacy_apply_log',
-            ],
-        ];
+        return GuiStudioSnapshotPersistenceService::legacyApplyRecordFromLogEntry($entry);
     }
 
     // -------------------------------------------------------------------------
@@ -5105,20 +4828,7 @@ final class GuiStudioService
     /** @return array{applied:bool,apply_id:string} */
     public static function isSnapshotAlreadyApplied(string $snapshotId): array
     {
-        if ($snapshotId === '') {
-            return ['applied' => false, 'apply_id' => ''];
-        }
-        $applyHistory = self::loadApplyHistory();
-        foreach ($applyHistory as $record) {
-            if (
-                is_array($record)
-                && (string)($record['snapshot_id'] ?? '') === $snapshotId
-                && strtoupper((string)($record['status'] ?? '')) === 'APPLIED'
-            ) {
-                return ['applied' => true, 'apply_id' => (string)($record['apply_id'] ?? '')];
-            }
-        }
-        return ['applied' => false, 'apply_id' => ''];
+        return GuiStudioSnapshotPersistenceService::isSnapshotAlreadyApplied($snapshotId);
     }
 
     private static function applyLockPath(string $snapshotId): string
@@ -5196,7 +4906,7 @@ final class GuiStudioService
             $applyResults = is_array($apply['results'] ?? null) ? $apply['results'] : [];
             $allApplied = count(array_filter(
                 $applyResults,
-                static fn($result): bool => is_array($result) && strtolower((string)($result['status'] ?? '')) !== 'applied'
+                static fn ($result): bool => is_array($result) && strtolower((string)($result['status'] ?? '')) !== 'applied'
             )) === 0;
 
             $checks[] = self::verificationCheck('stored_snapshot_present', $storedSnapshot !== [], $snapshotId);
@@ -5212,7 +4922,7 @@ final class GuiStudioService
             );
         }
 
-        $failedChecks = array_values(array_filter($checks, static fn(array $check): bool => empty($check['pass'])));
+        $failedChecks = array_values(array_filter($checks, static fn (array $check): bool => empty($check['pass'])));
 
         return [
             'scope' => $scope,
@@ -5549,7 +5259,7 @@ final class GuiStudioService
                 'signed_at' => (string)($signature['signed_at'] ?? ''),
             ];
         }
-        usort($results, static fn(array $a, array $b): int => strcmp(
+        usort($results, static fn (array $a, array $b): int => strcmp(
             (string)($b['modified_at'] ?? ''),
             (string)($a['modified_at'] ?? '')
         ));
@@ -5758,7 +5468,7 @@ final class GuiStudioService
             ];
         }
 
-        usort($apps, static fn(array $a, array $b): int => strcmp(
+        usort($apps, static fn (array $a, array $b): int => strcmp(
             (string)($a['display_name'] ?? ''),
             (string)($b['display_name'] ?? '')
         ));

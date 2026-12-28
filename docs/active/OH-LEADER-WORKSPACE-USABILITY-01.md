@@ -7638,6 +7638,13 @@ Status: Pass 258 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 259 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 260 — Studio snapshot persistence extraction (2026-12-28)
+
+- Studio-side A4 increment: extracted the snapshot/apply/history persistence cluster from `GuiStudioService` (`persistSnapshot`, snapshot/history loaders, `recordHistoryEvent`, apply-record persistence with legacy apply-log backfill, `isSnapshotAlreadyApplied`, `storageAbsolutePath`) verbatim into new `Apps\Studio\Services\GuiStudioSnapshotPersistenceService`; the facade keeps same-signature delegates so Studio routes, controllers and the governed Analyze -> Changes -> Apply lifecycle are unchanged (no permission, snapshot-gate or rollback behavior altered). Parity established with an isolated-`APP_ROOT` filesystem probe (snapshot persist/load, history events, manual apply record + legacy backfill) producing identical normalized output before and after extraction; the touched facade was also brought to fixer-clean (style-only, no behavior change).
+- Verification: filesystem parity probe identical; `probe_gui_studio_structured_diff_extraction` 22/22 PASS; PHPStan OK; CS clean; gates PASS (Studio boundary, capability ownership, core-lock, Studio enforcement readiness).
+
+Status: Pass 260 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 257 — Material coverage calculation extracted (A4) (2026-12-28)
 
 - Selected the highest-impact separable oversized file: `MaterialManagementService` (2735 lines). Its coverage/demand calculation block (~1350 lines: raw/base stock rows, capacity summary, coverage model with caches, demand summaries, plan trace, status classifiers, movement/receipt normalization helpers and domain constants) extracted verbatim into new `MaterialCoverageCalculationService` in the same module; the old class keeps thin delegates (read-only flag synced per call) so all public behavior and callers are unchanged. Two extraction defects were caught by qualification and fixed at the boundary: shared helpers/constants used by remaining write paths now resolve to the new service, and the new file is required from `MaterialManagementService` so non-autoloaded probe paths load it.
