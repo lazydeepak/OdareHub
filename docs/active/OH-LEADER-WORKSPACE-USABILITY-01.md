@@ -6278,3 +6278,13 @@ Dev commit `1713f907`:
 Verification: governed suite **SUITE PASS (115/115)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 93 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 94 — Disposable coverage for remaining setup-evidence reasons (integrated onto published main, 2026-12-28)
+
+Dev commit `a37f2021`:
+
+- The governed `leader-dashboard-admission` suite now qualifies the remaining setup-evidence failure reasons on the pinned admitted plan: invalid JSON reports `malformed_snapshot`, a snapshot without identity/revision reports `incomplete_snapshot`, and an unsupported contract version reports `unsupported_contract`. All eight reasons (ok/unlinked/unauthorized/identity_mismatch/missing_snapshot/malformed_snapshot/incomplete_snapshot/unsupported_contract) are now disposable-verified. Suite now **118 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (118/118)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 94 integrated onto published main and qualified; Planner technical review pending.

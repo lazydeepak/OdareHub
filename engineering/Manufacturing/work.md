@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 94 Disposable: setup-evidence reasons complete (integrated onto published main)
+
+- leader-dashboard-admission suite extended to malformed/incomplete/unsupported_contract setup-evidence reasons. All 8 reasons disposable-verified. 118/118 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 93 Disposable: setup-evidence negatives (integrated onto published main)
 
 - leader-dashboard-admission suite extended to setup-evidence negative paths (identity_mismatch, missing_snapshot on pinned plan). 115/115 PASS.
