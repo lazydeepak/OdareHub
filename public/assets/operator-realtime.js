@@ -63,12 +63,52 @@ class OperatorRealtimeClient {
     this.loadPreferences();
   }
 
+  // Session circuit breaker: once reconnect attempts are exhausted the
+  // realtime endpoint is unreachable in this environment (e.g. no
+  // /operator/ proxy). Remember that for the rest of the tab session so
+  // auto-refresh reloads do not restart a fresh WebSocket attempt storm
+  // (and console error spam) on every page load. A successful connection
+  // clears the breaker.
+  _unavailableKey() {
+    return `operator_realtime_unavailable:${this.username}:${this.view}`;
+  }
+
+  _isUnavailable() {
+    try {
+      return sessionStorage.getItem(this._unavailableKey()) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  _markUnavailable() {
+    try {
+      sessionStorage.setItem(this._unavailableKey(), '1');
+    } catch {
+      // Session storage unavailable; fall back to per-page attempts.
+    }
+  }
+
+  _clearUnavailable() {
+    try {
+      sessionStorage.removeItem(this._unavailableKey());
+    } catch {
+      // Session storage unavailable; nothing to clear.
+    }
+  }
+
   /**
    * Connect to WebSocket server
    */
   connect() {
     if (this.isConnecting || this.isConnected) {
       console.debug('[OperatorRealtime] Already connecting or connected');
+      return;
+    }
+
+    if (this._isUnavailable()) {
+      console.debug('[OperatorRealtime] Server unavailable earlier in this session; using auto-refresh');
+      this.enableAutoRefresh();
       return;
     }
 
@@ -88,7 +128,7 @@ class OperatorRealtimeClient {
       this.socket.onerror = (e) => this.onError(e);
       this.socket.onclose = (e) => this.onClose(e);
     } catch (error) {
-      console.error('[OperatorRealtime] Connection failed:', error);
+      console.debug('[OperatorRealtime] Connection failed:', error);
       this.onError(error);
     }
   }
@@ -100,6 +140,7 @@ class OperatorRealtimeClient {
     this.isConnected = true;
     this.isConnecting = false;
     this.reconnectAttempts = 0;
+    this._clearUnavailable();
 
     console.info('[OperatorRealtime] Connected to server');
 
@@ -168,7 +209,7 @@ class OperatorRealtimeClient {
    * Handle WebSocket error event
    */
   onError(error) {
-    console.error('[OperatorRealtime] Error:', error);
+    console.debug('[OperatorRealtime] Error:', error);
     this.isConnecting = false;
   }
 
@@ -183,7 +224,7 @@ class OperatorRealtimeClient {
       clearTimeout(this.heartbeatTimeout);
     }
 
-    console.warn('[OperatorRealtime] Disconnected from server');
+    console.debug('[OperatorRealtime] Disconnected from server');
 
     // Dispatch custom event
     this.dispatchEvent('realtime-disconnected', {
@@ -202,7 +243,8 @@ class OperatorRealtimeClient {
       console.info(`[OperatorRealtime] Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})`);
       setTimeout(() => this.connect(), delay);
     } else {
-      console.error('[OperatorRealtime] Max reconnect attempts reached; falling back to auto-refresh');
+      console.warn('[OperatorRealtime] Max reconnect attempts reached; falling back to auto-refresh');
+      this._markUnavailable();
       this.enableAutoRefresh();
     }
   }

@@ -6619,3 +6619,13 @@ Dev commit `6d4849d5`:
 Verification on this tree: gates core-lock/operator confinement/display readonly/business-module/shell-CSS/style-catalog/platform-registry/style-chain/consumption PASS; PHPStan no errors (`--memory-limit=2G`); disposable suites PASS. Browser evidence is served-dev-tree only, not published-main acceptance.
 
 Status: Pass 127 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 128 — Realtime client session circuit breaker (integrated onto published main, 2026-12-28)
+
+Dev commit `11051ff9`:
+
+- The operator realtime client no longer restarts a fresh WebSocket attempt storm on every auto-refresh reload while the `/operator/` endpoint decision remains pending: after exhausted reconnects it sets a per-user/view session-storage breaker, enables the existing auto-refresh fallback, and makes no further attempts in that tab session (cleared on successful connection). Lifecycle console spam downgraded; credential URL redaction unchanged; bootstrap cache-busted to `?v=2`.
+
+Verification on this tree: Shell diagnostic-redaction probe 89/89 PASS; `node --check` clean; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was performed on the served dev tree (0 attempts when tripped); published-main browser acceptance remains outstanding.
+
+Status: Pass 128 integrated onto published main and qualified; Planner technical review pending.

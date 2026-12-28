@@ -2135,7 +2135,7 @@ final class OperatorSurfaceComposer
         unset($__focusApp); ?>
     <?php if (!empty($data['realtime_enabled'])): ?>
     <link rel="stylesheet" href="/assets/operator-realtime.css?v=1">
-    <script src="/assets/operator-realtime.js?v=1" defer></script>
+    <script src="/assets/operator-realtime.js?v=2" defer></script>
     <?php endif; ?>
     <!-- Service Worker registration (Phase 9 — offline support for /u/ pages) -->
     <script>

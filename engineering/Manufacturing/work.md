@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 128 Realtime circuit breaker (integrated onto published main)
+
+- Shell realtime JS session breaker stops per-reload WS storms; auto-refresh fallback; ?v=2 bootstrap.
+- Verification: Shell probe 89/89, PHPStan OK, gates PASS, disposables PASS on integrated tree; browser check on served tree.
+
 ## 2026-12-28 — Pass 127 Browser walkthrough + queue table fix (integrated onto published main)
 
 - In-app browser walkthrough (served dev tree): queue/Draft/Planning/print pack verified; realtime WS 404 pending decision unchanged.
