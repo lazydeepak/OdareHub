@@ -33,7 +33,8 @@ declare(strict_types=1);
  * lifecycle gating, dispatch-draft eligibility fail-closed checks, and
  * queue setup-evidence reasons (incl. pinned positive path and
  * identity-mismatch/missing-snapshot negatives, malformed/incomplete/
- * unsupported-contract reasons), and assignment-scoped focus datasets.
+ * unsupported-contract reasons), assignment-scoped focus datasets, and
+ * denied-scope fail-closed behavior.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1069,6 +1070,19 @@ foreach ((array)($focusScoped['coverage_rows'] ?? []) as $scopedCoverageRow) {
     }
 }
 $check($scopedCoverageIds === [$productA], 'scoped focus: coverage rows contain only assigned product', json_encode($scopedCoverageIds));
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
+
+// Denied assignment scope: the established -1 sentinel on either scoped
+// dimension fails the whole focus closed (empty authorized shape).
+$_SESSION['user_id'] = $actorAId;
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [-1], 'task_types' => []];
+$focusDeniedParts = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$check(($focusDeniedParts['authorized'] ?? true) === false && ($focusDeniedParts['queue_rows'] ?? null) === [],
+    'scoped focus: part_ids -1 sentinel denies the whole focus');
+$GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [-1], 'part_ids' => [], 'task_types' => []];
+$focusDeniedMachines = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$check(($focusDeniedMachines['authorized'] ?? true) === false && ($focusDeniedMachines['queue_rows'] ?? null) === [],
+    'scoped focus: machine_ids -1 sentinel denies the whole focus');
 $GLOBALS['dashboardAdmissionContext']['scope'] = ['machine_ids' => [], 'part_ids' => [], 'task_types' => []];
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";

@@ -4172,3 +4172,11 @@ Status: Pass 94 implemented and verified on the served dev tree; to be committed
 Verification: governed suite **SUITE PASS (121/121)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
 
 Status: Pass 95 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 96 — Disposable coverage for denied assignment scope (served dev tree, 2026-12-28)
+
+- The governed `leader-dashboard-admission` suite now also qualifies the denied-scope sentinel: with stubbed scope carrying `part_ids = [-1]` or `machine_ids = [-1]`, the production focus fails closed unauthorized with an empty queue on either dimension. Suite now **123 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (123/123)**; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected; no browser acceptance claimed.
+
+Status: Pass 96 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
