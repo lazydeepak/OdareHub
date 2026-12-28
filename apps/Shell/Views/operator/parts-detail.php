@@ -141,8 +141,8 @@
                 </div>
                 <div class="account-meta-item">
                     <div class="account-meta-label"><?php echo htmlspecialchars($this->tr('operator.parts.detail.supply', 'Supply')); ?></div>
-                    <div class="account-meta-value"><?php echo htmlspecialchars((string)($partContext['supply_mode'] ?? '-')); ?></div>
-                    <div class="u-muted-compact"><?php echo htmlspecialchars((string)($partContext['fulfillment_mode'] ?? '')); ?></div>
+                    <div class="account-meta-value"><?php echo htmlspecialchars($this->tr('operator.parts.detail.supply_mode.' . (string)($partContext['supply_mode'] ?? '-'), (string)($partContext['supply_mode'] ?? '-'))); ?></div>
+                    <div class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.parts.detail.fulfillment_mode.' . (string)($partContext['fulfillment_mode'] ?? ''), (string)($partContext['fulfillment_mode'] ?? ''))); ?></div>
                 </div>
                 <div class="account-meta-item">
                     <div class="account-meta-label"><?php echo htmlspecialchars($this->tr('operator.parts.detail.packaging', 'Packaging')); ?></div>

@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 133 Parts-detail supply tokens (served dev tree)
+
+- Parts detail Context leaked raw `in_house`/`via_ipm` codes; Production invalid-param states verified honest on tour.
+- 9 supply/fulfillment lang keys (en/ja/ne parity) + tr() rendering in Shell parts-detail; Preferences Save gained base `btn` class (42px, solid accent). [i18n: clean]
+- Browser-verified. PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 132 Primary button legibility (served dev tree)
 
 - Assembly/QC Apply rendered washed-out (36% alpha border token as text color) and tiny (missing base btn class), reading as disabled though enabled.

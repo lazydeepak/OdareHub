@@ -4484,3 +4484,12 @@ Status: Pass 131 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — Assembly Apply computes `rgb(31,94,207)`, 42px height, 9px/12px padding, and renders as a proper primary button; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
 
 Status: Pass 132 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 133 — Localize Parts-detail supply codes + Preferences Save sizing (served dev tree, 2026-12-28)
+
+- Parts detail tour found Context > Supply rendering raw system codes (`in_house`, `via_ipm`) verbatim — the same localization-leak class as Pass 130. Production invalid-param handling verified honest in the same tour (invalid print-date badge; malformed `production_plan_id=abc` shows “The selected production plan is not available.” with Clear filter; missing plan shows the unavailable-evidence state; bogus status falls back to All).
+- Fix: 9 lang keys (`operator.parts.detail.supply_mode.*` for in_house/third_party/hybrid; `fulfillment_mode.*` for via_ipm/direct_supplier/mixed/company_to_destination/third_party_to_company_to_destination/third_party_to_destination) added to Shell en/ja/ne (parity-checked 9/9; vocabularies from Products supply/fulfillment option maps). `parts-detail.php` renders both fields through `tr()` with the raw code only as unmapped fallback. Also the Preferences Save button had the same bare-`btn-primary` sizing defect fixed for Assembly/QC in Pass 132; it now carries the base `btn` class. [i18n: clean]
+
+Verification: in-browser on the served tree — Parts detail shows “In-house”/“Via IPM” with no raw tokens; Preferences Save computes 42px height in solid accent blue; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
+
+Status: Pass 133 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
