@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 151 Owner decisions requested, not granted
+
+- Decision A (posting mapping/segregation/terminal): answers “Owner confirmation required” on all three points — no grant recorded; production-model acceptance remains pending explicit Owner confirmation.
+- Decision B (inventory A+B): answer “Defer” — authorization remains null; packet recommendation unchanged.
+- No implementation started. Queue gated on these two Owner decisions (+ separate mutation-browser environment decision).
+
 ## 2026-12-28 — Pass 150 Posting slice accepted; Owner decisions presented
 
 - Posting operator-confined qualification slice TECHNICALLY ACCEPTED (Planner): criteria match reproduced 13/13 (re-run this turn, commit 5a2e44d4 verified). Production-model acceptance pending Owner Decision A (mapping / same-person / terminal-Posted — Planner recommends accept all three; recorded as recommendation only).

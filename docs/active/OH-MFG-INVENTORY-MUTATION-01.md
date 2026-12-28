@@ -95,3 +95,12 @@ Recorded as a recommendation only — **not** an Owner grant. `authorization`
 remains null in the register until the Owner explicitly grants it;
 release condition unchanged (explicit limited Owner authorization for M1,
 Decision B disposable-only slice).
+
+## Owner decision request presented — deferred (2026-12-28, Pass 151)
+
+Decision B (A+B disposable-only authorization) was presented to the Owner
+via the question tool under Relay 948b5c71105d4a9c8773939a. Answer recorded:
+**Defer**. No authorization is granted; register `authorization` remains
+null and the packet recommendation is not a grant. Release condition
+unchanged: explicit limited Owner authorization for M1 (Decision B text in
+the packet above) before any development or disposable qualification.

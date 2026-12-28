@@ -274,3 +274,12 @@ Planner recommendation: accept (1) as-is, allow (2) same-person when
 independently authorized, retain (3) terminal Posted. If the Owner
 requires segregation or reversal, that scope must be defined before any
 implementation. Recorded as a recommendation only — not an Owner grant.
+
+## Owner decision request presented — not granted (2026-12-28, Pass 151)
+
+Relay 948b5c71105d4a9c8773939a presented Decision A points 1–3 to the Owner
+via the question tool. Answers recorded verbatim: "Owner confirmation
+required" for mapping, segregation, and Posted-terminal choices. No Owner
+grant is recorded by this outcome; production-model acceptance remains
+pending explicit Owner confirmation of each point. Disposable qualification
+slice acceptance (Pass 149/150) is unaffected. No implementation started.

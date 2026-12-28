@@ -388,7 +388,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Operator-confined disposable qualification slice TECHNICALLY ACCEPTED by Planner (Pass 149/150; 13/13 reproduced). Production-model acceptance pending explicit Owner Decision A: (1) accept existing grant/ACL/org/scope Open->Posted mapping, (2) same-person record+post allowed vs segregation required, (3) Posted terminal with compensating entries vs defined reversal. Planner recommends accepting all three as-is; recorded as recommendation only, NOT an Owner grant. No implementation beyond qualified paths until Owner confirms.'
+  next_action: 'Owner Decision A presented 2026-12-28 (Relay 948b5c71105d4a9c8773939a): answers "Owner confirmation required" on mapping, segregation and terminal-Posted — NO grant recorded. Production-model acceptance pending explicit Owner confirmation of all three points (Planner recommendation: accept mapping as-is, allow same-person when independently authorized, keep Posted terminal). Disposable slice remains technically accepted; no implementation beyond qualified paths until Owner confirms.'
   provenance:
     derived_from: []
   extensions: {}
@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Posting slice technically accepted (Pass 150; production-model pending Owner Decision A). Inventory M1 Decision B pending explicit Owner authorization. Mutation-browser blocker preserved (authorized test environment needed). No independently eligible implementation remains until Owner decisions land; posting prioritized if both granted.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 151: Owner decisions requested — Posting A1-A3 not granted (Owner confirmation required), Inventory B deferred. Mutation-browser blocker preserved. No independently eligible implementation until Owner decisions land; posting first if both granted.'
   provenance:
     derived_from: []
   extensions:
@@ -2062,7 +2062,7 @@ jobs:
   - reason: Owner M1 approval pending; schema/Core/QRCode/DB execution require distinct authorization
     owner: owner
     release_condition: Explicit limited Owner authorization for M1
-  next_action: 'Decision B packet recorded (docs/active/OH-MFG-INVENTORY-MUTATION-01.md). Planner recommends authorizing A+B (schema normalization development + disposable qualification only; persistent/production/deployment/remediation excluded) - recorded as recommendation only, NOT an Owner grant. Authorization remains null; awaiting explicit Owner grant with exact packet wording. HOLD pending Owner M1 authorization.'
+  next_action: 'Owner Decision B presented 2026-12-28 (Relay 948b5c71105d4a9c8773939a): answer "Defer". No authorization granted; authorization remains null. Release condition: explicit limited Owner authorization for M1 Decision B (packet wording in docs/active/OH-MFG-INVENTORY-MUTATION-01.md). HOLD.'
   provenance:
     derived_from: []
   extensions:

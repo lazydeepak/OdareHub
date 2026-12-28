@@ -6857,3 +6857,8 @@ Status: Pass 149 implemented, verified and pushed directly on `main`. Umbrella +
 - Queue state: no independently eligible implementation remains — posting production-model acceptance and inventory M1 both await explicit Owner decisions (exact texts in packets); umbrella mutation-browser blocker preserved separately. If both are granted simultaneously, posting takes priority per Planner direction.
 
 Status: Pass 150 records committed directly on `main`. Umbrella technically_accepted (Owner pending); posting slice technically accepted (production-model pending Owner Decision A); inventory Decision B pending Owner grant.
+
+## Pass 151 — Owner decisions requested; not granted / deferred (2026-12-28)
+
+- Relay 948b5c71105d4a9c8773939a presented both Owner decisions via the question tool. Answers recorded verbatim: Posting A1/A2/A3 — “Owner confirmation required” (no grant recorded); Inventory B — “Defer”. Planner recommendations remain recommendations only and were NOT recorded as Owner grants.
+- States preserved: posting production-model acceptance pending explicit Owner confirmation of (1) mapping, (2) segregation choice, (3) terminal-Posted vs reversal definition; inventory M1 `authorization: null`, Decision B deferred (release: explicit Owner grant with packet wording). Umbrella mutation-browser blocker preserved separately. No implementation started; queue has no independently eligible implementation until these decisions land.
