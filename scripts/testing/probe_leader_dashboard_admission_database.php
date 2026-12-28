@@ -41,7 +41,8 @@ declare(strict_types=1);
  * reachability, cancelled-terminal exclusion/reachability, and
  * past-due/future queue-branch visibility incl. branch variants,
  * past-due Draft routing, future InProgress routing, and per-branch
- * LIMIT truncation incl. earliest-date ordering).
+ * LIMIT truncation incl. earliest-date ordering, past-due window
+ * included).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1347,6 +1348,36 @@ $expectedLatestDraft = date('Y-m-d', strtotime('+20 day'));
 $check(count($draftDatesShown) === 20 && ($draftDatesShown[19] ?? '') === $expectedLatestDraft,
     'queue branches: draft LIMIT window keeps earliest dates (latest shown is +20d)',
     json_encode([$draftDatesShown[0] ?? null, $draftDatesShown[19] ?? null, $expectedLatestDraft]));
+
+// Past-due branch LIMIT ordering: 25 seeded past-due Planned plans plus
+// the earlier past-due InProgress plan truncate to the earliest 20 dates.
+for ($pastOffset = 2; $pastOffset <= 26; $pastOffset++) {
+    DB::query(
+        'INSERT INTO production_plans (plan_date, machine_id, product_id, planned_qty, sequence_no, status, organization_id) VALUES (?, ?, ?, 1, ?, ?, ?)',
+        [date('Y-m-d', strtotime('-' . $pastOffset . ' day')), $machineA, $productA, $pastOffset, 'Planned', $orgA]
+    );
+}
+$_SESSION['user_id'] = $actorAId;
+$focusPastWindow = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$pastWindowDates = [];
+$pastWindowHasDatedInProgress = false;
+foreach ((array)($focusPastWindow['queue_rows'] ?? []) as $pastWindowRow) {
+    if (!is_array($pastWindowRow)) {
+        continue;
+    }
+    $pastWindowDate = (string)($pastWindowRow['plan_date'] ?? '');
+    $pastWindowStatus = strtolower(trim((string)($pastWindowRow['status'] ?? '')));
+    if ($pastWindowDate !== '' && $pastWindowDate < date('Y-m-d') && in_array($pastWindowStatus, ['planned', 'inprogress', 'in progress'], true)) {
+        $pastWindowDates[] = $pastWindowDate;
+    }
+    if ((int)($pastWindowRow['id'] ?? 0) === $planPastDue) {
+        $pastWindowHasDatedInProgress = true;
+    }
+}
+sort($pastWindowDates);
+$check(count($pastWindowDates) === 20 && ($pastWindowDates[0] ?? '') === date('Y-m-d', strtotime('-26 day')) && ($pastWindowDates[19] ?? '') === date('Y-m-d', strtotime('-7 day')),
+    'queue branches: past-due LIMIT window keeps earliest dates and truncates the rest',
+    json_encode($pastWindowDates));
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

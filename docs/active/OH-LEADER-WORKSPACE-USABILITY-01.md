@@ -6448,3 +6448,13 @@ Dev commit `0581a95f`:
 Verification: governed suite **SUITE PASS (146/146)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 110 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 111 — Disposable coverage for past-due LIMIT window ordering (integrated onto published main, 2026-12-28)
+
+Dev commit `77c6012e`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies past-due branch LIMIT ordering: seeding 25 past-due Planned plans truncates the past-due window to the earliest 20 dates (latest shown −7d). Suite now **147 passed, 0 failed**.
+
+Verification: governed suite **SUITE PASS (147/147)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 111 integrated onto published main and qualified; Planner technical review pending.
