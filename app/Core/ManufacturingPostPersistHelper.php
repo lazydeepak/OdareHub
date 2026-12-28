@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Core;
@@ -43,47 +44,75 @@ class ManufacturingPostPersistHelper
 
     public static function syncLedgerForEntry(int $entryId, string $entryType, int $productId, float $qty, string $notes = ''): void
     {
-        if (!self::hasLedgerTable() || $productId <= 0) {
+        // CORE-1 (approved 2026-12-28, Pass 238): delegate to the
+        // Manufacturing-owned ledger boundary (locked, uniq_source-
+        // idempotent, transaction-participating). See
+        // docs/architecture/core-ledger-helper-correction-proposal.md.
+        if ($productId <= 0 || $entryId <= 0 || trim($entryType) === '') {
             return;
         }
-
-        $currentBalanceRow = DB::fetchOne('SELECT COALESCE(SUM(qty_delta), 0) AS balance FROM stock_ledger_entries WHERE product_id = ?', [$productId]);
-        $currentBalance = (float)($currentBalanceRow['balance'] ?? 0);
-        $balanceAfter = $currentBalance + $qty;
-
-        DB::query(
-            'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-            [$productId, 'PRODUCTION_IN', $qty, $balanceAfter, strtoupper($entryType) . '-' . $entryId, $entryType, $entryId, $notes]
+        if (!self::hasLedgerTable()
+            || !class_exists(\Plugins\Ledger\Services\LedgerMutationService::class)) {
+            return; // Manufacturing absent: no ledger write (prior table-guard parity).
+        }
+        \Plugins\Ledger\Services\LedgerMutationService::post(
+            $productId,
+            'PRODUCTION_IN',
+            $qty,
+            strtoupper($entryType) . '-' . $entryId,
+            $entryType,
+            $entryId,
+            $notes,
+            null,
+            true,   // replace: re-posting one source identity never duplicates
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            DB::conn()->in_transaction ?? false // participate iff caller opened a tx
         );
-
-        self::recalculateBalancesForProduct($productId);
     }
 
     public static function deleteLedgerForEntry(int $entryId, string $entryType): void
     {
-        if (!self::hasLedgerTable()) {
+        // CORE-1 (approved 2026-12-28, Pass 238): delegate to the
+        // Manufacturing ledger boundary (locked, chain-repairing).
+        if (!self::hasLedgerTable()
+            || !class_exists(\Plugins\Ledger\Services\LedgerMutationService::class)) {
             return;
         }
-
-        DB::query('DELETE FROM stock_ledger_entries WHERE source_module=? AND source_id=?', [$entryType, $entryId]);
+        // Legacy callers passed no product id; resolve the owning
+        // product from the existing source row (read-only).
+        $row = DB::fetchOne(
+            'SELECT product_id FROM stock_ledger_entries WHERE source_module=? AND source_id=? LIMIT 1',
+            [$entryType, $entryId]
+        );
+        if (!is_array($row)) {
+            return;
+        }
+        \Plugins\Ledger\Services\LedgerMutationService::deleteForSource(
+            (int)$row['product_id'],
+            $entryType,
+            $entryId,
+            'PRODUCTION_IN',
+            DB::conn()->in_transaction ?? false
+        );
     }
 
     public static function recalculateBalancesForProduct(int $productId): void
     {
-        if (!self::hasLedgerTable() || $productId <= 0) {
+        // CORE-1 (approved 2026-12-28, Pass 238): delegate to the
+        // Manufacturing ledger boundary (locked chain rewrite).
+        if (!self::hasLedgerTable()
+            || !class_exists(\Plugins\Ledger\Services\LedgerMutationService::class)) {
             return;
         }
-
-        $rows = DB::fetchAll(
-            'SELECT id, qty_delta FROM stock_ledger_entries WHERE product_id=? ORDER BY created_at ASC, id ASC',
-            [$productId]
+        \Plugins\Ledger\Services\LedgerMutationService::recalculateBalancesForProduct(
+            $productId,
+            DB::conn()->in_transaction ?? false
         );
-
-        $balance = 0.0;
-        foreach ($rows as $ledgerRow) {
-            $balance += (float)($ledgerRow['qty_delta'] ?? 0);
-            DB::query('UPDATE stock_ledger_entries SET balance_after=? WHERE id=?', [$balance, (int)$ledgerRow['id']]);
-        }
     }
 
     public static function recalculateCoverage(array $productIds): void
@@ -94,7 +123,7 @@ class ManufacturingPostPersistHelper
 
         try {
             $productIds = array_map('intval', $productIds);
-            $productIds = array_filter($productIds, static fn(int $id): bool => $id > 0);
+            $productIds = array_filter($productIds, static fn (int $id): bool => $id > 0);
             if (empty($productIds)) {
                 return;
             }

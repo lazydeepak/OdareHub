@@ -134,3 +134,34 @@ Owner answers recorded via decision prompt this session:
 No further eligible work remains in this chain. Resume only when
 the Owner supplies either grant; each decision can then be applied
 independently with its recorded qualification suites.
+
+## Approval record (2026-12-28, supersedes the deferrals above)
+
+Conversation context preserved: after the Pass 237 closeout, the
+Planner relayed a summary naming both pending Core changes
+(CORE-1 ledger delegation, CORE-2 HR/Catalog permissions) with
+the note "Both prepared changes were deferred by the Planner. I
+have no explicit Owner decision on these exact proposals." The
+Owner subsequently replied **"approved"** to that summary. That
+reply is the explicit Owner approval for **both exact proposals
+as packeted here**, superseding the Pass 237 deferrals (which
+remain valid historical decisions recorded above).
+
+Applied exactly as documented:
+
+- **CORE-1:** the three method-body delegations in
+  `app/Core/ManufacturingPostPersistHelper.php` (see
+  `core-ledger-helper-correction-proposal.md`), signatures
+  unchanged, coverage/handoff/audit untouched.
+- **CORE-2:** `hr` and `catalog` entries added to
+  `AclPolicy::APP_PERMISSION_GRANTS` with module view/manage keys
+  only; `hr.manage`, `hr.export`, `hr.{module}.export`,
+  `catalog.manage`, `catalog.export` deliberately excluded.
+
+Qualification (Pass 238): `ledger-source-boundary` 12/12,
+`ledger-writer-locking` PASS, `manufacturing-e2e-cycle` PASS,
+`sbaio-independence` 70/70 (incl. CORE-2 grant-resolution
+assertions: hr-assigned context resolves view/manage, not
+export), `catalog-independence` 21/21. Core-lock gate run with
+`ARCHITECTURE_GATE_ALLOW_CORE=1` per its documented approved
+exception path.

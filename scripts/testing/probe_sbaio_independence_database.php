@@ -235,5 +235,21 @@ foreach (['Staff', 'Attendance', 'Leave', 'Schedules'] as $hrModule) {
     $check(str_contains($modRoutes, "hr_require_access('view', '{$slug}')"), "screens gated at view level for {$hrModule} (Pass 230)");
 }
 
+// CORE-2 app grants (approved Pass 238): hr/catalog assigned users
+// resolve view+manage keys; export keys stay excluded.
+try {
+    $appGrants = \App\Core\AclPolicy::appPermissionGrants();
+    $check(in_array('hr.staff.view', $appGrants['hr'] ?? [], true) && in_array('hr.schedules.manage', $appGrants['hr'] ?? [], true), 'CORE-2 hr app grants seeded with module view/manage keys');
+    $check(in_array('catalog.products.manage', $appGrants['catalog'] ?? [], true), 'CORE-2 catalog app grants seeded');
+    $allGrantKeys = array_merge(...array_values($appGrants));
+    $check(!in_array('hr.export', $allGrantKeys, true) && !in_array('hr.manage', $allGrantKeys, true) && !in_array('catalog.export', $allGrantKeys, true) && !in_array('catalog.manage', $allGrantKeys, true), 'CORE-2 export/manage umbrella keys deliberately excluded from app grants');
+    $aclMethod = new ReflectionMethod(\App\Core\AclPolicy::class, 'effectivePermissionsForContext');
+    $aclMethod->setAccessible(true);
+    $hrEffective = $aclMethod->invoke(null, ['authority_role' => 'app_user', 'assigned_apps' => ['hr']], null);
+    $check(isset($hrEffective['hr.staff.view']) && isset($hrEffective['hr.leave.manage']) && !isset($hrEffective['hr.staff.export']), 'CORE-2 hr-assigned context resolves view/manage, not export');
+} catch (\Throwable $e) {
+    $check(false, 'CORE-2 ACL grant resolution', $e->getMessage());
+}
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

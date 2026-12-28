@@ -1,6 +1,6 @@
 # Core Correction Proposal — ManufacturingPostPersistHelper Ledger Boundary (Pass 235)
 
-Status: **PROPOSED — awaiting explicit Core authorization. No Core file is changed by Pass 235.**
+Status: **APPROVED by Owner (2026-12-28) and APPLIED in Pass 238** (superseding the Pass 237 deferral; see decision record in core-decisions-pending-2026-12-28.md).
 Owner of the fix if approved: Core (`app/Core/ManufacturingPostPersistHelper.php`), delegating to the Manufacturing-owned ledger boundary prepared in Pass 235 (`LedgerMutationService::deleteForSource` / `::recalculateBalancesForProduct`, disposable-qualified 12/12).
 
 ## Current defect (exact)

@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Run ended Pass 237: Owner DEFERRED both Core decisions (CORE-1 ledger delegation, CORE-2 hr.*/catalog.* grants) - Core untouched, prepared diffs preserved in docs/architecture/core-decisions-pending-2026-12-28.md. Resume only on Owner grants. Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 238: CORE-1 + CORE-2 applied under superseding Owner approval (ledger delegation + hr/catalog app grants, export keys excluded); suites green (ledger 12/12, writer-locking PASS, e2e PASS, independence 70/70 + 21/21). Remaining by recorded boundary: sbaio_* rename + staff org-dimension/user-link schema decisions (separate authorizations), trigger-based Accounting extraction if a second consumer appears, mutation-browser acceptance (authorized environment). Decision D and dispatch-execute restrictions unchanged beyond the governed execution path.'
   provenance:
     derived_from: []
   extensions:

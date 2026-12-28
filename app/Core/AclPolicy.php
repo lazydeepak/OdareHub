@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Core;
@@ -84,6 +85,18 @@ final class AclPolicy
             'workflow.dispatch_entry.cancel',
             'workflow.dispatch_entry.handoff',
             'workflow.dispatch_entry.override_lock',
+        ],
+        // CORE-2 (approved 2026-12-28, Pass 238): HR/Catalog app grants.
+        // View/manage module keys only — export keys deliberately
+        // excluded so exports stay admin/explicit-grant only (Pass 230).
+        'hr' => [
+            'hr.view', 'hr.access',
+            'hr.staff.view', 'hr.attendance.view', 'hr.leave.view', 'hr.schedules.view',
+            'hr.staff.manage', 'hr.attendance.manage', 'hr.leave.manage', 'hr.schedules.manage',
+        ],
+        'catalog' => [
+            'catalog.view', 'catalog.access',
+            'catalog.products.view', 'catalog.products.manage',
         ],
     ];
 
