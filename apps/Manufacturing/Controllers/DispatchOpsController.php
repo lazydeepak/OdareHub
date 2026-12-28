@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Controllers;
@@ -8,6 +9,17 @@ use App\Core\View;
 use Apps\Manufacturing\Services\DispatchOpsService;
 use Apps\Manufacturing\Services\StageTransitionService;
 
+/**
+ * Responsibility: Dispatch operations workbench surface — index
+ * listing with stage-readiness map, preparation form, and
+ * mark-ready/prepare/save actions delegating to DispatchOpsService.
+ * Layer: Apps\Manufacturing\Controllers
+ * Dependencies: DispatchOpsService, StageTransitionService,
+ * App\Core\DB/View (bounded product filter options only).
+ * Authorization: admin/confined route gates at the route layer;
+ * mutation authority is re-evaluated in the service.
+ * Tables: dispatch workbench reads via DispatchOpsService.
+ */
 final class DispatchOpsController
 {
     public static function index(View $view): void

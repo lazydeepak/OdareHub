@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 339 Track 2 docblocks: dispatch operations
+
+- Documentation-only: class-level contract headers for `DispatchOpsService` (governed preparation delegation, no execution here), `DispatchOpsController`, `DispatchEntryService` (entity facade; Dispatched terminal reached only via executor), `DispatchEntriesController` (release via executor only), and `DispatchLeaderDashboardService` (scoped evidence datasets; candidates are recorded-pass evidence, never authority). Verified: `dispatch-execution` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Fulfillment dispatch tab renders; PHPStan/CS clean.
+
+
 ## 2026-12-28 — Pass 338 Track 2 docblocks: demand/coverage
 
 - Documentation-only: class-level contract headers for `DemandEngineService` (demand lifecycle), `DemandExecutionService` (fresh org-admission reads, fail-closed), `DemandWorkBucketService` (pure bucketing), `DemandWorkExecutionGeneratorService` (dry-run default, DDL only on applied runs), `DemandRouteDecisionService` (pure routing), `CoverageService` (recalculation writes with hook resolvers), `CoverageController`, and `DemandDashboardController`. Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Demand page renders; PHPStan/CS clean; repo-layout PASS (3 documented warnings). Diff is doc-only plus fixer blank-line normalization on touched files.

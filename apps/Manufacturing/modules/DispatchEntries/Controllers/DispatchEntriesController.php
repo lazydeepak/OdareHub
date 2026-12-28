@@ -34,6 +34,19 @@ require_once __DIR__ . '/../Services/DispatchReleaseAuthority.php';
 require_once __DIR__ . '/../Services/DispatchReleaseExecutor.php';
 require_once __DIR__ . '/../DispatchEntryService.php';
 
+/**
+ * Responsibility: Administrative dispatch surface — leader
+ * dashboard, CRUD, draft creation via DispatchPreparationService,
+ * and release actions via DispatchReleaseExecutor.
+ * Layer: Plugins\DispatchEntries\Controllers
+ * Dependencies: DispatchEntryService, DispatchPreparationService,
+ * DispatchReleaseAuthority/Executor, DispatchLeaderDashboardService,
+ * CoverageService, WorkflowGovernance/Policy/TransitionEngine.
+ * Authorization: admin ACL plus workflow policy gates evaluated
+ * server-side per action; release authority/executor revalidate
+ * admission under lock — this controller grants nothing itself.
+ * Tables: dispatch_entries via owning services only.
+ */
 final class DispatchEntriesController
 {
     public static function leaderDashboard(View $view, ?array $currentUser = null): void

@@ -10,6 +10,21 @@ use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
 
+/**
+ * Responsibility: Dispatch leader dashboard datasets — ready,
+ * blocked/hold, partial, aging, release-candidate and backlog
+ * evidence scoped by actor part/organization predicates.
+ * Layer: Plugins\DispatchEntries\Services
+ * Dependencies: App\Core\DB, HandoffEngine ownership board,
+ * ProductionPlanRecordAdmissionService, platform user-context
+ * contract (scope resolution).
+ * Authorization: scope resolved before queries; owned products
+ * require membership, NULL-org legacy follows the documented lane;
+ * release candidates are recorded QC-pass evidence only and grant
+ * no release/dispatch authority.
+ * Key Side Effects: read-only.
+ * Tables: dispatch_entries, qc_entries, daily_orders (reads).
+ */
 final class DispatchLeaderDashboardService
 {
     /**

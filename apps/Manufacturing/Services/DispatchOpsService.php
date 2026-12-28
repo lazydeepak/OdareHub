@@ -14,6 +14,24 @@ require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/Di
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchReleaseAuthority.php';
 require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 
+/**
+ * Responsibility: Dispatch preparation operations — workbench row
+ * listing, preparation form data, ready marking, and preparation
+ * saves delegated to the governed DispatchPreparationService /
+ * DispatchReleaseAuthority contracts.
+ * Layer: Apps\Manufacturing\Services
+ * Dependencies: DispatchPreparationService, DispatchReleaseAuthority,
+ * StageTransitionService, Catalog ProductOrganizationScope,
+ * DemandEngineService schema.
+ * Authorization: confined operator scope plus product organization
+ * admission; physical dispatch execution is never performed here
+ * (release stays with the governed executor).
+ * Key Side Effects: preparation writes run through the delegated
+ * transactional services; ensureSchema prepares the preparation-log
+ * table on mutation paths only.
+ * Tables: dispatch_entries (via delegated services),
+ * dispatch_preparation_logs.
+ */
 final class DispatchOpsService
 {
     private const VALID_COMPLETION_STATUSES = ['draft', 'ready', 'prepared', 'completed'];

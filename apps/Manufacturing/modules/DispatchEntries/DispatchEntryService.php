@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\DispatchEntries;
@@ -13,6 +14,19 @@ use App\Core\EntityWorkflowGuard;
 use App\Core\EntityDefinitionValidator;
 use App\Core\ManufacturingGateway;
 
+/**
+ * Responsibility: EntityStore facade for the DispatchEntry entity
+ * (definition, hooks, workflow defaults) used by admin CRUD and
+ * governed preparation paths.
+ * Layer: Plugins\DispatchEntries
+ * Dependencies: App\Core EntityStore stack (registry, hooks,
+ * policy, SLA, workflow guard, validator, ManufacturingGateway).
+ * Lifecycle: dispatch_status Draft→Ready→Partial→Dispatched (and
+ * Hold/Blocked/Cancelled branches); Dispatched is terminal and is
+ * reached only through DispatchReleaseExecutor, never by direct
+ * edits through this facade's generic paths.
+ * Tables: dispatch_entries (master owned by this module).
+ */
 class DispatchEntryService
 {
     private static ?EntityStore $store = null;
