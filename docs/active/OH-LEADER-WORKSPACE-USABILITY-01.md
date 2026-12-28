@@ -7776,6 +7776,14 @@ Status: Pass 277 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 278 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 279 — CORE-4 corrective: remove stale SupplyModel bootstrap require (2026-12-28)
+
+- Served-site regression found immediately after Pass 278: `https://odarehub.local.com/` returned HTTP 500 (empty body) because `public/index.php` unconditionally required the deleted `app/Core/SupplyModel.php` bridge file at bootstrap (PHP-FPM log: `Failed opening required .../app/Core/SupplyModel.php` at `public/index.php:513`). Class-reference consumer scans in Pass 278 did not cover explicit file requires. Fix under the same `OWNER-DEC-20261228T135224Z-CORE34` authorization: removed that single bootstrap require line (the bridge's only remaining consumer hook; no other requires of either deleted Core file exist repo-wide).
+- Verification: served root now 302-redirects to `/login` and login renders HTTP 200 (12,103 bytes) over the ServBay/TLS stack; `manufacturing-transaction` suite PASS; PHPStan clean; core-lock gate PASS **without** the Core exception (change is confined to `public/index.php` + records).
+- Lesson recorded for future Core-file removals: consumer checks must include explicit `require`/`include` paths and bootstrap files, not only class references.
+
+Status: Pass 279 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

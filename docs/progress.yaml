@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 278: CORE-4 implemented under OWNER-DEC-20261228T135224Z-CORE34 — obsolete Core SupplyModel bridge deleted after consumer parity verification (supply transaction/concurrency suites PASS before and after). CORE-3+CORE-4 both complete; architecture audit fully resolved except environment-gated items (tablet viewport, served-demo mutation acceptance), sbaio_* rename and trigger-based Accounting, which remain separately gated. Decision D and dispatch-execute restrictions unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending. Pass 279 corrective: removed stale SupplyModel bootstrap require in public/index.php (sole remaining consumer hook of the deleted CORE-4 bridge) after served-site 500 regression; served root 302->/login and login 200 verified live. CORE-3+CORE-4 complete; architecture audit fully resolved except environment-gated items (tablet viewport, served-demo mutation acceptance), sbaio_* rename and trigger-based Accounting, which remain separately gated. Decision D and dispatch-execute restrictions unchanged.'
   provenance:
     derived_from: []
   extensions:

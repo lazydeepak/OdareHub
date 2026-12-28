@@ -105,7 +105,7 @@ transitions. Documented residual duality; no demonstrated defect.
 ## Pending specific decisions
 
 - **CORE-3:** relocate/delete `SbaioWorkbookDemoSeedService` (Core file). **Implemented Pass 277** under `OWNER-DEC-20261228T135224Z-CORE34`: workbook parsing + HR-table seeding in `Apps\Hr\Services\HrWorkbookDemoSeedService`, SBAIO money/timecard seeding in `Apps\SBAIO\Services\SbaioWorkbookDemoSeedService`; Core file removed; disposable suite `sbaio-workbook-demo-seed` PASS (missing-workbook parity, empty-seed safety, full minimal-XLSX seed execution).
-- **CORE-4:** delete obsolete Core `SupplyModel` bridge. **Implemented Pass 278** under `OWNER-DEC-20261228T135224Z-CORE34`: bridge deleted after verifying zero `App\Core\SupplyModel` consumers (all consumers import the Manufacturing-owned `Plugins\Supply\Services\SupplyModel`); supply transaction/concurrency suites PASS before and after.
+- **CORE-4:** delete obsolete Core `SupplyModel` bridge. **Implemented Pass 278** under `OWNER-DEC-20261228T135224Z-CORE34`: bridge deleted after verifying zero `App\Core\SupplyModel` consumers (all consumers import the Manufacturing-owned `Plugins\Supply\Services\SupplyModel`); supply transaction/concurrency suites PASS before and after. Corrective Pass 279: the bridge's bootstrap `require_once` in `public/index.php` (its only remaining consumer hook, missed by class-reference scans) was removed after the served site began returning 500s; served root now 302s to login and login renders 200.
 - Previously recorded: `sbaio_*` rename (separate authorization),
   Accounting extraction (trigger-based), tablet viewport
   (environment), served-demo mutation acceptance (environment).

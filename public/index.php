@@ -510,7 +510,6 @@ require_once APP_ROOT . '/app/Core/DashboardBuilder.php';
 require_once APP_ROOT . '/app/Core/ActionBuilder.php';
 require_once APP_ROOT . '/app/Core/SidebarBuilder.php';
 require_once APP_ROOT . '/app/Core/RouteRuntimeAuthority.php';
-require_once APP_ROOT . '/app/Core/SupplyModel.php';
 require_once APP_ROOT . '/app/Core/AuditLogService.php';
 require_once APP_ROOT . '/app/Core/HandoffEngine.php';
 require_once APP_ROOT . '/app/Core/WorkflowRegistry.php';
