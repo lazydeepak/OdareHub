@@ -24,6 +24,21 @@ require_once __DIR__ . '/../Services/MoldProductionRequirementCalculator.php';
 require_once __DIR__ . '/../Services/MoldRevisionMutationService.php';
 require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
 
+/**
+ * Responsibility: Mold-revision lifecycle surface — list/detail,
+ * draft create/edit, compatibility/process/material assessments,
+ * and guarded release/archive transitions for pinned revisions.
+ * Layer: Plugins\InjectionMolding\Controllers
+ * Dependencies: MoldRevisionReadService/MutationService,
+ * compatibility + material-context + process/requirement
+ * calculators, Catalog ProductOrganizationScope.
+ * Authorization: organization-resolving context on every action;
+ * routes additionally gate app access, `manufacturing.manage`
+ * ACL, and CSRF on mutations (routes.php). Compatibility output is
+ * technical assessment only — never production-readiness or
+ * safety certification, and distinct from setup completion/QC.
+ * Tables: part_molds / mold revisions via the mutation service.
+ */
 final class MoldRevisionController
 {
     public static function index(View $view): void

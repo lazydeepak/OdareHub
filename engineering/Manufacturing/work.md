@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 334 Track 2 docblocks: machine/mold readiness
+
+- Documentation-only: class-level contract headers for `MachineLeaderDashboardService` and `MoldRevisionController` (the two readiness-batch files lacking them; availability/operational-state/mold read/mutation services already documented). Contracts documented: scoped dashboard datasets with fail-closed filter handling, guarded revision lifecycle routes (app access + ACL + CSRF), compatibility-as-assessment-only semantics. Verified: `machine-availability` PASS; served-bootstrap-loading PASS (35/35); served Machines page renders; PHPStan/CS clean.
+
+
 ## 2026-12-28 — Pass 333 Track 2 docblocks: production lifecycle batch
 
 - Documentation-only increment (Track 2, production lifecycle/recording priority): class-level Responsibility/Layer/Dependencies/Authorization/Side-Effects headers added to `ProductionOperationService`, `ProcessingOperationService`, `ProductionEntryService`, `ProductionEntriesController`, `ProductionPlanService`, `ProductionPlansController` — documenting owning contracts (setup gate, lane authorities, entity hooks/ledger boundaries, dual plan-state model). Diff verified doc-only (insertions + fixer blank-line normalization in 2 files). Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Production page renders; PHPStan/CS clean.

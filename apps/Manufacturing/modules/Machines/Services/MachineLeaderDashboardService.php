@@ -7,6 +7,22 @@ namespace Plugins\Machines\Services;
 use App\Core\DB;
 use App\Core\HandoffEngine;
 
+/**
+ * Responsibility: Machine-leader dashboard datasets — running,
+ * next-in-queue, delayed, waiting-QC, and at-risk plan rows scoped
+ * to the actor's machines/parts and organization memberships.
+ * Layer: Plugins\Machines\Services
+ * Dependencies: App\Core\DB, HandoffEngine, platform user-context
+ * contract (scope resolution + filters normalized fail-closed).
+ * Authorization: machine/part assignment scope plus product
+ * organization predicates applied in SQL before limits; invalid
+ * filters project an empty, explicitly-invalid dataset.
+ * Key Side Effects: read-only (no writes, no schema initialization
+ * on the read path). Availability evidence enrichment is NOT done
+ * here — MachinesAdapter derives it from these rows separately.
+ * Tables: machines, production_plans, production_entries,
+ * qc_entries, daily_orders (reads).
+ */
 final class MachineLeaderDashboardService
 {
     /**
