@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 98 Disposable: filter normalization edges (served dev tree)
+
+- leader-dashboard-admission suite extended to status-filter normalization (unknown → unfiltered; exact-plan mode ignores filter). 126/126 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 97 Disposable: malformed plan filter (served dev tree)
 
 - leader-dashboard-admission suite extended to malformed-filter handling (authorized, invalid flag, empty queue, default status filter). 124/124 PASS.
