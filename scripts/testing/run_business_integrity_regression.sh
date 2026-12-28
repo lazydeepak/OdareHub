@@ -256,6 +256,9 @@ case "${OH_TEST_ONLY:-}" in
     material-consumption-concurrency)
         run_disposable_probe "material-consumption-concurrency" "OH_IPM" "scripts/testing/probe_material_consumption_concurrency_database.php"
         ;;
+    disruption-impact)
+        run_disposable_probe "disruption-impact" "OH_IPM" "scripts/testing/probe_disruption_impact_database.php"
+        ;;
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;

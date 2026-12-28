@@ -1,0 +1,172 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Governed disposable-database qualification for the read-only
+ * ProductionDisruptionImpactService (Pass 170): for an admitted plan,
+ * same-machine and same-mold sibling impact, material shortfall
+ * estimates against global-pool on-hand, explicit unknown people/
+ * alternatives lanes, organization isolation, assignment-scope
+ * filtering, and terminal-plan exclusion. The membership context object
+ * stands in for the caller's resolver-produced evidence (the production
+ * caller only invokes this inside its admitted branch).
+ */
+
+$repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
+require_once $repositoryRoot . '/scripts/testing/DisposableDbTestEntryPointGuard.php';
+
+try {
+    $guard = DisposableDbTestEntryPointGuard::authorize('OH_IPM', $repositoryRoot);
+} catch (Throwable $e) {
+    echo "INCONCLUSIVE: disruption impact authorization unavailable: {$e->getMessage()}\n";
+    exit(2);
+}
+
+define('APP_ROOT', $guard['app_root']);
+require_once APP_ROOT . '/vendor/autoload.php';
+
+$_SESSION = [];
+\App\Core\Auth::bootSession();
+
+use App\Core\DB;
+use App\Services\AppMigrationService;
+
+require_once APP_ROOT . '/apps/Platform/bootstrap.php';
+require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php';
+require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionDisruptionImpactService.php';
+
+$passed = 0;
+$failed = 0;
+$check = static function (bool $condition, string $label, string $detail = '') use (&$passed, &$failed): void {
+    echo ($condition ? 'PASS ' : 'FAIL ') . $label . ($detail !== '' ? ": {$detail}" : '') . "\n";
+    $condition ? $passed++ : $failed++;
+};
+
+$migration = new AppMigrationService();
+$migration->ensureCoreTables();
+DB::query("CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(190) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL DEFAULT '',
+    display_name VARCHAR(190) NULL,
+    username VARCHAR(190) NULL,
+    role VARCHAR(50) NOT NULL DEFAULT 'User',
+    authority_role VARCHAR(50) NULL,
+    role_tier VARCHAR(50) NULL,
+    account_status VARCHAR(30) NOT NULL DEFAULT 'active',
+    twofa_enabled TINYINT(1) NOT NULL DEFAULT 0,
+    twofa_secret VARCHAR(255) NULL,
+    auth_session_version INT NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+$migration->runMigrations('platform.organization', 'qualification', APP_ROOT . '/apps/Platform/modules/Organization/migrations');
+$migration->runMigrations('shared', 'qualification', APP_ROOT . '/apps/Shared/migrations');
+
+$productsFixture = APP_ROOT . '/storage/disruption-products-' . bin2hex(random_bytes(6));
+mkdir($productsFixture, 0700, true);
+foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/Products/migrations/*.sql') ?: [] as $file) {
+    if (basename($file) === '007_products_processing_dispatch_mode.sql') {
+        continue;
+    }
+    copy($file, $productsFixture . '/' . basename($file));
+}
+$migration->runMigrations('manufacturing.products', 'qualification', $productsFixture);
+$migration->runMigrations('manufacturing.production_plans', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/migrations');
+$migration->runMigrations('manufacturing.production_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/migrations');
+$migration->runMigrations('manufacturing.machines', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/Machines/migrations');
+\Plugins\MaterialManagement\Services\MaterialSchemaService::ensureSchema();
+
+$suffix = bin2hex(random_bytes(4));
+$insertOrganization = static function (string $label) use ($suffix): int {
+    DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?,?,1)', [$label . '-' . $suffix, 'Disruption ' . $label]);
+    return (int)DB::conn()->insert_id;
+};
+$orgA = $insertOrganization('A');
+$orgB = $insertOrganization('B');
+DB::query(
+    'INSERT INTO users (email, password_hash, username, role, authority_role, role_tier) VALUES (?,?,?,?,?,?)',
+    ['disruption-' . $suffix . '@example.test', 'not-used', 'disrupt' . $suffix, 'Production Leader', 'app_user', 'editor']
+);
+$actorId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?,?,?,NOW())', [$actorId, $orgA, 'active']);
+$contextA = new \Apps\Platform\Services\OrganizationMembershipContext($actorId, $orgA, 'probe-fingerprint-a');
+$contextB = new \Apps\Platform\Services\OrganizationMembershipContext($actorId, $orgB, 'probe-fingerprint-b');
+
+$insertProduct = static function (?int $organizationId, string $label): int {
+    DB::query('INSERT INTO products (parts_name, parts_number, organization_id) VALUES (?,?,?)', [$label, $label . '-' . bin2hex(random_bytes(3)), $organizationId]);
+    return (int)DB::conn()->insert_id;
+};
+$productA1 = $insertProduct($orgA, 'Disruption A1');
+$productA2 = $insertProduct($orgA, 'Disruption A2');
+$productB1 = $insertProduct($orgB, 'Disruption B1');
+
+$insertMachine = static function (?int $organizationId, string $label): int {
+    DB::query('INSERT INTO machines (machine_no, machine_name, organization_id, status, is_active) VALUES (?,?,?,?,1)', ['DM-' . $label . '-' . bin2hex(random_bytes(2)), 'Disruption Machine ' . $label, $organizationId, 'Available']);
+    return (int)DB::conn()->insert_id;
+};
+$machineA = $insertMachine($orgA, 'A');
+$machineB = $insertMachine($orgB, 'B');
+
+DB::query('INSERT INTO part_molds (product_id, mold_code, mold_name, organization_id) VALUES (?,?,?,?)', [$productA1, 'DM-MOLD-' . $suffix, 'Disruption Mold', $orgA]);
+$moldId = (int)DB::conn()->insert_id;
+
+DB::query('INSERT INTO materials (material_number, material_name, material_code, uom, unit, is_active) VALUES (?,?,?,?,?,1)', ['DM-MAT-' . $suffix, 'Disruption Resin', 'DM-MAT-' . $suffix, 'kg', 'kg']);
+$materialId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO part_material_map (product_id, material_id, qty_per_part, sequence_no, is_active) VALUES (?,?,?,?,1)', [$productA1, $materialId, 2.0, 1]);
+DB::query("INSERT INTO material_ledger (material_id, movement_type, qty_delta, reserved_delta, reference_type, notes, updated_by) VALUES (?, 'opening', 50, 0, 'probe_opening', 'opening', ?)", [$materialId, $actorId]);
+
+$insertPlan = static function (int $orgId, int $machineId, int $productId, float $plannedQty, string $status, ?int $moldId = null): int {
+    DB::query(
+        'INSERT INTO production_plans (plan_date, machine_id, product_id, planned_qty, sequence_no, status, organization_id, mold_id) VALUES (?, ?, ?, ?, 1, ?, ?, ?)',
+        [date('Y-m-d'), $machineId, $productId, $plannedQty, $status, $orgId, $moldId]
+    );
+    return (int)DB::conn()->insert_id;
+};
+$insertPosted = static function (int $planId, int $orgId, int $machineId, int $productId, float $goodQty): void {
+    DB::query(
+        "INSERT INTO production_entries (production_date, shift, machine_id, product_id, produced_qty, rejected_qty, good_qty, status, organization_id, production_plan_id) VALUES (?, 'Day', ?, ?, ?, 0, ?, 'Posted', ?, ?)",
+        [date('Y-m-d'), $machineId, $productId, $goodQty, $goodQty, $orgId, $planId]
+    );
+};
+
+$target = $insertPlan($orgA, $machineA, $productA1, 50, 'Planned', $moldId);
+$insertPosted($target, $orgA, $machineA, $productA1, 10);
+$siblingMachine = $insertPlan($orgA, $machineA, $productA2, 20, 'Draft');
+$insertPosted($siblingMachine, $orgA, $machineA, $productA2, 5);
+$siblingMold = $insertPlan($orgA, $machineB, $productA1, 30, 'Planned', $moldId);
+$foreignPlan = $insertPlan($orgB, $machineA, $productA1, 77, 'Planned', $moldId);
+$completedPlan = $insertPlan($orgA, $machineA, $productA1, 60, 'Completed', $moldId);
+$unpinnedPlan = $insertPlan($orgA, $machineA, $productA1, 5, 'Planned');
+
+$impact = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::build($target, $contextA, []);
+$check(($impact['state'] ?? '') === 'available', 'target: impact available for admitted plan');
+$check(abs((float)($impact['plan']['remaining_qty'] ?? -1) - 40.0) < 0.001, 'target: remaining qty 40 (50 planned - 10 posted)', json_encode($impact['plan'] ?? null));
+
+$machineSiblingIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($impact['machine']['siblings'] ?? []));
+$check(($impact['machine']['state'] ?? '') === 'confirmed' && $machineSiblingIds === [$siblingMachine, $unpinnedPlan], 'machine: only same-org active siblings listed (foreign/completed excluded)', json_encode($machineSiblingIds));
+$machineSibling = ($impact['machine']['siblings'] ?? [])[0] ?? [];
+$check(abs((float)($machineSibling['remaining_qty'] ?? -1) - 15.0) < 0.001, 'machine: sibling remaining 15 (20 - 5 posted)', json_encode($machineSibling));
+
+$moldSiblingIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($impact['mold']['siblings'] ?? []));
+$check(($impact['mold']['state'] ?? '') === 'confirmed' && $moldSiblingIds === [$siblingMold], 'mold: only same-org active same-mold sibling listed', json_encode($moldSiblingIds));
+
+$materialRows = (array)($impact['materials']['rows'] ?? []);
+$materialRow = $materialRows[0] ?? [];
+$check(($impact['materials']['state'] ?? '') === 'estimated' && count($materialRows) === 1, 'materials: one estimated row', json_encode($materialRow));
+$check(abs((float)($materialRow['required_qty'] ?? -1) - 80.0) < 0.001 && abs((float)($materialRow['on_hand_qty'] ?? -1) - 50.0) < 0.001 && abs((float)($materialRow['shortfall_qty'] ?? -1) - 30.0) < 0.001, 'materials: required 80 vs on-hand 50 = shortfall 30', json_encode($materialRow));
+$check(($impact['people']['state'] ?? '') === 'unknown' && ($impact['alternatives']['state'] ?? '') === 'unknown', 'people/alternatives explicitly unknown (no feasibility claim)');
+
+$scoped = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::build($target, $contextA, ['part_ids' => [$productA1]]);
+$scopedIds = array_map(static fn ($r): int => (int)($r['id'] ?? 0), (array)($scoped['machine']['siblings'] ?? []));
+$check($scopedIds === [$unpinnedPlan], 'scope: part_ids restriction excludes other-part machine sibling', json_encode($scopedIds));
+
+$wrongOrg = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::build($target, $contextB, []);
+$check(($wrongOrg['state'] ?? '') === 'unavailable', 'isolation: foreign organization context unavailable (no disclosure)');
+
+$unpinned = \Apps\Manufacturing\Services\ProductionDisruptionImpactService::build($unpinnedPlan, $contextA, []);
+$check(($unpinned['mold']['state'] ?? '') === 'not_pinned', 'unpinned plan: mold lane reports not_pinned', json_encode($unpinned['mold'] ?? null));
+
+echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
+exit($failed === 0 ? 0 : 1);

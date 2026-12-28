@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 170 Disruption impact projection (direct on main)
+
+- New priority: production disruption impact analysis. Existing contracts reused: exact-plan readiness packet (admitted branch only), comparison demand evidence, part-material mapping, global-pool material ledger, posted-entry quantities — no new mutation, reassignment, release, or dispatch behavior.
+- New read-only `ProductionDisruptionImpactService` (Manufacturing-owned): for the admitted selected plan, confirmed same-machine/same-mold sibling plans with remaining quantities (org parity + caller assignment-scope predicates on every query; terminal statuses excluded), estimated material requirements vs global-pool on-hand for the remaining quantity, and explicitly unknown people/alternatives lanes (no feasibility claim without compatibility/authorization re-evaluation; scheduled-staff counts never certify sufficiency). Wired into the existing admitted planning branch of `ProductionOperationService` (`planning.disruption_impact`) and rendered as a Disruption impact card in the planning panel (Manufacturing overlay keys en/ja/ne; Core untouched).
+- Verification: new disposable probe `disruption-impact` **11/11 PASS** (remaining-quantity math, machine/mold sibling sets with foreign + completed exclusion, material required 80 vs on-hand 50 = shortfall 30, scope filtering, foreign-context fail-closed, unpinned-mold state, unknown lanes); leader-dashboard-admission suite PASS; PHPStan OK; core-lock/confinement/display/module-contract/surface-contribution gates PASS; CS clean. Browser: legacy served plan unchanged (no impact card, panel intact, no fatal) — admitted-state rendering is disposable-probe-verified only (no admitted-org plan exists in the served demo data).
+
 ## 2026-12-28 — Pass 166 Demand/Coverage row link semantics (direct on main)
 
 - Browser/source trace: Demand lead-day queue and Coverage order rows navigate via JS `data-href` + `tabindex` (shared handler converts Enter/Space — verified by row click to Part Detail), but rows carried no `role="link"` and the part/product cells were plain text — no real anchor for keyboard/AT users, no copy-link/middle-click, unlike Parts list rows (real `<a>` + `role="link"`).

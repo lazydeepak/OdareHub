@@ -791,6 +791,41 @@
                                         </div>
                                     <?php endif; ?>
                                 </div>
+                                <?php $disruptionImpact = is_array($planPlanning['disruption_impact'] ?? null) ? $planPlanning['disruption_impact'] : []; ?>
+                                <?php if (($disruptionImpact['state'] ?? '') === 'available'): ?>
+                                <div class="surface-card">
+                                    <strong>⚠️ <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.title', 'Disruption impact')); ?></strong>
+                                    <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.intro', 'If a key resource for this plan becomes unavailable, the effects below are derived from current assignments. Nothing is reassigned automatically.')); ?></p>
+                                    <?php
+                                        $impactMachine = is_array($disruptionImpact['machine'] ?? null) ? $disruptionImpact['machine'] : [];
+                                        $impactMold = is_array($disruptionImpact['mold'] ?? null) ? $disruptionImpact['mold'] : [];
+                                        $impactMaterials = is_array($disruptionImpact['materials'] ?? null) ? $disruptionImpact['materials'] : [];
+                                        $impactLine = static function (array $sibling): string {
+                                            return '#' . (int)($sibling['id'] ?? 0) . ' · ' . (string)($sibling['date'] ?? '') . ' · ' . trim((string)($sibling['product_name'] ?? '') . ' (' . trim((string)($sibling['product_number'] ?? '')) . ')', ' ()') . ' · ' . (string)($sibling['status'] ?? '') . ' · ' . number_format((float)($sibling['remaining_qty'] ?? 0), 2);
+                                        };
+                                    ?>
+                                    <div class="u-muted-compact">
+                                        <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.machine', 'Same-machine plans')); ?></strong>:
+                                        <?php if (($impactMachine['siblings'] ?? []) !== []): ?>
+                                            <?php foreach ((array)$impactMachine['siblings'] as $impactSibling): ?><?php if (is_array($impactSibling)): ?><?php echo htmlspecialchars($impactLine($impactSibling)); ?><br><?php endif; ?><?php endforeach; ?>
+                                        <?php else: ?><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.none', 'No other active plans share this resource.')); ?><?php endif; ?>
+                                    </div>
+                                    <div class="u-muted-compact">
+                                        <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.mold', 'Same-mold plans')); ?></strong>:
+                                        <?php if (($impactMold['state'] ?? '') === 'not_pinned'): ?><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.not_pinned', 'This plan has no pinned mold.')); ?>
+                                        <?php elseif (($impactMold['siblings'] ?? []) !== []): ?>
+                                            <?php foreach ((array)$impactMold['siblings'] as $impactSibling): ?><?php if (is_array($impactSibling)): ?><?php echo htmlspecialchars($impactLine($impactSibling)); ?><br><?php endif; ?><?php endforeach; ?>
+                                        <?php else: ?><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.none', 'No other active plans share this resource.')); ?><?php endif; ?>
+                                    </div>
+                                    <div class="u-muted-compact">
+                                        <strong><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.materials', 'Materials for remaining quantity')); ?></strong>:
+                                        <?php if (($impactMaterials['rows'] ?? []) !== []): ?>
+                                            <?php foreach ((array)$impactMaterials['rows'] as $impactMaterial): ?><?php if (is_array($impactMaterial)): ?><?php echo htmlspecialchars(trim((string)($impactMaterial['name'] ?? '-')) . ' (' . trim((string)($impactMaterial['code'] ?? '')) . ')'); ?>: <?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.required', 'Required')); ?> <?php echo number_format((float)($impactMaterial['required_qty'] ?? 0), 2); ?> <?php echo htmlspecialchars((string)($impactMaterial['unit'] ?? '')); ?> · <?php echo htmlspecialchars($this->tr('operator.materials.col.on_hand', 'On Hand')); ?> <?php echo $impactMaterial['on_hand_qty'] === null ? '-' : number_format((float)$impactMaterial['on_hand_qty'], 2); ?><?php if (($impactMaterial['shortfall_qty'] ?? null) !== null && (float)$impactMaterial['shortfall_qty'] > 0): ?> · <span class="badge badge--danger"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.shortfall', 'Shortfall')); ?> <?php echo number_format((float)$impactMaterial['shortfall_qty'], 2); ?></span><?php endif; ?><br><?php endif; ?><?php endforeach; ?>
+                                        <?php else: ?><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.none', 'No other active plans share this resource.')); ?><?php endif; ?>
+                                    </div>
+                                    <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.planning.disrupt.unknown', 'People absence and alternative feasibility cannot be determined from current evidence (compatibility and authorization re-evaluation required).')); ?></p>
+                                </div>
+                                <?php endif; ?>
                                 <?php endif; ?>
                             <?php endif; ?>
                             <?php if ($planSelectedRow !== []): ?>

@@ -843,6 +843,11 @@ final class ProductionOperationService
                                 $planning['product_id'] = (int)($selectedPlan['product_id'] ?? 0);
                                 $planning['readiness'] = $planningReadiness;
                                 $planning['readiness_state'] = 'admitted';
+                                try {
+                                    $planning['disruption_impact'] = ProductionDisruptionImpactService::build($productionPlanId, $memberContext, $scope);
+                                } catch (\Throwable) {
+                                    $planning['disruption_impact'] = ['state' => 'unavailable'];
+                                }
                                 if (!isset($planning['comparison_state'])) {
                                     $planningComparison = \Plugins\ProductionPlans\Services\ProductionPlanningComparisonService::forUser(
                                         $user,
