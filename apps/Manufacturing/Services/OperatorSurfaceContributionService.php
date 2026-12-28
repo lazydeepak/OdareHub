@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Manufacturing\Services;
@@ -226,8 +227,8 @@ final class OperatorSurfaceContributionService
                 'app_key' => 'manufacturing',
                 'module_key' => 'dispatch',
                 'title' => self::tr('operator.data_exchange.mfg.dispatch_manifest.title', 'Dispatch Manifest Import/Export'),
-                'description' => self::tr('operator.data_exchange.mfg.dispatch_manifest.desc', 'Exchange dispatch plans, routes, and confirmation status.'),
-                'supports_import' => true,
+                'description' => self::tr('operator.data_exchange.mfg.dispatch_manifest.desc', 'Import disabled: dispatch entries must be created through the governed Preparation/Dispatch workflow. Export remains available.'),
+                'supports_import' => false,
                 'supports_export' => true,
                 'template_name' => self::tr('operator.data_exchange.template.dispatch_manifest', 'dispatch_manifest_template.csv'),
                 'governance_mode' => 'approval_required',

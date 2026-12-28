@@ -344,6 +344,16 @@ $productionImportResult = $applyProductionImport->invoke(null, [[
 ]]);
 $importedEntryRow = DB::fetchOne("SELECT produced_qty, rejected_qty, good_qty, status, notes FROM production_entries WHERE notes = 'import:data_exchange' ORDER BY id DESC LIMIT 1");
 $check(($productionImportResult['inserted_rows'] ?? 0) === 1 && (float)($importedEntryRow['good_qty'] ?? -1) === 8.0 && ($importedEntryRow['status'] ?? '') === 'Draft', 'production-daily import delegates to owning entry service (Pass 316)', json_encode([$productionImportResult, $importedEntryRow]));
+DB::query("CREATE TABLE IF NOT EXISTS dispatch_entries (id INT AUTO_INCREMENT PRIMARY KEY, product_id INT NULL)");
+$dispatchManifestPath = APP_ROOT . '/storage/e2e-dispatch-manifest-' . $suffix . '.csv';
+file_put_contents($dispatchManifestPath, "dispatch_date,route_code,part_number,dispatch_qty,truck_no,driver_name,status\n" . date('Y-m-d') . ",R1,E2EP-" . $suffix . ",5,T1,Driver One,Dispatched\n");
+$dispatchImportResult = \Apps\Shell\Services\DataExchangeService::executeImportFromFile([
+    'key' => 'mfg.dispatch_manifest', 'app_key' => 'manufacturing', 'module_key' => 'dispatch',
+    'supports_import' => true, 'governance_mode' => 'audited',
+], $dispatchManifestPath);
+$dispatchImportRows = (int)(DB::fetchOne('SELECT COUNT(*) AS n FROM dispatch_entries WHERE product_id = ?', [$productId])['n'] ?? 0);
+$check(($dispatchImportResult['ok'] ?? true) === false && ($dispatchImportResult['error'] ?? '') === 'import_disabled' && $dispatchImportRows === 0, 'dispatch-manifest import disabled at executor even for legacy definition (Pass 319)', json_encode([$dispatchImportResult, $dispatchImportRows]));
+@unlink($dispatchManifestPath);
 
 // 5) Assembly leader records linked assembly progress.
 \Apps\Manufacturing\Services\DemandEngineService::ensureSchema();

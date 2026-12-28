@@ -93,6 +93,8 @@ return [
     'operator.machines.setup.busy' => '機械使用中',
     'operator.machines.setup.complete_next_hint' => '完了後、生産がこの計画を開始できます。次に初品検査が行われます。',
     'operator.machines.setup.open_plan' => '計画を開く',
+    'operator.data_exchange.mfg.dispatch_manifest.title' => '出荷マニフェストのインポート/エクスポート',
+    'operator.data_exchange.mfg.dispatch_manifest.desc' => 'インポートは無効です。出荷エントリは管理された準備/出荷ワークフローで作成してください。エクスポートは利用できます。',
     'operator.machines.col.remaining' => '残量',
     'operator.assembly.empty.view_30d' => '過去30日間を表示',
     'operator.assembly.empty.open_processing' => '加工ワークベンチを開く',

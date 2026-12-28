@@ -8065,6 +8065,13 @@ Status: Pass 317 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 318 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 319 — Disable unsafe dispatch-manifest import (2026-12-28)
+
+- Data-integrity closure: the `mfg.dispatch_manifest` CSV import could insert `Dispatched` rows directly (caller-supplied status, no stock movement, no preparation/QC evidence, no org stamp) — fabricated dispatch history. Governed `prepareDraft` cannot be fed by CSV rows without fabricating production-entry linkage, so the definition is disabled (`supports_import=false`, guidance description localized en/ja/ne, export preserved) and the executor arm itself refuses (applier removed) so stored legacy job definitions cannot execute it. All other import definitions and historical dispatch records unchanged.
+- Verification: `manufacturing-e2e-cycle` PASS incl. refusal assertion (Dispatched CSV row → `import_disabled`, zero writes); served-bootstrap-loading probe re-run PASS (35/35); served Data Exchange card live-verified (guidance + Export only, no Start Import); PHPStan OK; CS clean; operator-confinement + capability-ownership PASS.
+
+Status: Pass 319 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## CORE-3/CORE-4 authorization recorded (2026-12-28)
 
 - Owner explicitly authorized proceeding with the remaining Core decisions (Relay `6b37cdc5db184d58b3076a82`, 2026-12-28T13:52:24Z), recorded here and in the register (`OWNER-DEC-20261228T135224Z-CORE34`) **before implementation**:

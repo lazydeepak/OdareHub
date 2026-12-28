@@ -93,6 +93,8 @@ return [
     'operator.machines.setup.busy' => 'मेसिन व्यस्त छ',
     'operator.machines.setup.complete_next_hint' => 'पूरा भएपछि उत्पादनले यो योजना सुरु गर्न सक्छ; त्यसपछि पहिलो टुक्रा QC हुन्छ।',
     'operator.machines.setup.open_plan' => 'योजना खोल्नुहोस्',
+    'operator.data_exchange.mfg.dispatch_manifest.title' => 'पठाउने म्यानिफेस्ट आयात/निर्यात',
+    'operator.data_exchange.mfg.dispatch_manifest.desc' => 'आयात असक्षम छ: पठाउने प्रविष्टिहरू व्यवस्थित तयारी/पठाउने कार्यप्रवाहमार्फत सिर्जना गर्नुपर्छ। निर्यात उपलब्ध छ।',
     'operator.machines.col.remaining' => 'बाँकी',
     'operator.assembly.empty.view_30d' => 'पछिल्लो ३० दिन हेर्नुहोस्',
     'operator.assembly.empty.open_processing' => 'प्रोसेसिङ वर्कबेन्च खोल्नुहोस्',

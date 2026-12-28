@@ -93,6 +93,8 @@ return [
     'operator.machines.setup.busy' => 'Machine busy',
     'operator.machines.setup.complete_next_hint' => 'After completion, production can start this plan; first-piece QC follows.',
     'operator.machines.setup.open_plan' => 'Open plan',
+    'operator.data_exchange.mfg.dispatch_manifest.title' => 'Dispatch Manifest Import/Export',
+    'operator.data_exchange.mfg.dispatch_manifest.desc' => 'Import disabled: dispatch entries must be created through the governed Preparation/Dispatch workflow. Export remains available.',
     'operator.machines.col.remaining' => 'Remaining',
     'operator.assembly.empty.view_30d' => 'View last 30 days',
     'operator.assembly.empty.open_processing' => 'Open Processing workbench',

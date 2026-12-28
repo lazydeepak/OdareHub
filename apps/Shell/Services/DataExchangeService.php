@@ -256,7 +256,20 @@ final class DataExchangeService
             'sbaio.timecard_weekly' => self::applySbaioTimecardImport($rows),
             'mfg.daily_orders' => self::applyMfgDailyOrdersImport($rows),
             'mfg.production_daily' => self::applyMfgProductionImport($rows),
-            'mfg.dispatch_manifest' => self::applyMfgDispatchImport($rows),
+            // Disabled (Pass 319): dispatch imports bypassed governed
+            // preparation/release (caller-supplied status incl. Dispatched,
+            // no stock movement, no org/evidence). Refused here as well as
+            // at the definition layer so stored legacy job definitions
+            // cannot execute it. Use the governed Preparation/Dispatch
+            // workflow; export remains available.
+            'mfg.dispatch_manifest' => [
+                'ok' => false,
+                'error' => 'import_disabled',
+                'mode' => 'none',
+                'processed_rows' => count($rows),
+                'inserted_rows' => 0,
+                'skipped_rows' => count($rows),
+            ],
             default => [
                 'ok' => true,
                 'error' => '',
@@ -967,68 +980,6 @@ final class DataExchangeService
      * @param array<int,array<string,string>> $rows
      * @return array{ok:bool,error:string,mode:string,processed_rows:int,inserted_rows:int,skipped_rows:int}
      */
-    private static function applyMfgDispatchImport(array $rows): array
-    {
-        require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
-        $processed = 0;
-        $inserted = 0;
-        $skipped = 0;
-
-        foreach ($rows as $row) {
-            $processed++;
-            $date = trim((string)($row['dispatch_date'] ?? ''));
-            $partNumber = trim((string)($row['part_number'] ?? ''));
-            $qty = (float)($row['dispatch_qty'] ?? 0);
-            $routeCode = trim((string)($row['route_code'] ?? ''));
-            $status = trim((string)($row['status'] ?? 'Ready'));
-            $truckNo = trim((string)($row['truck_no'] ?? ''));
-            $driver = trim((string)($row['driver_name'] ?? ''));
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $partNumber === '' || $qty <= 0) {
-                $skipped++;
-                continue;
-            }
-
-            $product = \Apps\Catalog\Services\ProductReadService::findAnyByPartNumber($partNumber);
-            $productId = (int)($product['id'] ?? 0);
-            if ($productId <= 0) {
-                $skipped++;
-                continue;
-            }
-
-            try {
-                DB::query(
-                    'INSERT INTO dispatch_entries (dispatch_date, product_id, dispatchable_qty, destination, dispatch_type, dispatch_status, remarks, driver_name, truck_no, prepared_by, completion_status)
-                     VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                    [
-                        $date,
-                        $productId,
-                        $qty,
-                        $routeCode !== '' ? $routeCode : 'Import Route',
-                        'Regular',
-                        $status !== '' ? $status : 'Ready',
-                        'import:data_exchange',
-                        $driver !== '' ? $driver : null,
-                        $truckNo !== '' ? $truckNo : null,
-                        'data_exchange',
-                        'draft',
-                    ]
-                );
-                $inserted++;
-            } catch (\Throwable) {
-                $skipped++;
-            }
-        }
-
-        return [
-            'ok' => true,
-            'error' => '',
-            'mode' => 'approved_applied',
-            'processed_rows' => $processed,
-            'inserted_rows' => $inserted,
-            'skipped_rows' => $skipped,
-        ];
-    }
-
     private static function ensureImportJobsTable(): void
     {
         static $ensured = false;
