@@ -31,7 +31,8 @@ declare(strict_types=1);
  * (incl. overstock tile, incl. no-membership legacy-only branch),
  * print-pack roster evidence, exact-plan status summaries, and
  * lifecycle gating, dispatch-draft eligibility fail-closed checks, and
- * queue setup-evidence reasons (incl. pinned positive path).
+ * queue setup-evidence reasons (incl. pinned positive path and
+ * identity-mismatch/missing-snapshot negatives).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -987,6 +988,42 @@ foreach ((array)($focusPinned['queue_rows'] ?? []) as $pinnedRow) {
 $check($pinnedSetupReason === 'ok' && is_array($pinnedSetupEvidence) && ($pinnedSetupEvidence['available'] ?? false) === true && (int)($pinnedSetupEvidence['revision_id'] ?? 0) === $revisionA,
     'queue setup evidence: pinned admitted plan resolves ok evidence',
     json_encode($pinnedSetupEvidence));
+
+// Setup-evidence negative paths: snapshot identity org mismatch and
+// missing snapshot on the pinned admitted plan fail honestly.
+$mismatchSnapshot = json_encode([
+    'contract_version' => 'ipm-036-v1',
+    'identity' => [
+        'mold_revision_id' => $revisionA,
+        'mold_id' => $moldA,
+        'product_id' => $productA,
+        'organization_id' => $orgB,
+        'revision_no' => 1,
+    ],
+    'revision' => ['revision_no' => 1, 'cavity_count' => 2],
+]);
+DB::query('UPDATE production_plans SET ipm_engineering_snapshot = ? WHERE id = ?', [$mismatchSnapshot, $planA]);
+$_SESSION['user_id'] = $actorAId;
+$focusMismatch = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$mismatchReason = null;
+foreach ((array)($focusMismatch['queue_rows'] ?? []) as $mismatchRow) {
+    if (is_array($mismatchRow) && (int)($mismatchRow['id'] ?? 0) === $planA) {
+        $mismatchReason = (string)($mismatchRow['setup_evidence_reason'] ?? 'none');
+        break;
+    }
+}
+$check($mismatchReason === 'identity_mismatch', 'queue setup evidence: snapshot org mismatch reports identity_mismatch', (string)$mismatchReason);
+
+DB::query('UPDATE production_plans SET ipm_engineering_snapshot = ? WHERE id = ?', ['', $planA]);
+$focusMissingSnapshot = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+$missingReason = null;
+foreach ((array)($focusMissingSnapshot['queue_rows'] ?? []) as $missingRow) {
+    if (is_array($missingRow) && (int)($missingRow['id'] ?? 0) === $planA) {
+        $missingReason = (string)($missingRow['setup_evidence_reason'] ?? 'none');
+        break;
+    }
+}
+$check($missingReason === 'missing_snapshot', 'queue setup evidence: pinned plan without snapshot reports missing_snapshot', (string)$missingReason);
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
