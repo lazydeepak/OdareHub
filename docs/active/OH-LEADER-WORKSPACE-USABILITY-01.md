@@ -6720,3 +6720,13 @@ Dev commit `dc617b33`:
 Verification on this tree: probes part360-read-only 9/9, part-detail-authority 21/21, operator-parts-scope 14/14 PASS; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
 
 Status: Pass 137 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 138 — Display kiosk brand de-duplication + responsive KPI values (integrated onto published main, 2026-12-28)
+
+Dev commit `1dde381b`:
+
+- Floor display header shows the brand once (company text only without a logo; branch label retained) and KPI values scale with viewport via `clamp()` so percentage values fit narrow cards while TV sizes are preserved. CSS republished (verify rc=0); read-only contract unchanged.
+
+Verification on this tree: PHPStan no errors (`--memory-limit=2G`); 9 gates PASS incl. display-readonly; both disposable suites PASS; CSS publish verify rc=0. Browser verification was on the served dev tree; published-main browser acceptance remains outstanding.
+
+Status: Pass 138 integrated onto published main and qualified; Planner technical review pending.

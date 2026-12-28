@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 138 Display kiosk brand/KPI fit (integrated onto published main)
+
+- Single brand identity in kiosk header; KPI values clamp()-scaled. CSS republished rc=0.
+- Verification: PHPStan OK (2G), gates PASS incl. display-readonly, disposables PASS on integrated tree; browser-verified on served tree.
+
 ## 2026-12-28 — Pass 137 Part360 stage labels (integrated onto published main)
 
 - Engine stage labels/SLA completed in Part360Service; activity SLA status localized. [i18n: clean]

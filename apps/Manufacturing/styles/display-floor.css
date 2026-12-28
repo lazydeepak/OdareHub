@@ -60,8 +60,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);height:100vh
 .kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px}
 .kpi-ok::before{background:var(--ok)}.kpi-warn::before{background:var(--warn)}.kpi-danger::before{background:var(--danger)}.kpi-info::before{background:var(--info)}.kpi-accent::before{background:var(--accent)}.kpi-purple::before{background:var(--purple)}
 .kpi-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:10px}
-.kpi-value{font-size:72px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;color:var(--text);flex:1}
-.kpi-value.sm{font-size:52px}
+.kpi-value{font-size:clamp(36px,6vw,72px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;color:var(--text);flex:1}
+.kpi-value.sm{font-size:clamp(28px,4.5vw,52px)}
 .kpi-sub{font-size:14px;color:var(--muted);margin-top:8px}
 .slide-cols{display:grid;grid-template-columns:320px 1fr;gap:var(--gap);flex:1;min-height:0}
 .kpi-stack{display:flex;flex-direction:column;gap:var(--gap)}
