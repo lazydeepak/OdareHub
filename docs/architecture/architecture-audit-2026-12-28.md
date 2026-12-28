@@ -59,7 +59,7 @@ identical (disposable suites green).
 
 ### A4 — Oversized files / extraction candidates (Low, first increment done)
 
-Largest production files: `UserDashboardAssignmentService` (~7000),
+Pass 257 additionally extracted the material coverage/demand calculation block (~1350 lines) from `MaterialManagementService` into new `MaterialCoverageCalculationService` (verbatim SQL/math; old class delegates, shared helpers/constants carried with the block and repointed). Largest production files now: `UserDashboardAssignmentService` (~7000),
 Studio GUI service/controller/view (~4800–6100), `ProductionOperationService`
 (3764 pre-extraction), `MaterialManagementService` (2718),
 `ProcurementOverviewService` (2651). **Corrected (Pass 251):**

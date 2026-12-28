@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 257 Material coverage calculation extraction (A4)
+
+- MaterialManagementService 2735 -> 1429 lines: coverage/demand calculation block (raw/base stock, capacity summary, coverage model, demand summaries, plan trace, status classifiers, movement normalization helpers + constants) extracted verbatim into new MaterialCoverageCalculationService; old class delegates (readOnly flag synced per call, caches moved with the block). Two probe-loading defects caught and fixed during qualification (shared helpers/constants carried with the block; service file required from MaterialManagementService for non-autoloaded probe paths). Suites green: material-consumption-concurrency, materials-adapter-isolation, plant-performance, lifecycle-decisions, e2e.
+
+
 ## 2026-12-28 — Pass 256 SurfaceComposer + WorkEntry loaders delegated (A1 finish)
 
 - Dispatch-bundle queries (products/focus/destinations/defaults/detail header+lines) moved verbatim into new Plugins\DispatchEntries\Services\DispatchBundleReadService (predicate SQL passed in from composer admission computation; execution/ownership moved). Critical-parts + zairyo detail queries moved into ProductionKpiReadService. WorkEntryComposer: entry-option loaders delegated (Catalog optionsForScope, ProductionKpiReadService machineOptionsForScope/pendingDispatchEntries/openProductionEntries/delayPlanOptions/openOrders, MaterialManagementService::listMaterialOptions); save-path product/machine lookups via Catalog findAnyById / ProductionKpiReadService::findMachineById; defect-report INSERT extracted to QcEntryRecordingService::recordDefectReport (admission stays in composer via QcTraceabilityService). Remaining direct DB in WorkEntryComposer: transactional notes update under authority, audit-log anchored writes via owning services, generic existence helper. Suites green.
