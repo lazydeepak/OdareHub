@@ -1167,7 +1167,7 @@ jobs:
     - reason: 'Authenticated browser acceptance on published main requires serving the published tree (current instance serves the dev worktree)'
       owner: owner
       release_condition: 'Published tree served under an authorized disposable HTTP environment'
-  next_action: 'Pass 139 implemented in served dev tree: Parts table part-number/model/next-plan-date cells nowrap via new Shell .operator-text-nowrap utility; CSS republished. Browser-verified one-line codes; PHPStan OK (2G), gates PASS, disposables PASS. Published-main browser acceptance remains outstanding. Next: commit and integrate onto published main (a2b50a58).'
+  next_action: 'Pass 140 implemented in served dev tree: .operator-text-nowrap moved to shared shell-forms.css and applied to admin Demand Dashboard dates/codes. Browser-verified one-line dates (admin) + Parts codes still nowrap; PHPStan OK (2G), gates PASS, disposables PASS. Published-main browser acceptance remains outstanding. Next: commit and integrate onto published main (193f0dae).'
   provenance:
     derived_from: []
   extensions:

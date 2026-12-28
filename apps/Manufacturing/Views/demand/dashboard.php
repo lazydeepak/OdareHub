@@ -88,12 +88,12 @@ require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php';
         <?php foreach ($riskRows as $row): ?>
           <tr>
             <td>#<?= (int)($row['id'] ?? 0) ?></td>
-            <td><?= e((string)($row['order_date'] ?? '')) ?></td>
-            <td><?= e((string)($row['required_date'] ?? '')) ?></td>
+            <td class="operator-text-nowrap"><?= e((string)($row['order_date'] ?? '')) ?></td>
+            <td class="operator-text-nowrap"><?= e((string)($row['required_date'] ?? '')) ?></td>
             <td><?= e((string)($row['customer_name'] ?? '')) ?></td>
             <td>
               <?= e((string)($row['parts_name'] ?? '')) ?>
-              <span class="muted"><?= e((string)($row['parts_number'] ?? '')) ?></span>
+              <span class="muted operator-text-nowrap"><?= e((string)($row['parts_number'] ?? '')) ?></span>
             </td>
             <td><?= number_format((float)($row['qty'] ?? 0), 2) ?></td>
             <td><?= number_format((float)($row['coverage_pct'] ?? 0), 1) ?>%</td>
@@ -145,13 +145,13 @@ require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php';
             <td>#<?= (int)($demandRow['id'] ?? 0) ?></td>
             <td>
               <?= e((string)($demandRow['parts_name'] ?? '')) ?>
-              <span class="muted"><?= e((string)($demandRow['parts_number'] ?? '')) ?></span>
+              <span class="muted operator-text-nowrap"><?= e((string)($demandRow['parts_number'] ?? '')) ?></span>
               <?php if (($demandRow['product_organization_state'] ?? '') === 'legacy_unlinked'): ?>
                 <span class="muted">(<?= e(t('mfg.demand.procurement_legacy_org')) ?>)</span>
               <?php endif; ?>
             </td>
             <td><?= e((string)($demandRow['required_qty'] ?? '')) ?></td>
-            <td><?= e((string)($demandRow['required_date'] ?? '')) ?></td>
+            <td class="operator-text-nowrap"><?= e((string)($demandRow['required_date'] ?? '')) ?></td>
             <td><?= e((string)($demandRow['status'] ?? '')) ?></td>
             <td>
               <?php if (($purchasing['state'] ?? '') === 'exact' || ($purchasing['state'] ?? '') === 'multiple'): ?>

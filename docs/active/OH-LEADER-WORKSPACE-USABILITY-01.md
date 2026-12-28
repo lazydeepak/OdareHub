@@ -4548,3 +4548,12 @@ Status: Pass 138 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — all sampled part-number/model cells render on one line; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS. Served-tree evidence only.
 
 Status: Pass 139 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 140 — Admin Demand Dashboard dates/codes nowrap (served dev tree, 2026-12-28)
+
+- Plant Manager admin-layer tour (Manufacturing Portal, Production Queue, Demand Dashboard, Management Workspace) found honest states throughout (Management correctly reports no admitted organization for this account), with one defect class remaining: admin Demand Dashboard Top Risk Orders hyphen-wrapped order/required dates and part codes mid-value.
+- Fix: moved `.operator-text-nowrap` from `shell-operator.css` (operator-only load) into shared `shell-forms.css` so both operator and admin surfaces use it, and applied it to the admin Demand Dashboard date cells (risk + procurement tables) and part-number spans in `Views/demand/dashboard.php`. CSS republished (verify rc=0); the Pass 139 Parts usage keeps working from the shared sheet.
+
+Verification: in-browser on the served tree — admin Demand Dashboard date cells compute `white-space:nowrap` and render on one line; operator Parts codes still nowrap after the move; PHPStan no errors (`--memory-limit=2G`); 9 gates PASS; both disposable suites PASS. Served-tree evidence only.
+
+Status: Pass 140 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

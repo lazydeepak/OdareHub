@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 140 Admin demand dates nowrap (served dev tree)
+
+- Admin-layer tour (Portal/Queue/Demand/Management) clean except Demand Dashboard dates/codes hyphen-wrapping.
+- Moved `.operator-text-nowrap` to shared shell-forms.css (admin loads it, operator-only sheet did not apply there); applied in admin demand dashboard. CSS republished rc=0.
+- Browser-verified one-line dates on admin + operator Parts still nowrap. PHPStan OK, gates PASS, disposables PASS.
+
 ## 2026-12-28 — Pass 139 Parts code nowrap (served dev tree)
 
 - Notifications/Messages/Account/Data Exchange/Tasks tour clean (DX identifiers are functional contract names).
