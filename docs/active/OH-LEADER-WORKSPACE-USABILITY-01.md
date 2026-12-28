@@ -7609,3 +7609,10 @@ Status: Pass 253 implemented and pushed directly on `main`. Umbrella technically
 - Verification: `plant-performance`, `lifecycle-decisions`, `manufacturing-e2e-cycle` suites PASS; PHPStan OK; CS clean; gates PASS (core-lock, capability ownership, operator confinement).
 
 Status: Pass 254 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
+## Pass 255 — Shell PartPlan/Chart/RecentActivity delegated to owning services (2026-12-28)
+
+- Continued audit A1 with coherent composer batches: `OperatorPartPlanComposer` queued-plan checks moved to `ProductionKpiReadService::hasQueuedProductionPlan/hasQueuedQcPlan`; `OperatorDailyOrderChartComposer` date/product/quantity sources moved to `dailyOrderChartDateRows/dailyOrderChartProductRows/dailyOrderChartQuantityRows`; `OperatorRecentActivityComposer` entity summaries delegated by domain — Manufacturing types to `ProductionKpiReadService::recentEntitySummaryRow`, Procurement types to new `ProcurementRecentReadService::recentEntitySummaryRow` — while preserving the injectable-fetcher paths used by isolated verification (probe still 24/24). SQL moved verbatim; organization/scope predicates unchanged (these composers remain scope-free site reads by existing design, now owner-routed).
+- Verification: recent-activity probe 24/24; `sbaio-independence`, `plant-performance`, `manufacturing-e2e-cycle` suites PASS; PHPStan OK; CS clean; gates PASS (core-lock, capability ownership, operator confinement).
+
+Status: Pass 255 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.

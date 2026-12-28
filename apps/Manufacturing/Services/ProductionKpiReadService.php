@@ -432,6 +432,182 @@ final class ProductionKpiReadService
     }
 
     /**
+     * Whether a queued (non-terminal) production plan exists for a
+     * product from a date (moved Pass 255 from Shell PartPlan composer).
+     */
+    public static function hasQueuedProductionPlan(int $productId, string $fromDate): bool
+    {
+        try {
+            $row = DB::fetchOne(
+                "SELECT id
+                 FROM production_plans
+                 WHERE product_id = ?
+                   AND plan_date >= ?
+                   AND LOWER(COALESCE(status, 'planned')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
+                 ORDER BY plan_date ASC, id ASC
+                 LIMIT 1",
+                [$productId, $fromDate]
+            );
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return is_array($row) && (int)($row['id'] ?? 0) > 0;
+    }
+
+    /**
+     * Whether a queued (open) QC plan exists for a product from a date
+     * (moved Pass 255).
+     */
+    public static function hasQueuedQcPlan(int $productId, string $fromDate): bool
+    {
+        try {
+            $row = DB::fetchOne(
+                "SELECT id
+                 FROM qc_plans
+                 WHERE product_id = ?
+                   AND plan_date >= ?
+                   AND LOWER(COALESCE(status, 'open')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
+                 ORDER BY plan_date ASC, id ASC
+                 LIMIT 1",
+                [$productId, $fromDate]
+            );
+        } catch (\Throwable) {
+            return false;
+        }
+
+        return is_array($row) && (int)($row['id'] ?? 0) > 0;
+    }
+
+    /**
+     * Recent-activity entity summary row for Manufacturing entity
+     * types (moved Pass 255; SQL verbatim). Returns shaped
+     * {part_name, date, product_id} or null when not found.
+     *
+     * @return array{part_name:string,date:string,product_id:int}|null
+     */
+    public static function recentEntitySummaryRow(string $type, int $entityId): ?array
+    {
+        try {
+            if ($type === 'production_plan') {
+                $row = DB::fetchOne(
+                    "SELECT
+                        pp.plan_date,
+                        pp.product_id,
+                        COALESCE(NULLIF(TRIM(p.parts_name), ''), NULLIF(TRIM(p.parts_number), ''), CONCAT('Part #', pp.product_id)) AS part_name
+                     FROM production_plans pp
+                     LEFT JOIN products p ON p.id = pp.product_id
+                     WHERE pp.id = ?
+                     LIMIT 1",
+                    [$entityId]
+                );
+                $dateKey = 'plan_date';
+            } elseif ($type === 'qc_plan') {
+                $row = DB::fetchOne(
+                    "SELECT
+                        qp.plan_date,
+                        qp.product_id,
+                        COALESCE(NULLIF(TRIM(p.parts_name), ''), NULLIF(TRIM(p.parts_number), ''), CONCAT('Part #', qp.product_id)) AS part_name
+                     FROM qc_plans qp
+                     LEFT JOIN products p ON p.id = qp.product_id
+                     WHERE qp.id = ?
+                     LIMIT 1",
+                    [$entityId]
+                );
+                $dateKey = 'plan_date';
+            } elseif ($type === 'daily_order') {
+                $row = DB::fetchOne(
+                    "SELECT
+                        d.order_date,
+                        d.product_id,
+                        COALESCE(NULLIF(TRIM(p.parts_name), ''), NULLIF(TRIM(p.parts_number), ''), CONCAT('Part #', d.product_id)) AS part_name
+                     FROM daily_orders d
+                     LEFT JOIN products p ON p.id = d.product_id
+                     WHERE d.id = ?
+                     LIMIT 1",
+                    [$entityId]
+                );
+                $dateKey = 'order_date';
+            } else {
+                return null;
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+        if (!is_array($row) || $row === []) {
+            return null;
+        }
+
+        return [
+            'part_name' => trim((string)($row['part_name'] ?? '')),
+            'date' => (string)($row[$dateKey] ?? ''),
+            'product_id' => (int)($row['product_id'] ?? 0),
+        ];
+    }
+
+    /**
+     * Daily-order chart source rows (moved Pass 255; SQL verbatim).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function dailyOrderChartDateRows(): array
+    {
+        return DB::fetchAll(
+            'SELECT DISTINCT order_date FROM daily_orders ORDER BY order_date DESC LIMIT 60',
+            []
+        ) ?: [];
+    }
+
+    /**
+     * @return array<int,array<string,mixed>>
+     */
+    public static function dailyOrderChartProductRows(): array
+    {
+        return DB::fetchAll(
+            "SELECT
+                p.id AS product_id,
+                COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', p.id)) AS product_name,
+                COALESCE(
+                    NULLIF(TRIM(p.model), ''),
+                    CASE
+                        WHEN INSTR(COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id)), '-') > 0
+                        THEN SUBSTRING_INDEX(COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id)), '-', 1)
+                        ELSE COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id))
+                    END
+                ) AS model_key,
+                COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id)) AS parts_number
+             FROM products p
+             ORDER BY product_name ASC",
+            []
+        ) ?: [];
+    }
+
+    /**
+     * @param array<int,string> $dates
+     * @param array<int,int> $productIds
+     * @return array<int,array<string,mixed>>
+     */
+    public static function dailyOrderChartQuantityRows(array $dates, array $productIds): array
+    {
+        if ($dates === [] || $productIds === []) {
+            return [];
+        }
+        $datePlaceholders = implode(',', array_fill(0, count($dates), '?'));
+        $productPlaceholders = implode(',', array_fill(0, count($productIds), '?'));
+        return DB::fetchAll(
+            "SELECT
+                order_date,
+                product_id,
+                COALESCE(SUM(COALESCE(qty, 0)), 0) AS total_qty
+             FROM daily_orders
+             WHERE order_date IN ({$datePlaceholders})
+               AND product_id IN ({$productPlaceholders})
+             GROUP BY order_date, product_id",
+            array_merge($dates, $productIds)
+        ) ?: [];
+    }
+
+    /**
      * Plant-performance aggregates for the operator focus summary
      * (Pass 223 block, extracted Pass 251): same assignment +
      * membership admission as the summary tiles. Each query is

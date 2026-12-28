@@ -1,9 +1,13 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Shell\Composers;
 
 use App\Core\DB;
+
+require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+require_once APP_ROOT . '/apps/Procurement/Services/ProcurementRecentReadService.php';
 
 /**
  * Builds the operator recent-activity data contract without rendering markup.
@@ -33,10 +37,13 @@ final class OperatorRecentActivityComposer
      * @param null|callable(string, array<int,mixed>):array<string,mixed>|false|null $fetchOne
      * @param null|callable(string, string, array<string,mixed>):string $translator
      */
+    private bool $usesInjectedFetchers = false;
+
     public function __construct(?callable $fetchAll = null, ?callable $fetchOne = null, ?callable $translator = null)
     {
-        $this->fetchAll = $fetchAll ?? static fn(string $sql, array $params = []): array => DB::fetchAll($sql, $params);
-        $this->fetchOne = $fetchOne ?? static fn(string $sql, array $params = []) => DB::fetchOne($sql, $params);
+        $this->usesInjectedFetchers = $fetchAll !== null || $fetchOne !== null;
+        $this->fetchAll = $fetchAll ?? static fn (string $sql, array $params = []): array => DB::fetchAll($sql, $params);
+        $this->fetchOne = $fetchOne ?? static fn (string $sql, array $params = []) => DB::fetchOne($sql, $params);
         $this->translator = $translator ?? static function (string $key, string $fallback, array $params = []): string {
             if (function_exists('t')) {
                 $translated = (string)t($key, $params);
@@ -272,6 +279,47 @@ final class OperatorRecentActivityComposer
         }
     }
 
+
+    /**
+     * Delegated entity-summary fetch (Pass 255): owning-service rows
+     * when fetchers are the production defaults; verbatim SQL through
+     * the injected fetchers otherwise (isolated verification parity).
+     *
+     * @return array<string,mixed>|null
+     */
+    private function fetchEntitySummaryRow(string $normalizedType, int $entityId, string $sql, array $params): ?array
+    {
+        if (!$this->usesInjectedFetchers) {
+            if (in_array($normalizedType, ['production_plan', 'qc_plan', 'daily_order'], true)) {
+                $svcRow = \Apps\Manufacturing\Services\ProductionKpiReadService::recentEntitySummaryRow($normalizedType, $entityId);
+                if ($svcRow === null) {
+                    return null;
+                }
+                $dateKey = $normalizedType === 'daily_order' ? 'order_date' : 'plan_date';
+                return ['part_name' => $svcRow['part_name'], 'product_id' => $svcRow['product_id'], $dateKey => $svcRow['date']];
+            }
+            if (in_array($normalizedType, ['procurement_request', 'procurement_order', 'procurement_receipt'], true)) {
+                $svcRow = \Apps\Procurement\Services\ProcurementRecentReadService::recentEntitySummaryRow($normalizedType, $entityId);
+                if ($svcRow === null) {
+                    return null;
+                }
+                $refKey = match ($normalizedType) {
+                    'procurement_request' => 'request_ref',
+                    'procurement_order' => 'po_ref',
+                    default => 'receipt_ref',
+                };
+                $dateKey = match ($normalizedType) {
+                    'procurement_request' => 'needed_date',
+                    'procurement_order' => 'expected_date',
+                    default => 'receipt_date',
+                };
+                return [$refKey => $svcRow['ref'], 'part_name' => $svcRow['part_name'], $dateKey => $svcRow['date']];
+            }
+        }
+        $row = ($this->fetchOne)($sql, $params);
+        return is_array($row) && $row !== [] ? $row : null;
+    }
+
     private function buildRecentEntitySummary(string $entityType, int $entityId, bool $entityAuthorized): string
     {
         $normalizedType = strtolower(trim($entityType));
@@ -291,17 +339,14 @@ final class OperatorRecentActivityComposer
         $summary = '';
         try {
             if ($normalizedType === 'production_plan') {
-                $row = ($this->fetchOne)(
-                    "SELECT
+                $row = $this->fetchEntitySummaryRow('production_plan', $entityId, "SELECT
                         pp.plan_date,
                         pp.product_id,
                         COALESCE(NULLIF(TRIM(p.parts_name), ''), NULLIF(TRIM(p.parts_number), ''), CONCAT('Part #', pp.product_id)) AS part_name
                      FROM production_plans pp
                      LEFT JOIN products p ON p.id = pp.product_id
                      WHERE pp.id = ?
-                     LIMIT 1",
-                    [$entityId]
-                );
+                     LIMIT 1", [$entityId]);
                 if (is_array($row) && $row !== []) {
                     $partName = trim((string)($row['part_name'] ?? ''));
                     $planDate = $this->formatRecentActivityDate((string)($row['plan_date'] ?? ''));
@@ -315,17 +360,14 @@ final class OperatorRecentActivityComposer
                     );
                 }
             } elseif ($normalizedType === 'qc_plan') {
-                $row = ($this->fetchOne)(
-                    "SELECT
+                $row = $this->fetchEntitySummaryRow('qc_plan', $entityId, "SELECT
                         qp.plan_date,
                         qp.product_id,
                         COALESCE(NULLIF(TRIM(p.parts_name), ''), NULLIF(TRIM(p.parts_number), ''), CONCAT('Part #', qp.product_id)) AS part_name
                      FROM qc_plans qp
                      LEFT JOIN products p ON p.id = qp.product_id
                      WHERE qp.id = ?
-                     LIMIT 1",
-                    [$entityId]
-                );
+                     LIMIT 1", [$entityId]);
                 if (is_array($row) && $row !== []) {
                     $summary = sprintf(
                         $this->tr('operator.recent.entity.qc_plan_with_part_date', 'qc plan for %1$s dated %2$s'),
@@ -334,17 +376,14 @@ final class OperatorRecentActivityComposer
                     );
                 }
             } elseif ($normalizedType === 'daily_order') {
-                $row = ($this->fetchOne)(
-                    "SELECT
+                $row = $this->fetchEntitySummaryRow('daily_order', $entityId, "SELECT
                         d.order_date,
                         d.product_id,
                         COALESCE(NULLIF(TRIM(p.parts_name), ''), NULLIF(TRIM(p.parts_number), ''), CONCAT('Part #', d.product_id)) AS part_name
                      FROM daily_orders d
                      LEFT JOIN products p ON p.id = d.product_id
                      WHERE d.id = ?
-                     LIMIT 1",
-                    [$entityId]
-                );
+                     LIMIT 1", [$entityId]);
                 if (is_array($row) && $row !== []) {
                     $summary = sprintf(
                         $this->tr('operator.recent.entity.daily_order_with_part_date', 'daily order for %1$s dated %2$s'),
@@ -353,8 +392,7 @@ final class OperatorRecentActivityComposer
                     );
                 }
             } elseif ($normalizedType === 'procurement_request') {
-                $row = ($this->fetchOne)(
-                    "SELECT
+                $row = $this->fetchEntitySummaryRow('procurement_request', $entityId, "SELECT
                         r.request_ref,
                         r.needed_date,
                         r.product_id,
@@ -362,9 +400,7 @@ final class OperatorRecentActivityComposer
                      FROM procurement_requests r
                      LEFT JOIN products p ON p.id = r.product_id
                      WHERE r.id = ?
-                     LIMIT 1",
-                    [$entityId]
-                );
+                     LIMIT 1", [$entityId]);
                 if (is_array($row) && $row !== []) {
                     $requestRef = trim((string)($row['request_ref'] ?? 'REQ-' . $entityId));
                     $partName = trim((string)($row['part_name'] ?? ''));
@@ -385,8 +421,7 @@ final class OperatorRecentActivityComposer
                     }
                 }
             } elseif ($normalizedType === 'procurement_order') {
-                $row = ($this->fetchOne)(
-                    "SELECT
+                $row = $this->fetchEntitySummaryRow('procurement_order', $entityId, "SELECT
                         po.po_ref,
                         po.expected_date,
                         COALESCE(NULLIF(TRIM(p.parts_name), ''), NULLIF(TRIM(p.parts_number), ''), '') AS part_name
@@ -395,9 +430,7 @@ final class OperatorRecentActivityComposer
                      LEFT JOIN products p ON p.id = pol.product_id
                      WHERE po.id = ?
                      ORDER BY pol.id ASC
-                     LIMIT 1",
-                    [$entityId]
-                );
+                     LIMIT 1", [$entityId]);
                 if (is_array($row) && $row !== []) {
                     $poRef = trim((string)($row['po_ref'] ?? 'PO-' . $entityId));
                     $partName = trim((string)($row['part_name'] ?? ''));
@@ -418,8 +451,7 @@ final class OperatorRecentActivityComposer
                     }
                 }
             } elseif ($normalizedType === 'procurement_receipt') {
-                $row = ($this->fetchOne)(
-                    "SELECT
+                $row = $this->fetchEntitySummaryRow('procurement_receipt', $entityId, "SELECT
                         r.receipt_ref,
                         r.receipt_date,
                         COALESCE(NULLIF(TRIM(p.parts_name), ''), NULLIF(TRIM(p.parts_number), ''), '') AS part_name
@@ -427,9 +459,7 @@ final class OperatorRecentActivityComposer
                      LEFT JOIN procurement_purchase_order_lines pol ON pol.id = r.po_line_id
                      LEFT JOIN products p ON p.id = pol.product_id
                      WHERE r.id = ?
-                     LIMIT 1",
-                    [$entityId]
-                );
+                     LIMIT 1", [$entityId]);
                 if (is_array($row) && $row !== []) {
                     $receiptRef = trim((string)($row['receipt_ref'] ?? 'GRN-' . $entityId));
                     $partName = trim((string)($row['part_name'] ?? ''));

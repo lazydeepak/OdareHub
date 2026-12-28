@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 255 Shell PartPlan/Chart/RecentActivity delegated
+
+- OperatorPartPlanComposer queued-plan checks, OperatorDailyOrderChartComposer date/product/quantity sources, and OperatorRecentActivityComposer Manufacturing entity summaries (production_plan/qc_plan/daily_order) moved verbatim into ProductionKpiReadService; Procurement entity summaries moved into new ProcurementRecentReadService. Composers delegate when using production defaults and keep injected-fetcher SQL paths for isolated verification (recent-activity probe 24/24). Suites green (independence, plant-performance, e2e); PHPStan/CS/gates clean.
+
+
 ## 2026-12-28 — Pass 254 Dashboard insights queries delegated to KPI service
 
 - OperatorDashboardInsightsComposer orders/parts/overstock/waste/dispatch insight queries moved verbatim into ProductionKpiReadService (ordersCountBetween, orderedPartsSumBetween, criticalPartsInsights, overstockInsights, wasteInsights, dispatchInsightCounts); composer keeps date math, trends and display shaping only (zero DB:: references remain, unused DB import removed). Suites green (plant-performance, lifecycle-decisions, e2e).

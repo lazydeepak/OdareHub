@@ -1,9 +1,10 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Shell\Composers;
 
-use App\Core\DB;
+require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
 
 final class OperatorPartPlanComposer
 {
@@ -94,41 +95,11 @@ final class OperatorPartPlanComposer
 
     private static function hasQueuedProductionPlan(int $productId, string $fromDate): bool
     {
-        try {
-            $row = DB::fetchOne(
-                "SELECT id
-                 FROM production_plans
-                 WHERE product_id = ?
-                   AND plan_date >= ?
-                   AND LOWER(COALESCE(status, 'planned')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
-                 ORDER BY plan_date ASC, id ASC
-                 LIMIT 1",
-                [$productId, $fromDate]
-            );
-        } catch (\Throwable $e) {
-            return false;
-        }
-
-        return is_array($row) && (int)($row['id'] ?? 0) > 0;
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::hasQueuedProductionPlan($productId, $fromDate);
     }
 
     private static function hasQueuedQcPlan(int $productId, string $fromDate): bool
     {
-        try {
-            $row = DB::fetchOne(
-                "SELECT id
-                 FROM qc_plans
-                 WHERE product_id = ?
-                   AND plan_date >= ?
-                   AND LOWER(COALESCE(status, 'open')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
-                 ORDER BY plan_date ASC, id ASC
-                 LIMIT 1",
-                [$productId, $fromDate]
-            );
-        } catch (\Throwable $e) {
-            return false;
-        }
-
-        return is_array($row) && (int)($row['id'] ?? 0) > 0;
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::hasQueuedQcPlan($productId, $fromDate);
     }
 }

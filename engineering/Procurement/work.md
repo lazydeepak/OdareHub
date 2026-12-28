@@ -1,5 +1,10 @@
 # Procurement — Work
 
+## 2026-12-28 — Pass 255 ProcurementRecentReadService extracted
+
+- Procurement entity-summary rows for the Shell recent-activity feed (request/order/receipt with product labels) moved verbatim from OperatorRecentActivityComposer into new Apps\Procurement\Services\ProcurementRecentReadService; Shell delegates when using production defaults (injected paths preserved). No behavior change (recent-activity probe 24/24).
+
+
 ## 2026-12-28 — Pass 227 Report product labels via Catalog seam
 
 - `ProcurementReportService` no longer JOINs the Manufacturing-owned

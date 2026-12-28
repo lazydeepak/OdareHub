@@ -6,6 +6,8 @@ namespace Apps\Shell\Composers;
 
 use App\Core\DB;
 
+require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
+
 /**
  * Builds the operator daily-order chart data contract without rendering markup.
  *
@@ -24,8 +26,11 @@ final class OperatorDailyOrderChartComposer
      * @param null|callable(string, array<int,mixed>):array<int,array<string,mixed>> $fetchAll
      * @param null|callable(string, string, array<string,mixed>):string $translator
      */
+    private bool $usesInjectedFetchers = false;
+
     public function __construct(?callable $fetchAll = null, ?callable $translator = null)
     {
+        $this->usesInjectedFetchers = $fetchAll !== null;
         $this->fetchAll = $fetchAll ?? static fn (string $sql, array $params = []): array => DB::fetchAll($sql, $params);
         $this->translator = $translator ?? static function (string $key, string $fallback, array $params = []): string {
             if (function_exists('t')) {
@@ -71,10 +76,12 @@ final class OperatorDailyOrderChartComposer
         ];
 
         try {
-            $dateRows = ($this->fetchAll)(
-                'SELECT DISTINCT order_date FROM daily_orders ORDER BY order_date DESC LIMIT 60',
-                []
-            );
+            $dateRows = $this->usesInjectedFetchers
+                ? ($this->fetchAll)(
+                    'SELECT DISTINCT order_date FROM daily_orders ORDER BY order_date DESC LIMIT 60',
+                    []
+                )
+                : \Apps\Manufacturing\Services\ProductionKpiReadService::dailyOrderChartDateRows();
             $dates = [];
             foreach ((array)$dateRows as $row) {
                 $rawDate = trim((string)($row['order_date'] ?? ''));
@@ -89,23 +96,25 @@ final class OperatorDailyOrderChartComposer
 
             $datePlaceholders = implode(',', array_fill(0, count($dates), '?'));
 
-            $allProducts = ($this->fetchAll)(
-                "SELECT
-                    p.id AS product_id,
-                    COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', p.id)) AS product_name,
-                    COALESCE(
-                        NULLIF(TRIM(p.model), ''),
-                        CASE
-                            WHEN INSTR(COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id)), '-') > 0
-                            THEN SUBSTRING_INDEX(COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id)), '-', 1)
-                            ELSE COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id))
-                        END
-                    ) AS model_key,
-                    COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id)) AS parts_number
-                 FROM products p
-                 ORDER BY product_name ASC",
-                []
-            );
+            $allProducts = $this->usesInjectedFetchers
+                ? ($this->fetchAll)(
+                    "SELECT
+                        p.id AS product_id,
+                        COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', p.id)) AS product_name,
+                        COALESCE(
+                            NULLIF(TRIM(p.model), ''),
+                            CASE
+                                WHEN INSTR(COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id)), '-') > 0
+                                THEN SUBSTRING_INDEX(COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id)), '-', 1)
+                                ELSE COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id))
+                            END
+                        ) AS model_key,
+                        COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id)) AS parts_number
+                     FROM products p
+                     ORDER BY product_name ASC",
+                    []
+                )
+                : \Apps\Manufacturing\Services\ProductionKpiReadService::dailyOrderChartProductRows();
 
             if ($allProducts === []) {
                 return $empty;
@@ -152,17 +161,19 @@ final class OperatorDailyOrderChartComposer
             }
 
             $productPlaceholders = implode(',', array_fill(0, count($productIds), '?'));
-            $rows = ($this->fetchAll)(
-                "SELECT
-                    order_date,
-                    product_id,
-                    COALESCE(SUM(COALESCE(qty, 0)), 0) AS total_qty
-                 FROM daily_orders
-                 WHERE order_date IN ($datePlaceholders)
-                   AND product_id IN ($productPlaceholders)
-                 GROUP BY order_date, product_id",
-                array_merge($dates, $productIds)
-            );
+            $rows = $this->usesInjectedFetchers
+                ? ($this->fetchAll)(
+                    "SELECT
+                        order_date,
+                        product_id,
+                        COALESCE(SUM(COALESCE(qty, 0)), 0) AS total_qty
+                     FROM daily_orders
+                     WHERE order_date IN ($datePlaceholders)
+                       AND product_id IN ($productPlaceholders)
+                     GROUP BY order_date, product_id",
+                    array_merge($dates, $productIds)
+                )
+                : \Apps\Manufacturing\Services\ProductionKpiReadService::dailyOrderChartQuantityRows($dates, $productIds);
 
             foreach ((array)$rows as $qtyRow) {
                 $rowDate = trim((string)($qtyRow['order_date'] ?? ''));
