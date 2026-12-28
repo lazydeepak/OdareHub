@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 83 Disposable: QC evidence withholding (served dev tree)
+
+- leader-dashboard-admission suite extended to exact-plan QC evidence: seeded linked inspection withheld fail-closed (unavailable_under_authorization, 0 rows) without leader-view grant on admitted plan. 95/95 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 82 Recorded status badges (served dev tree)
 
 - Recorded entry statuses render toned badges (posted/open/draft/cancelled) consistent with queue rows. Display-only.

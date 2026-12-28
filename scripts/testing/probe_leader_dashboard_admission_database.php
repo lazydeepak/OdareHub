@@ -25,7 +25,8 @@ declare(strict_types=1);
  * exact-plan recorded-entry admission, exact-plan planning readiness
  * states, briefing material estimates, and briefing runtime-overflow
  * evidence, free-machine slot evidence, and selected-machine
- * availability/capacity/roster evidence.
+ * availability/capacity/roster evidence, and exact-plan QC evidence
+ * withholding without a leader-view grant.
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -795,6 +796,32 @@ $check(is_numeric($briefingEvidence['machine_catalog_capacity'] ?? null) && (flo
 $check((int)($briefingEvidence['roster']['day_count'] ?? -1) === 0 && (int)($briefingEvidence['on_leave']['count'] ?? -1) === 1,
     'briefing evidence: roster is leave-filtered with one on-leave staff',
     json_encode([$briefingEvidence['roster']['day_count'] ?? null, $briefingEvidence['on_leave']['count'] ?? null]));
+
+// Exact-plan QC evidence: seeded linked inspection must not surface
+// without the QC leader-view permission, even on the admitted plan.
+DB::query(
+    'INSERT INTO qc_entries (qc_plan_id, production_plan_id, production_entry_id, product_id, qc_type, checked_qty, pass_qty, fail_qty, status)
+     VALUES (?, ?, ?, ?, ?, 8, 8, 0, ?)',
+    [$qcPlanA, $planA, $entryA, $productA, 'Final', 'Open']
+);
+$qcEntryId = (int)DB::conn()->insert_id;
+$check($qcEntryId > 0, 'qc entry seeded for admitted production entry');
+$_SESSION['user_id'] = $actorAId;
+$focusQc = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId], $planA);
+$qcStateForEntry = null;
+$qcRowCountForEntry = -1;
+foreach ((array)($focusQc['recorded_entries'] ?? []) as $qcFocusEntry) {
+    if (is_array($qcFocusEntry) && (int)($qcFocusEntry['id'] ?? 0) === $entryA) {
+        $qcStateForEntry = (string)(($qcFocusEntry['qc_evidence'] ?? [])['state'] ?? 'none');
+        $qcRowCountForEntry = count((array)(($qcFocusEntry['qc_evidence'] ?? [])['rows'] ?? []));
+        break;
+    }
+}
+// The disposable seeds no QC leader-view ACL grant, so the honest
+// observable contract is fail-closed withholding (not empty evidence).
+$check($qcStateForEntry === 'unavailable_under_authorization' && $qcRowCountForEntry === 0,
+    'qc evidence: admitted exact plan without leader-view grant withholds rows fail-closed',
+    (string)$qcStateForEntry . '/' . $qcRowCountForEntry);
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
