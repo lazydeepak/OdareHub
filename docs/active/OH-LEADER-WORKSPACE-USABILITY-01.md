@@ -4530,3 +4530,12 @@ Status: Pass 136 implemented and verified on the served dev tree; to be committe
 Verification: in-browser on the served tree — Recent Work shows “Demand Ready • owner Production Control” with status “Breach”, no raw tokens; probes part360-read-only 9/9, part-detail-authority 21/21, operator-parts-scope 14/14 PASS; PHPStan no errors (`--memory-limit=2G`); gates PASS; both disposable suites PASS. Served-tree evidence only.
 
 Status: Pass 137 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.
+
+## Pass 138 — Display kiosk brand de-duplication + responsive KPI values (served dev tree, 2026-12-28)
+
+- Tour of Dispatch/Preparation/Recent/Displays found the latter two clean (Recent Activity renders with bars; Dispatch/Preparation honest empty states), but the floor display header repeated the brand (“OdareHub OdareHub”: logo wordmark plus the `.d-company` text block) and the Coverage KPI value (`18.2%`) clipped at the card edge because `.kpi-value` used fixed 72px/52px sizes inside `overflow:hidden` cards.
+- Fix: `floor.php` no longer renders the company text block beside a logo (branch label only; fallback text now prefers the company name so identity appears exactly once). `display-floor.css` KPI values are now viewport-scaled via `clamp()` (72px→`clamp(36px,6vw,72px)`, `.sm` 52px→`clamp(28px,4.5vw,52px)`), preserving TV sizes while fitting narrow viewports. CSS republished (verify rc=0). Read-only contract unchanged (0 forms/buttons on the kiosk).
+
+Verification: in-browser on the served tree — header text single “OdareHub”, Coverage value 32.9px at 732px viewport with scrollWidth 107 < card 159 (fully visible); PHPStan no errors (`--memory-limit=2G`); 9 gates PASS incl. display-readonly; both disposable suites PASS. Served-tree evidence only.
+
+Status: Pass 138 implemented and verified on the served dev tree; to be committed and integrated onto published main with the standing publish flow.

@@ -103,12 +103,13 @@ $brandingLogoCssVersion = is_file($brandingLogoCssPath) ? (string)filemtime($bra
         <?php elseif ($companyLogo !== ''): ?>
             <img src="<?php echo htmlspecialchars($companyLogo); ?>" alt="<?php echo htmlspecialchars($companyName); ?>" class="d-logo">
         <?php else: ?>
-            <div class="d-logo-wrap"><span class="d-logo-fallback"><?php echo htmlspecialchars($companyFallbackText ?: 'OdareHub OS'); ?></span></div>
+            <div class="d-logo-wrap"><span class="d-logo-fallback"><?php echo htmlspecialchars($companyFallbackText ?: ($companyName !== '' ? $companyName : 'OdareHub OS')); ?></span></div>
         <?php endif; ?>
+        <?php if ($branchName !== ''): ?>
         <div class="ui-block">
-            <div class="d-company"><?php echo htmlspecialchars($companyName); ?></div>
-            <?php if ($branchName !== ''): ?><div class="d-branch"><?php echo htmlspecialchars($branchName); ?></div><?php endif; ?>
+            <div class="d-branch"><?php echo htmlspecialchars($branchName); ?></div>
         </div>
+        <?php endif; ?>
     </div>
     <div class="d-header-right">
         <?php if ($refreshSeconds > 0): ?><span class="d-refresh-badge">&#8635; <?php echo $refreshSeconds; ?>s</span><?php endif; ?>

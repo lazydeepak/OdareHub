@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 138 Display kiosk brand/KPI fit (served dev tree)
+
+- Floor display duplicated brand text (logo wordmark + company block) and clipped the Coverage % value (fixed 52px in overflow-hidden card).
+- Fix: company text only when no logo (fallback prefers company name); KPI values clamp()-scaled by viewport. CSS republished rc=0. Read-only contract unchanged.
+- Browser-verified single brand + fully visible 18.2%. Gates PASS incl. display-readonly, PHPStan OK, disposables PASS.
+
 ## 2026-12-28 — Pass 137 Part360 stage labels (served dev tree)
 
 - Parts-detail Recent Work leaked raw `demand_ready`/`breach`: Part360 SLA_HOURS covered only 4 engine stages.
