@@ -32,7 +32,8 @@ declare(strict_types=1);
  * print-pack roster evidence, exact-plan status summaries, and
  * lifecycle gating, dispatch-draft eligibility fail-closed checks, and
  * queue setup-evidence reasons (incl. pinned positive path and
- * identity-mismatch/missing-snapshot negatives).
+ * identity-mismatch/missing-snapshot negatives, malformed/incomplete/
+ * unsupported-contract reasons).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -1024,6 +1025,27 @@ foreach ((array)($focusMissingSnapshot['queue_rows'] ?? []) as $missingRow) {
     }
 }
 $check($missingReason === 'missing_snapshot', 'queue setup evidence: pinned plan without snapshot reports missing_snapshot', (string)$missingReason);
+
+// Setup-evidence remaining failure reasons: malformed JSON, incomplete
+// snapshot payload, and unsupported contract version.
+$setupReasonForSnapshot = static function (string $snapshot) use ($planA, $actorAId): string {
+    DB::query('UPDATE production_plans SET ipm_engineering_snapshot = ? WHERE id = ?', [$snapshot, $planA]);
+    $_SESSION['user_id'] = $actorAId;
+    $focusSnapshot = ProductionOperationService::operatorFocus(date('Y-m-d'), ['id' => $actorAId]);
+    foreach ((array)($focusSnapshot['queue_rows'] ?? []) as $snapshotRow) {
+        if (is_array($snapshotRow) && (int)($snapshotRow['id'] ?? 0) === $planA) {
+            return (string)($snapshotRow['setup_evidence_reason'] ?? 'none');
+        }
+    }
+    return 'none';
+};
+$check($setupReasonForSnapshot('not-{json') === 'malformed_snapshot', 'queue setup evidence: invalid JSON snapshot reports malformed_snapshot');
+$check($setupReasonForSnapshot((string)json_encode(['contract_version' => 'ipm-036-v1'])) === 'incomplete_snapshot', 'queue setup evidence: snapshot without identity/revision reports incomplete_snapshot');
+$check($setupReasonForSnapshot((string)json_encode([
+    'contract_version' => 'bogus-v99',
+    'identity' => ['mold_revision_id' => $revisionA, 'mold_id' => $moldA, 'product_id' => $productA, 'organization_id' => $orgA, 'revision_no' => 1],
+    'revision' => ['revision_no' => 1, 'cavity_count' => 2],
+])) === 'unsupported_contract', 'queue setup evidence: unsupported contract version reports unsupported_contract');
 
 echo "Leader dashboard admission qualification: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);
