@@ -6087,3 +6087,13 @@ Dev commit `8f0419d3`:
 Verification: governed suite **SUITE PASS (83/83)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
 
 Status: Pass 74 integrated onto published main and qualified; Planner technical review pending.
+
+## Pass 75 — Disposable coverage for briefing material estimates (integrated onto published main, 2026-12-28)
+
+Dev commit `0af4aca4`:
+
+- The governed `leader-dashboard-admission` suite now also qualifies pinned mold/revision material estimates in `leaderCreateBriefing`: with demand above planned supply, an admitted combined-mode revision yields positive gross material, while a foreign mold/revision yields no estimate. Suite now **86 passed, 0 failed**. Probe adds InjectionMolding + BOM migrations and mold/revision/map fixtures. Two probe-design findings recorded: unplanned products have a null planned-supply component (target unavailable by design), and estimate readiness needs mapping qty_per_part configured.
+
+Verification: governed suite **SUITE PASS (86/86)** on this tree; `php -l` clean (probe); PHPStan no errors (`--memory-limit=2G`); gates core-lock/operator confinement/display readonly/business-module PASS; `leader-plan-intake` re-run **SUITE PASS**. Browser acceptance retried once: paired browser still not connected. No browser acceptance claimed.
+
+Status: Pass 75 integrated onto published main and qualified; Planner technical review pending.
