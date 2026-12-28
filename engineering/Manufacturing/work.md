@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 118 Disposable: denied-scope urgent parts (served dev tree)
+
+- leader-dashboard-admission suite extended to denied-scope urgent parts (part_ids -1 → no rows). 154/154 PASS.
+- Verification: suite PASS, PHPStan OK (2G), gates PASS, leader-plan-intake PASS. Browser still disconnected.
+
 ## 2026-12-28 — Pass 117 Disposable: machine-denied briefing (served dev tree)
 
 - leader-dashboard-admission suite extended to machine-dimension denied sentinel for briefing (machine_ids -1 → empty). 153/153 PASS.
