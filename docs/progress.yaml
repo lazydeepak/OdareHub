@@ -1078,7 +1078,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Audit complete technically (Pass 420): 68 operator + 8 admin checks at 375/320px light/dark with zero overflow/clipping/fatals after 3 owning-layer fixes (dashboard-top box-sizing, hub table small-viewport, topbar label association); evidence in docs/active/OH-DARKMODE-SMALL-VIEWPORT-AUDIT.md. Owner acceptance pending separately. Unverified: non-matrix surfaces (admin module pages beyond hub/builder, displays, preferences/account), mutation flows.'
+  next_action: 'Technically accepted by Planner (Relay a03fb8b6) on Pass 420 evidence (commit 520f680a); Owner acceptance pending separately. Exclusions preserved: admin module pages beyond Hub/Builder, displays/kiosk, preferences/account screens and mutation flows unverified. Next eligible candidate: OH-KPI-SCOPE-UNIFICATION browser-verification remainder (entry-form progressive disclosure) via disposable Playwright pattern proven in Pass 420 — awaits Planner assignment.'
   provenance:
     derived_from: []
   extensions: {}

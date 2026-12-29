@@ -1,6 +1,6 @@
 # OH-DARKMODE-SMALL-VIEWPORT-AUDIT — Brief
 
-Status: **Assigned (Relay `cd076f5e466e471398d4f742`, 2026-12-29).** Technical completion will be recorded separately from Owner acceptance.
+Status: **Technically accepted by Planner (Relay `a03fb8b6`, 2026-12-29; evidence Pass 420, commit `520f680a`). Owner acceptance remains separate/pending.** Exclusions preserved: admin module pages beyond Hub/Builder, displays/kiosk, operator preferences/account screens, and mutation flows were not audited in this pass; the light-theme body-contrast sampler flag is a documented measurement artifact, not a product defect.
 
 Authority: standing delegation `OWNER-DELEGATION-20261228T172053Z` (verified in `docs/progress.yaml` register). Boundaries: no Core changes, no persistent DB writes (disposable qualification env only), no permission expansion, no new UI framework, fix only reproducible defects in owning shared Shell CSS primitives.
 

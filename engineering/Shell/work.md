@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-29 — Pass 421 Dark-mode audit closeout (Planner technically accepted)
+
+- Planner Relay a03fb8b6 accepts Pass 420 on reported evidence (76 checks, 3 fixes); independent host verification remains unconfirmed and Owner acceptance remains separate. Brief status updated to technically accepted with exclusions preserved (admin pages beyond Hub/Builder, kiosk/displays, preferences/account, mutation flows unverified). No audit repetition or cosmetic changes. Next eligible job selected: OH-KPI-SCOPE-UNIFICATION browser-verification remainder (release condition met by Pass 420-proven disposable Playwright pattern); implementation awaits Planner assignment.
+
 ## 2026-12-29 — Pass 420 Dark-mode + 375/320px audit (OH-DARKMODE-SMALL-VIEWPORT-AUDIT)
 
 - Disposable Playwright qualification (isolated source root + disposable MySQL + browser-qual seed roles, exact 375/320 viewports, light/dark via erp-theme-preference): 68 operator checks + 8 admin hub/builder checks — overflow 0, clipped 0, fatals 0, focus indicators present, unlabeled 0 after fixes; 48 intentionally-internal table scrolls distinguished from page overflow. Defects fixed in owning Shell CSS/layouts: .dashboard-top box-sizing (326px box in 320px viewport clipped "Assigned work"; now 293px right edge), operator heading flex-wrap, hub table ≤640px (Module column hidden, actions wrap/visible — screenshot-verified), topbar overflow selects gain id+for label association (public/views/layouts/header.php). Light bodyRatio 1.21 flagged by sampler is a transparent-background measurement artifact (muted 5.2:1 real surface, screenshots readable) — no change. First admin pass invalidated (wrong seed email measured login page) and re-run corrected. Evidence: docs/active/OH-DARKMODE-SMALL-VIEWPORT-AUDIT.md. No Core/schema/permission changes; staged env torn down after verification.
