@@ -1,10 +1,23 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Platform\Engineering;
 
 use Platform\Security\EngineeringWorkspaceContentContract;
 
+/**
+ * Responsibility: Agent-task preflight for engineering workspaces —
+ * classify task mode (implementation vs read-only; rejected when unsafe)
+ * and resolve the canonical owner workspace key.
+ * Layer: Platform\Engineering (static, read-only evaluation).
+ * Dependencies: Platform\Security\EngineeringWorkspaceContentContract.
+ * Authorization: evaluation only — grants nothing. Explicit owner keys
+ * must pass safety checks (non-empty, relative, no traversal, not a
+ * reserved template key, restricted charset); implementation tasks with
+ * no resolvable owner report resolution_required instead of guessing.
+ * Key Side Effects: none (pure string/path-hint inspection).
+ */
 final class EngineeringWorkspaceAgentPreflightService
 {
     private const TASK_IMPLEMENTATION_KEYWORDS = [

@@ -1,10 +1,26 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Platform\Recovery;
 
 use ZipArchive;
 
+/**
+ * Responsibility: Prove a recovery point restores into an isolated target
+ * without touching live state (payload containment + checksum/size
+ * verification, injected database rehearsal, filesystem extraction).
+ * Layer: Platform\Recovery (instance service with a callable database
+ * rehearsal seam).
+ * Dependencies: RecoveryPointMetadataValidator; ZipArchive extraction.
+ * Authorization: rehearsal-only — every failure state is
+ * failed_without_mutation. Payload paths must be contained under the
+ * recovery-point directory (realpath parent check, '..' rejected) and
+ * checksums/sizes must match metadata before extraction or the database
+ * rehearsal callback runs.
+ * Key Side Effects: writes only inside the caller-supplied isolated
+ * target directory.
+ */
 final class RestoreRehearsalService
 {
     /** @var callable(string,array<string,mixed>):array<string,mixed> */

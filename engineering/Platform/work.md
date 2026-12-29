@@ -1,5 +1,9 @@
 # Platform — Work
 
+## 2026-12-29 — Pass 367 Platform class-gap docblocks
+
+- Documentation-only increment: class-level contract headers for the 7 previously undocumented platform services. Documents EngineeringWorkspaceAgentPreflightService fail-closed owner resolution (explicit keys safety-checked; implementation tasks never guess owners), RecoveryPointService create/verify split (allowlisted reasons, abort-on-any-provider-failure, provider-free read-only verification), RecoveryProviderPreflightService non-mutating diagnostics (custom dump paths explicitly unsupported), RestoreRehearsalService containment/checksum gates before any extraction (failed_without_mutation states), LocalReleaseApplyPreparationService staging-only preparation (empty staging precondition, operator-approval next gate, no live mutation), LocalReleaseChannelBuilderService build-time filtering/inspection (builder-owned metadata entry, artifact collision refusal), and LocalReleaseChannelPreviewService blocker vs apply-blocker semantics (metadata authenticity never trusted). Index regenerated: undocumented classes 26 -> 19. Diff is docblocks plus fixer whitespace normalization (incl. re-indentation of a previously misaligned builder block and one empty-constructor brace expansion; whitespace-ignored diff is docblocks only). Verified: recovery-point probe 9/9; restore-rehearsal probe 10/10; channel-preview probe 44/44; channel-builder probe 13/13; offline release/recovery integration 23/23; served-bootstrap-loading PASS (35/35); PHPStan/CS clean.
+
 ## 2026-12-21 — OH-ARCH-STUDIO-GUARD-AWARE-BOUNDARY-01 acceptance correction (region-aware)
 
 - Confirmed bypass: file-wide guard evidence allowed an executable Studio reference moved outside its guard while the guard remained elsewhere. The same held for the bridge redirect and the legacy Design Studio family.

@@ -1,10 +1,26 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Platform\Updates;
 
 use ZipArchive;
 
+/**
+ * Responsibility: Prepare (never apply) a local release — re-run channel
+ * preview eligibility, inspect the package, extract to a temp payload
+ * directory, and write apply-plan.json into an empty staging directory.
+ * Layer: Platform\Updates (instance service; single prepare() entry).
+ * Dependencies: LocalReleaseChannelPreviewService,
+ * ReleasePackageInspectionService, ZipArchive.
+ * Authorization: preview must be apply_eligible and staging must already
+ * exist, be writable, and be empty. The plan records
+ * live_mutation_performed=false and
+ * next_required_gate=operator approval + post-apply verification; the
+ * controlled apply itself stays a separate governed step.
+ * Key Side Effects: temp payload extraction + plan file write only; no
+ * live-tree mutation.
+ */
 final class LocalReleaseApplyPreparationService
 {
     /**

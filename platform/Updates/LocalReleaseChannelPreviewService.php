@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Platform\Updates;
@@ -7,6 +8,22 @@ use Platform\Recovery\RecoveryPointService;
 use DateTimeImmutable;
 use Throwable;
 
+/**
+ * Responsibility: Read-only local channel preview — validate
+ * channel/metadata/package binding, package bytes + inspection,
+ * authenticity inputs, authenticated readiness evidence, installed-system
+ * compatibility, and (when required) authoritative recovery evidence.
+ * Layer: Platform\Updates (instance service; preview() is the entry).
+ * Dependencies: ReleasePackageInspectionService,
+ * ReleaseReadinessEvidenceService,
+ * InstalledSystemCompatibilityPreflightService,
+ * RecoveryPointService::verifyUpdateEvidence.
+ * Authorization: preview never trusts release-metadata authenticity
+ * (explicit in-memory inputs only); blockers vs apply-blockers are kept
+ * distinct; V1 apply always requires operator approval even if metadata
+ * says otherwise (surfaced as a warning).
+ * Key Side Effects: none (pure reads; contained relative channel paths only).
+ */
 final class LocalReleaseChannelPreviewService
 {
     /**

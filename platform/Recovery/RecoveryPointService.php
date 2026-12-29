@@ -1,15 +1,31 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Platform\Recovery;
 
+/**
+ * Responsibility: Create and verify update recovery points (database dump
+ * + filesystem archive + validated metadata) for Platform local releases.
+ * Layer: Platform\Recovery (instance orchestrator over
+ * preflight/providers; static verify paths are provider-free).
+ * Dependencies: RecoveryProviderPreflightService, MySqlDumpProvider,
+ * FilesystemArchiveProvider, RecoveryPointMetadataValidator.
+ * Authorization: callers own operator approval; creation requires an
+ * allowlisted reason, non-empty created_by, and a writable target dir —
+ * any provider/metadata failure aborts before success is reported.
+ * Key Side Effects: mutating on create (dump/archive/metadata writes in
+ * the target directory); verify paths are strictly read-only and never
+ * create, restore, or mutate a recovery point.
+ */
 final class RecoveryPointService
 {
     public function __construct(
         private RecoveryProviderPreflightService $preflight,
         private MySqlDumpProvider $databaseProvider,
         private FilesystemArchiveProvider $filesystemProvider
-    ) {}
+    ) {
+    }
 
     /** @return array<string,mixed> */
     public function preflight(): array

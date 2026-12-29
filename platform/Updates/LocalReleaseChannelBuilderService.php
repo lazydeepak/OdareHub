@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Platform\Updates;
@@ -8,6 +9,22 @@ use RecursiveIteratorIterator;
 use FilesystemIterator;
 use ZipArchive;
 
+/**
+ * Responsibility: Build local release channels — prepare a production
+ * source tree (Composer autoload), ZIP the include roots with vendor-dev
+ * filtering, embed builder-owned release_metadata.json, self-inspect
+ * against the V1 package contract, and publish package/metadata/channel
+ * via a temp build directory.
+ * Layer: Platform\Updates (instance builder; single build() entry).
+ * Dependencies: ZipArchive, ReleasePackageInspectionService; channel and
+ * releases directories under the caller-supplied channel directory.
+ * Authorization: build-time only — colliding artifact names fail before
+ * packaging, a source-provided release_metadata.json is rejected (the
+ * builder owns it), and the generated package must pass the strict V1
+ * inspector (which still rejects vendor-dev paths the builder filters).
+ * Key Side Effects: mutating in the channel directory; prepared-source
+ * cleanup callbacks run on failure paths.
+ */
 final class LocalReleaseChannelBuilderService
 {
     private const SCHEMA_VERSION = 'susankhya.release.v1';
@@ -91,78 +108,78 @@ final class LocalReleaseChannelBuilderService
                 $zip->close();
                 return $this->failure('Source tree must not provide release_metadata.json; the builder owns the internal metadata entry.');
             }
-        $internalMetadata = [
-            'schema_version' => self::SCHEMA_VERSION,
-            'product_id' => 'susankhya-os',
-            'product_name' => 'Susankhya ERP',
-            'release_version' => $releaseVersion,
-            'build_id' => $buildId,
-            'channel' => 'local',
-            'lane' => 'app',
-            'created_at' => gmdate('Y-m-d\TH:i:s\Z'),
-            'package' => [
-                'filename' => $packageName,
-                // The ZIP cannot contain its own final byte checksum.
-                'sha256' => null,
-                'size_bytes' => null,
-            ],
-        ];
-        $internalEncoded = json_encode($internalMetadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+            $internalMetadata = [
+                'schema_version' => self::SCHEMA_VERSION,
+                'product_id' => 'susankhya-os',
+                'product_name' => 'Susankhya ERP',
+                'release_version' => $releaseVersion,
+                'build_id' => $buildId,
+                'channel' => 'local',
+                'lane' => 'app',
+                'created_at' => gmdate('Y-m-d\TH:i:s\Z'),
+                'package' => [
+                    'filename' => $packageName,
+                    // The ZIP cannot contain its own final byte checksum.
+                    'sha256' => null,
+                    'size_bytes' => null,
+                ],
+            ];
+            $internalEncoded = json_encode($internalMetadata, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
             if ($internalEncoded === false || !$zip->addFromString('release_metadata.json', $internalEncoded . "\n")) {
                 $zip->close();
                 return $this->failure('Unable to add internal release metadata.');
             }
             $zip->close();
 
-        $inspection = (new ReleasePackageInspectionService())->inspect($temporaryPackagePath, $internalMetadata);
-        if (($inspection['ok'] ?? false) !== true) {
-            return $this->failure('Generated release package does not satisfy the V1 package contract.', ['inspection' => $inspection]);
-        }
-
-        $sha = hash_file('sha256', $temporaryPackagePath) ?: '';
-        $size = filesize($temporaryPackagePath) ?: 0;
-        $metadata = $this->metadata($releaseVersion, $buildId, $packageName, $sha, $size, $included, $skipped, $inspection);
-        if (!$this->writeTemporaryJson($temporaryMetadataPath, $metadata)) {
-            return $this->failure('Unable to write release metadata.');
-        }
-        if (!link($temporaryPackagePath, $packagePath)) {
-            return $this->failure('Release artifact identity became occupied before finalization.');
-        }
-        unlink($temporaryPackagePath);
-        if (!link($temporaryMetadataPath, $metadataPath)) {
-            unlink($packagePath);
-            return $this->failure('Unable to finalize release metadata.');
-        }
-        unlink($temporaryMetadataPath);
-
-        $channel = [
-            'schema_version' => 'susankhya.local-channel.v1',
-            'channel' => 'local',
-            'product_id' => 'susankhya-os',
-            'generated_at' => gmdate('Y-m-d\TH:i:s\Z'),
-            'lanes' => [
-                'app' => [
-                    'current' => [
-                        'release_version' => $releaseVersion,
-                        'build_id' => $buildId,
-                        'metadata' => 'releases/' . $metadataName,
-                        'package' => 'releases/' . $packageName,
-                        'sha256' => $sha,
-                        'size_bytes' => $size,
-                    ],
-                ],
-                'runtime' => ['current' => null],
-                'support' => ['current' => null],
-            ],
-        ];
-        if (!$this->writeTemporaryJson($temporaryChannelPath, $channel) || !rename($temporaryChannelPath, $channelDirectory . '/channel.json')) {
-            if (is_file($temporaryChannelPath)) {
-                unlink($temporaryChannelPath);
+            $inspection = (new ReleasePackageInspectionService())->inspect($temporaryPackagePath, $internalMetadata);
+            if (($inspection['ok'] ?? false) !== true) {
+                return $this->failure('Generated release package does not satisfy the V1 package contract.', ['inspection' => $inspection]);
             }
-            unlink($metadataPath);
-            unlink($packagePath);
-            return $this->failure('Unable to finalize local channel metadata.');
-        }
+
+            $sha = hash_file('sha256', $temporaryPackagePath) ?: '';
+            $size = filesize($temporaryPackagePath) ?: 0;
+            $metadata = $this->metadata($releaseVersion, $buildId, $packageName, $sha, $size, $included, $skipped, $inspection);
+            if (!$this->writeTemporaryJson($temporaryMetadataPath, $metadata)) {
+                return $this->failure('Unable to write release metadata.');
+            }
+            if (!link($temporaryPackagePath, $packagePath)) {
+                return $this->failure('Release artifact identity became occupied before finalization.');
+            }
+            unlink($temporaryPackagePath);
+            if (!link($temporaryMetadataPath, $metadataPath)) {
+                unlink($packagePath);
+                return $this->failure('Unable to finalize release metadata.');
+            }
+            unlink($temporaryMetadataPath);
+
+            $channel = [
+                'schema_version' => 'susankhya.local-channel.v1',
+                'channel' => 'local',
+                'product_id' => 'susankhya-os',
+                'generated_at' => gmdate('Y-m-d\TH:i:s\Z'),
+                'lanes' => [
+                    'app' => [
+                        'current' => [
+                            'release_version' => $releaseVersion,
+                            'build_id' => $buildId,
+                            'metadata' => 'releases/' . $metadataName,
+                            'package' => 'releases/' . $packageName,
+                            'sha256' => $sha,
+                            'size_bytes' => $size,
+                        ],
+                    ],
+                    'runtime' => ['current' => null],
+                    'support' => ['current' => null],
+                ],
+            ];
+            if (!$this->writeTemporaryJson($temporaryChannelPath, $channel) || !rename($temporaryChannelPath, $channelDirectory . '/channel.json')) {
+                if (is_file($temporaryChannelPath)) {
+                    unlink($temporaryChannelPath);
+                }
+                unlink($metadataPath);
+                unlink($packagePath);
+                return $this->failure('Unable to finalize local channel metadata.');
+            }
 
             return [
                 'ok' => true,

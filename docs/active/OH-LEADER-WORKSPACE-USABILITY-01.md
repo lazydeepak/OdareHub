@@ -8418,6 +8418,14 @@ Status: Pass 365 implemented and pushed directly on `main`. Code comments + inde
 
 Status: Pass 366 implemented and pushed directly on `main`. Code comments + indexing milestone technically complete (Pass 364; Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 367 — Platform class-gap docblocks (2026-12-29)
+
+- Documentation-only: class contracts for 7 platform services (engineering preflight fail-closed owner resolution; recovery create/verify gates and non-mutating preflight/rehearsal containment; release builder/preview/apply-preparation staging-only semantics); index undocumented classes 26 -> 19. No behavior/routes/schema/loading changes.
+- Verification: platform probes 9/9 + 10/10 + 44/44 + 13/13 + 23/23; served-bootstrap-loading PASS (35/35); PHPStan/CS clean.
+- Next: plugins ACL/AdminTools class gaps (3 services + 1 controller).
+
+Status: Pass 367 implemented and pushed directly on `main`. Code comments + indexing milestone technically complete (Pass 364; Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

@@ -9,7 +9,7 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 - Service classes: 375
 - Controller classes: 70
 - Public methods (services+controllers): 2456
-- Classes without class docblock: 26
+- Classes without class docblock: 19
 - Delegate/alias files: 6
 - Routes (get/post/put/patch/delete): 818
 - Tables (migrations/installers/runtime DDL): 132
@@ -352,16 +352,16 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 | `apps/Studio/Tools/ReportDesigner/Services/ReportDesignerSourceCatalogService.php` | `Apps\Studio\Tools\ReportDesigner\Services\ReportDesignerSourceCatalogService` | 2: catalog, viewModelSuites | yes |
 | `apps/Studio/Tools/ReportDesigner/Services/ReportValidationService.php` | `Apps\Studio\Tools\ReportDesigner\Services\ReportValidationService` | 17: validate, validateStage, checkReportKeyPresence, checkReportKeyConvention, checkOwner, checkTitle, checkPermission, checkLifecycle, checkView, checkParameterTypes, checkParameterKeyUniqueness, checkViewPathExists… | yes |
 | `apps/Studio/Workflow/WorkflowService.php` | `Apps\Studio\Workflow\WorkflowService` | 4: canTransition, canUserTransition, allowedNextStates, isValidState | yes |
-| `platform/Engineering/EngineeringWorkspaceAgentPreflightService.php` | `Platform\Engineering\EngineeringWorkspaceAgentPreflightService` | 2: evaluateTask, checkOwnerKeySafety | no |
-| `platform/Recovery/RecoveryPointService.php` | `Platform\Recovery\RecoveryPointService` | 6: __construct, preflight, createRecoveryPoint, verify, verifyDirectory, verifyUpdateEvidence | no |
-| `platform/Recovery/RecoveryProviderPreflightService.php` | `Platform\Recovery\RecoveryProviderPreflightService` | 2: __construct, inspect | no |
-| `platform/Recovery/RestoreRehearsalService.php` | `Platform\Recovery\RestoreRehearsalService` | 2: __construct, rehearse | no |
+| `platform/Engineering/EngineeringWorkspaceAgentPreflightService.php` | `Platform\Engineering\EngineeringWorkspaceAgentPreflightService` | 2: evaluateTask, checkOwnerKeySafety | yes |
+| `platform/Recovery/RecoveryPointService.php` | `Platform\Recovery\RecoveryPointService` | 6: __construct, preflight, createRecoveryPoint, verify, verifyDirectory, verifyUpdateEvidence | yes |
+| `platform/Recovery/RecoveryProviderPreflightService.php` | `Platform\Recovery\RecoveryProviderPreflightService` | 2: __construct, inspect | yes |
+| `platform/Recovery/RestoreRehearsalService.php` | `Platform\Recovery\RestoreRehearsalService` | 2: __construct, rehearse | yes |
 | `platform/Search/AuthorizedSearchIndexService.php` | `Platform\Search\AuthorizedSearchIndexService` | 2: publish, search | yes |
 | `platform/Updates/DisposableReleaseTransactionService.php` | `Platform\Updates\DisposableReleaseTransactionService` | 10: __construct, prepare, read, markExecuting, markVerifying, bindHealthExpectations, complete, markRecoveryRequired, markBlocked, fingerprint | yes |
 | `platform/Updates/InstalledSystemCompatibilityPreflightService.php` | `Platform\Updates\InstalledSystemCompatibilityPreflightService` | 1: validate | yes |
-| `platform/Updates/LocalReleaseApplyPreparationService.php` | `Platform\Updates\LocalReleaseApplyPreparationService` | 1: prepare | no |
-| `platform/Updates/LocalReleaseChannelBuilderService.php` | `Platform\Updates\LocalReleaseChannelBuilderService` | 1: build | no |
-| `platform/Updates/LocalReleaseChannelPreviewService.php` | `Platform\Updates\LocalReleaseChannelPreviewService` | 1: preview | no |
+| `platform/Updates/LocalReleaseApplyPreparationService.php` | `Platform\Updates\LocalReleaseApplyPreparationService` | 1: prepare | yes |
+| `platform/Updates/LocalReleaseChannelBuilderService.php` | `Platform\Updates\LocalReleaseChannelBuilderService` | 1: build | yes |
+| `platform/Updates/LocalReleaseChannelPreviewService.php` | `Platform\Updates\LocalReleaseChannelPreviewService` | 1: preview | yes |
 | `platform/Updates/MigrationCompatibilityPreflightService.php` | `Platform\Updates\MigrationCompatibilityPreflightService` | 1: validate | yes |
 | `platform/Updates/ReleasePackageInspectionService.php` | `Platform\Updates\ReleasePackageInspectionService` | 1: inspect | yes |
 | `platform/Updates/ReleaseReadinessEvidenceCollectorService.php` | `Platform\Updates\ReleaseReadinessEvidenceCollectorService` | 3: __construct, collectForChannel, collect | yes |

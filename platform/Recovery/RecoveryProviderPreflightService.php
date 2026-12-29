@@ -1,8 +1,24 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Platform\Recovery;
 
+/**
+ * Responsibility: Environment preflight for recovery providers — PHP
+ * >= 8.1, mysqli/zip/json extensions, resolvable database config,
+ * mysqldump executable, and recovery-storage writability.
+ * Layer: Platform\Recovery (instance inspector; config/environment/root
+ * are injectable for tests).
+ * Dependencies: app_db_config() fallback via Core helpers;
+ * $_ENV/$_SERVER/PATH snapshot.
+ * Authorization: diagnostic only — reports blockers/warnings and never
+ * creates directories or credentials; a missing storage parent is a
+ * warning precisely because preflight must not mutate.
+ * Key Side Effects: none (read-only probes). Note
+ * configured_dump_path_supported is explicitly false: custom dump paths
+ * are not honored by this preflight.
+ */
 final class RecoveryProviderPreflightService
 {
     /** @var callable():array<string,mixed>|null */
