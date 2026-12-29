@@ -8464,6 +8464,13 @@ Status: Pass 371 closeout recorded. Class-gap/index-accuracy increment technical
 
 Status: Pass 372 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 373 — Operator sidebar grouping/folding (2026-12-29)
+
+- UX: operator sidebar sections are now collapsible groups (toggle buttons + hidden items wrapper, shared caret pattern). Server renders expanded (no-JS safe); localStorage persists fold state; active-route group force-opens on load; collapsed-icon mode force-shows items via CSS. Links/routes/ACL shaping unchanged.
+- Verification: live click test (fold hides, aria-expanded flips, localStorage saved, restore works; 5 groups, 1 active); probes 51/51 + 67/67; served-bootstrap-loading PASS (35/35); Studio boundary + shell-CSS gates PASS; PHPStan/CS clean.
+
+Status: Pass 373 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

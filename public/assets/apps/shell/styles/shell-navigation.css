@@ -14,6 +14,15 @@
 
 .sidebar-section-title::after{content:"";flex:1 1 auto;height:1px;background:var(--style-border-soft);opacity:.9}
 
+/* Operator sidebar folding groups (Pass 373): button toggles + hidden items; collapsed-icon mode always shows items. */
+.operator-shell-page button.sidebar-section-title{background:none;border:0;font:inherit;width:100%;text-align:left;cursor:pointer}
+.operator-shell-page button.sidebar-section-title:hover{color:var(--text)}
+.operator-shell-page button.sidebar-section-title:focus-visible{outline:none;box-shadow:var(--shell-surface-shadow);border-radius:10px}
+.operator-shell-page .sidebar-section-title[aria-expanded="true"] .sidebar-group-caret::before{content:'▾'}
+.operator-shell-page .sidebar-section-items{display:flex;flex-direction:column;gap:6px}
+.app-shell.sidebar-collapsed .sidebar-section-items,
+.app-shell.sidebar-collapsed.sidebar-peek .sidebar-section-items{display:flex !important}
+
 .sidebar-nav-groups{display:flex;flex-direction:column;gap:6px}
 
 .sidebar-group{display:flex;flex-direction:column;gap:0;border:1px solid var(--shell-surface-border);border-radius:14px;padding:10px 10px 8px;background:var(--shell-surface-subtle-bg);box-shadow: var(--style-surface-shadow)}
