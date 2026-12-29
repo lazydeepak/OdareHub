@@ -8557,6 +8557,14 @@ Status: Pass 385 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 386 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 387 — Builder production rounds R1–R25 (2026-12-29)
+
+- Owner-directed 25-round production-readiness program completed in batches (each committed/pushed): R1 provider i18n (guarded t() map, en/ja/ne); R2 table caption/scopes; R3 card headings; R4 PDF filters list; R5 PDF card blocks; R6 named landscape print page + repeating header; R7 frame filter aliases; R8 machines+dispatch providers (9 total, fail-closed); R9 live fail-closed evidence; R10 copy-link; R11 preset hardening; R12 live perf (1536ms/3-provider merged); R13 per-source empty/failed notices; R14 submit busy state; R15 <=560px responsive; R16 hub per-row builder links; R17 merged CSV download (live 200); R18 chart maximum caption; R19 print-only generated header; R20 progress aria-labels; R21 focus-visible; R22 per-section View links; R23 code index regen (idempotent, undocumented=0); R24 full regression green; R25 live final matrix (hub/sections/merged/chart/cards/PDF/CSV, overflow 0, no fatal).
+- Remaining honest gaps: merged providers 9/25 sources (others have no owner row-read seam; embedded sections + notices instead — see Shell work Pass 387 closeout); in-app screenshot compositor partial-paint artifact on merged pages (DOM/AX evidence used).
+- Verification: builder probe 87/87; hub probe 15/15; responsive-navigation 51/51; served-bootstrap-loading 35/35; `manufacturing-e2e-cycle` + `leader-plan-intake` PASS; PHPStan/CS clean; Studio/shell-CSS/core-lock/operator-confinement gates PASS.
+
+Status: Pass 387 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.
