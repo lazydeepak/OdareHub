@@ -10,6 +10,14 @@ final class LedgerMaintenance
 {
     private static bool $schemaEnsured = false;
 
+    /**
+     * Ensure the product stock ledger table and its source-uniqueness key.
+     *
+     * Runs at most once per process. ensureUniqSourceIndex() is called
+     * directly (not via the additive migration runner) because that runner
+     * can record migration 002 as applied without creating the key when
+     * duplicate source rows exist; see that helper.
+     */
     public static function ensureSchema(): void
     {
         if (self::$schemaEnsured) {
@@ -60,6 +68,20 @@ final class LedgerMaintenance
         }
     }
 
+    /**
+     * Rebuild synced ledger entries from production/dispatch/QC/QR sources.
+     *
+     * With $resetSyncedEntries, synced rows are deleted and rebuilt inside
+     * one transaction after locking all products in ascending id order, so
+     * synchronized writers either committed before the snapshot or wait
+     * (products created after the scan are the documented phantom residual,
+     * healed by the next non-reset pass). Without reset, missing source
+     * entries are inserted idempotently and balances recalculated. QR rows
+     * post through LedgerMutationService; other sources use exists-checks
+     * against the uniq_source identity.
+     *
+     * @return array{production:int,dispatch:int,qc:int,qr:int,deleted:int}
+     */
     public static function rebuildFromSources(bool $resetSyncedEntries = false): array
     {
         self::ensureSchema();
@@ -221,6 +243,12 @@ final class LedgerMaintenance
         return $counts;
     }
 
+    /**
+     * Recompute every product's balance_after from qty_delta order.
+     *
+     * Ensures schema first; callers already inside a transaction must use
+     * the internal variant to avoid DDL implicit commit.
+     */
     public static function recalculateBalances(): void
     {
         self::ensureSchema();
@@ -251,6 +279,15 @@ final class LedgerMaintenance
         }
     }
 
+    /**
+     * Atomically rebuild one product's synced ledger entries.
+     *
+     * Deletes and reinserts ProductionEntries/DispatchEntries/QCEntries/
+     * QRCode rows for the product under the product-row lock, then
+     * recomputes balances; any failure rolls back so synced entries are
+     * never left deleted or partial. QR rows post through
+     * LedgerMutationService.
+     */
     public static function rebuildForProduct(int $productId): void
     {
         self::ensureSchema();
@@ -366,6 +403,13 @@ final class LedgerMaintenance
         }
     }
 
+    /**
+     * Fetch one product's ledger rows for recalculation (see inline rationale).
+     *
+     * Primary-key NOWAIT reads with snapshot/range union and bounded retry
+     * avoid stale snapshots and product-index gap-lock deadlocks; the
+     * caller holds the product lock.
+     */
     private static function fetchLedgerRowsForRecalc(int $productId): array
     {
         // Current-read fetch without product-index gap locks. Plain reads
@@ -430,6 +474,12 @@ final class LedgerMaintenance
         throw $lastError;
     }
 
+    /**
+     * Recompute one product's balance_after values (ensures schema first).
+     *
+     * Transactional rebuild paths use the internal variant directly to
+     * avoid CREATE TABLE implicit commit.
+     */
     public static function recalculateBalancesForProduct(int $productId): void
     {
         self::ensureSchema();

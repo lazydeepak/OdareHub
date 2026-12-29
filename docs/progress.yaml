@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Pass 353: QC traceability/reporting method docblocks complete (QCEntries services scan 0/69 undocumented). Next: material/inventory transaction method docblocks, then authorization/org filtering, cross-App contracts, and Studio apply/rollback workflows. Code index: scripts/architecture/generate_code_index.py -> docs/architecture/code-index.md. Remaining decisions unchanged (deptrac environment limitation, served-demo mutation acceptance, sbaio_* rename authorization, trigger-based Accounting). Decision D unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Pass 354: material/inventory transaction docblocks complete (MaterialManagementService + LedgerMaintenance scan 0 undocumented). Next: MaterialCoverageCalculationService calculation/normalizer docblocks, then authorization/org filtering, cross-App contracts, and Studio apply/rollback workflows. Code index: scripts/architecture/generate_code_index.py -> docs/architecture/code-index.md. Remaining decisions unchanged (deptrac environment limitation, served-demo mutation acceptance, sbaio_* rename authorization, trigger-based Accounting). Decision D unchanged.'
   provenance:
     derived_from: []
   extensions:

@@ -8315,6 +8315,14 @@ Status: Pass 352 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 353 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 354 — Material/inventory transaction docblocks (2026-12-29)
+
+- Documentation-only: 18 previously undocumented transaction-path methods documented in MaterialManagementService + LedgerMaintenance (material-lock serialization, reservation/on-hand semantics, receipt conversion + atomic order advancement, product-locked synced rebuilds, uniq_source direct guarantee, read-only no-DDL guards); both files scan 0 undocumented methods (44 total). No behavior/routes/schema/loading changes.
+- Verification: `materials-adapter-isolation` PASS; `mfg-inventory-schema` PASS; `mfg-inventory-delegation` PASS; `ledger-source-boundary` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); PHPStan/CS clean.
+- Next: MaterialCoverageCalculationService calculation/normalizer docblocks.
+
+Status: Pass 354 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

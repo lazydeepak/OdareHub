@@ -119,6 +119,17 @@ final class MaterialManagementService
         ];
     }
 
+    /**
+     * Aggregate material coverage/order evidence into dashboard counts.
+     *
+     * Counts derive from the same coverageRows()/orderRows() projections
+     * used by the screens (with read-only summary mode synchronized into
+     * the calculation service); late-incoming materials are de-duplicated
+     * by material id across coverage and order evidence, and shortage risk
+     * is Critical + Low coverage statuses.
+     *
+     * @return array<string,int>
+     */
     public static function summary(): array
     {
         $coverageRows = self::coverageRows();
@@ -786,6 +797,17 @@ final class MaterialManagementService
         return $partRows;
     }
 
+    /**
+     * Create a material master, writing canonical and legacy alias columns together.
+     *
+     * Quantities pass through the calculation service's non-negative
+     * guards; reorder defaults to minimum/safety when omitted, and both
+     * naming generations (material_number/material_code, minimum/safety,
+     * maximum/storage) are populated so older readers stay consistent.
+     * Authorization remains the caller's responsibility.
+     *
+     * @param array<string,mixed> $input
+     */
     public static function createMaterial(array $input): void
     {
         MaterialSchemaService::ensureSchema();
@@ -846,6 +868,16 @@ final class MaterialManagementService
         );
     }
 
+    /**
+     * Create one product-to-material usage mapping.
+     *
+     * Validates both endpoints exist, quantity per part is positive, the
+     * effective window is ordered, and no duplicate product+material pair
+     * already exists. Canonical and legacy quantity/unit columns are
+     * written together.
+     *
+     * @param array<string,mixed> $input
+     */
     public static function createMapping(array $input): void
     {
         MaterialSchemaService::ensureSchema();
@@ -907,6 +939,18 @@ final class MaterialManagementService
         );
     }
 
+    /**
+     * Post a governed material ledger adjustment under the material row lock.
+     *
+     * Existence and the stock snapshot are decided after
+     * SELECT ... FOR UPDATE so concurrent movements cannot overdraw
+     * against the same stale snapshot. Reservations/releases move only
+     * reserved_delta; other movements normalize sign by type, reject
+     * stock-negative results, and production issues fulfill source
+     * reservations in the same transaction.
+     *
+     * @param array<string,mixed> $input
+     */
     public static function postLedgerAdjustment(array $input, int $userId): void
     {
         MaterialSchemaService::ensureSchema();
@@ -1010,6 +1054,16 @@ final class MaterialManagementService
         }
     }
 
+    /**
+     * Record a material receipt and post converted stock in one transaction.
+     *
+     * Received quantity is converted to the material base unit before
+     * posting. When an order is linked, it must belong to the material, be
+     * non-cancelled, and not be over-received; its received
+     * quantity/status advance in the same transaction as the ledger row.
+     *
+     * @param array<string,mixed> $input
+     */
     public static function recordReceipt(array $input, int $userId): void
     {
         MaterialSchemaService::ensureSchema();
@@ -1171,6 +1225,16 @@ final class MaterialManagementService
         }
     }
 
+    /**
+     * Create a material purchase order, optionally posting an intake receipt.
+     *
+     * Status/received-quantity consistency is enforced before insert
+     * (received quantity requires partial/received; received requires the
+     * full planned quantity). When receivedQty > 0, the order insert and
+     * the receipt ledger row commit atomically.
+     *
+     * @param array<string,mixed> $input
+     */
     public static function createOrder(array $input): void
     {
         MaterialSchemaService::ensureSchema();
@@ -1257,6 +1321,15 @@ final class MaterialManagementService
         }
     }
 
+    /**
+     * Create a storage-capacity row for a location (optionally material-specific).
+     *
+     * Location and positive capacity are required; a linked material must
+     * exist. Capacity is planning evidence for storage-status assessment,
+     * not a stock reservation.
+     *
+     * @param array<string,mixed> $input
+     */
     public static function createCapacity(array $input): void
     {
         MaterialSchemaService::ensureSchema();
@@ -1288,6 +1361,7 @@ final class MaterialManagementService
         );
     }
 
+    /** Propagate this service's read-only summary flag to the calculation service before delegating reads. */
     private static function syncCoverageReadOnlyMode(): void
     {
         MaterialCoverageCalculationService::setReadOnlySummaryMode(self::$readOnlySummaryMode);
@@ -1356,6 +1430,7 @@ final class MaterialManagementService
         return MaterialCoverageCalculationService::productionPlanLinesByMaterial();
     }
 
+    /** Fail-closed table probe for read-only summary readiness; lookup errors mean "absent". */
     private static function tableExists(string $table): bool
     {
         try {
@@ -1366,6 +1441,12 @@ final class MaterialManagementService
         }
     }
 
+    /**
+     * Ensure material schema only outside read-only summary mode.
+     *
+     * Host-surface summaries must never trigger DDL; operational
+     * reads/writes delegate to MaterialSchemaService::ensureSchema().
+     */
     private static function ensureSchemaForCurrentOperation(): void
     {
         if (self::$readOnlySummaryMode) {
@@ -1375,6 +1456,12 @@ final class MaterialManagementService
         MaterialSchemaService::ensureSchema();
     }
 
+    /**
+     * Whether every table needed by the read-only host summary exists.
+     *
+     * summaryReadOnly() returns [] (unavailable, not verified zero) when
+     * any required source table is missing.
+     */
     private static function readOnlySummaryStorageReady(): bool
     {
         foreach ([
@@ -1424,6 +1511,7 @@ final class MaterialManagementService
         return $columns;
     }
 
+    /** Case-insensitive cached column-presence probe used to tolerate schema generations. */
     private static function hasColumn(string $table, string $column): bool
     {
         return in_array(strtolower($column), self::columnsForTable($table), true);
