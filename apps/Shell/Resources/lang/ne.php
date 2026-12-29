@@ -371,6 +371,7 @@ return [
     'reports.builder_title' => 'रिपोर्ट बिल्डर',
     'reports.builder_description' => 'माथिबाट स्रोतहरू छान्नुहोस्, दायाँबाट फिल्टर मिलाउनुहोस्, र मुख्य क्षेत्रबाट मर्ज गरिएको दृश्य प्रिन्ट वा सेभ गर्नुहोस्।',
     'reports.builder_sources' => 'स्रोतहरू',
+    'reports.builder_sources_none' => 'कुनै छानिएको छैन',
     'reports.builder_mode' => 'मोड',
     'reports.builder_mode_sections' => 'सेक्सनहरू',
     'reports.builder_mode_merged' => 'मर्ज तालिका',

@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-29 — Pass 390 Compact collapsible sources panel
+
+- Owner: the always-open 25-chip sources grid covers most of the builder page. Sources now live in a collapsed-by-default <details> panel whose summary shows the current selection (localized none-state); expanding reveals the chip grid capped at 264px with internal scroll. After every Apply the panel reloads closed, so the composed main content owns the viewport; checkbox submission is unaffected by the closed state. Mode/View/Apply controls stay in the top row.
+
 ## 2026-12-29 — Pass 389 Screenshot-driven builder fixes (sidebar breakpoint, duplicate PDF, empty state)
 
 - Owner screenshot of the live builder showed three issues: (1) filter sidebar stacked below main at the common ~925px pane width (1100px breakpoint) instead of staying on the right per the original vision; (2) PDF/Save appeared twice (top bar + main-area actions); (3) the empty-selection state was a bare message in a void, and the shared tab had been left on that empty URL by a test navigation. Fixes: stack breakpoint 1100px -> 860px (right sidebar retained at normal pane widths; merged table scrolls internally as designed); top-bar PDF link removed (main-area Print/PDF/CSV trio is the single save affordance); empty state gains a Load-defaults button back to first-visit defaults. Tab restored to the default builder URL after verification.

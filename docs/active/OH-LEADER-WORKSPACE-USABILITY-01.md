@@ -8579,6 +8579,13 @@ Status: Pass 388 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 389 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 390 — Compact collapsible sources panel (2026-12-29)
+
+- Owner: the always-open 25-chip sources grid covered most of the page. Sources now sit in a collapsed-by-default details panel whose summary line shows the current selection (localized none-state); expanding reveals the chip grid capped at 264px with internal scroll. After Apply the panel reloads closed so composed content owns the viewport; closed-state checkboxes still submit normally. Top bar measured 450px -> 110px closed; main content starts at y=304 in the 925px pane.
+- Verification: builder probe 100/100; served-bootstrap-loading PASS; shell-CSS gate PASS; live DOM check (closed by default with selection summary, open shows all 25 chips within the capped scroll area, no fatal). In-app screenshot capture artifact on this page persists (DOM evidence used).
+
+Status: Pass 390 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

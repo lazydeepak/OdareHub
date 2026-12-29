@@ -27,6 +27,9 @@ foreach ($selectedKeys as $selectedKey) {
         $selectedSources[] = $sourceByKey[(string)$selectedKey];
     }
 }
+$selectedSummary = $selectedSources === []
+    ? $tt('reports.builder_sources_none')
+    : implode(', ', array_map(static fn (array $s): string => (string)($s['title'] ?? $s['report_key'] ?? ''), $selectedSources));
 $effectiveFor = static function (string $key) use ($perSourceFilters, $globalFilters): array {
     $own = is_array($perSourceFilters[$key] ?? null) ? $perSourceFilters[$key] : [];
     $effective = [];
@@ -79,15 +82,20 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
   <form method="get" action="/apps/shell/reports/build">
     <input type="hidden" name="state_submitted" value="1">
     <div class="report-builder-top">
-      <strong><?= e($tt('reports.builder_sources')) ?></strong>
-      <div class="report-builder-sources">
+      <details class="report-builder-sources-panel">
+        <summary>
+          <strong><?= e($tt('reports.builder_sources')) ?></strong>
+          <span class="muted"><?= e($selectedSummary) ?></span>
+        </summary>
+        <div class="report-builder-sources">
         <?php foreach ($builderSources as $source): ?>
           <label>
             <input type="checkbox" name="sources[]" value="<?= e((string)$source['report_key']) ?>"<?= in_array((string)$source['report_key'], $selectedKeys, true) ? ' checked' : '' ?><?= empty($source['view_url']) ? ' disabled' : '' ?>>
             <?= e((string)($source['title'] ?? $source['report_key'])) ?>
           </label>
         <?php endforeach; ?>
-      </div>
+        </div>
+      </details>
       <label>
         <?= e($tt('reports.builder_mode')) ?>
         <select name="mode">

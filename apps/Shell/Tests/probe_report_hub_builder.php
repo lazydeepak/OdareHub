@@ -225,5 +225,13 @@ $assert(str_contains($css, '@media (max-width:860px)'), 'filter sidebar stays ri
 $assert(substr_count($viewSource, 'builder_pdf_save') === 1, 'PDF/Save affordance exists exactly once (main-area actions)');
 $assert(str_contains($viewSource, 'builder_empty_defaults'), 'empty state offers one-click return to default sources');
 
+// ── Compact sources panel (Pass 390) ──
+$assert(str_contains($viewSource, '<details class="report-builder-sources-panel">') && str_contains($viewSource, '$selectedSummary'), 'sources live in a collapsed summary panel showing the current selection');
+$assert(str_contains($css, 'report-builder-sources-panel') && str_contains($css, 'max-height:264px'), 'sources panel + capped scrollable chip grid are styled in owning Shell CSS');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
+    $assert(str_contains($lang, "'reports.builder_sources_none'"), $locale . ' catalog carries sources-none string');
+}
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);
