@@ -13,6 +13,7 @@ $reportGroups = is_array($reportGroups ?? null) ? $reportGroups : [];
     <div class="ui-block">
       <h1 class="u-style-1169661891"><?= e($tt('reports.hub_title')) ?></h1>
       <div class="muted"><?= e($tt('reports.hub_description')) ?></div>
+      <p class="u-mt-10"><a class="btn" href="/apps/shell/reports/build"><?= e($tt('reports.hub_open_builder')) ?></a></p>
     </div>
   </div>
 

@@ -72,6 +72,91 @@ final class ReportHubService
     }
 
     /**
+     * Flat source list for the report builder (Pass 383): every hub row
+     * across app groups, in group order. Same app-assignment filtering
+     * as reports(); destination routes still gate themselves.
+     *
+     * @param array<string,mixed>|null $user
+     * @return array<int,array<string,mixed>>
+     */
+    public static function builderSources(?array $user = null): array
+    {
+        $flat = [];
+        foreach (self::reports($user) as $rows) {
+            foreach ($rows as $row) {
+                $flat[] = $row;
+            }
+        }
+        return $flat;
+    }
+
+    /**
+     * Normalize builder GET state against the available sources (pure).
+     *
+     * Distinguishes first visit (no state_submitted flag: defaults to
+     * production plans + materials, else first two linkable sources)
+     * from an explicit submitted selection (possibly empty). Per-source
+     * filters live under f[<report_key>][field]; date fields are strictly
+     * validated (invalid dates drop to '').
+     *
+     * @param array<string,mixed> $get Raw query params.
+     * @param array<int,array<string,mixed>> $sources builderSources() output.
+     * @return array{sources:array<int,array<string,mixed>>,selectedKeys:array<int,string>,mode:string,layout:string,globalFilters:array<string,string>,perSourceFilters:array<string,array<string,string>>}
+     */
+    public static function builderState(array $get, array $sources): array
+    {
+        $availableKeys = [];
+        foreach ($sources as $sourceRow) {
+            if (is_array($sourceRow) && !empty($sourceRow['view_url'])) {
+                $availableKeys[] = (string)($sourceRow['report_key'] ?? '');
+            }
+        }
+
+        $validDate = static function (mixed $value): string {
+            $value = trim((string)$value);
+            $dt = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            return ($dt !== false && $dt->format('Y-m-d') === $value) ? $value : '';
+        };
+        $filterSet = static function (mixed $raw) use ($validDate): array {
+            $raw = is_array($raw) ? $raw : [];
+            return [
+                'date_from' => $validDate($raw['date_from'] ?? ''),
+                'date_to' => $validDate($raw['date_to'] ?? ''),
+                'q' => trim((string)($raw['q'] ?? '')),
+                'status' => trim((string)($raw['status'] ?? '')),
+            ];
+        };
+
+        if (!array_key_exists('state_submitted', $get)) {
+            $defaults = ['manufacturing.production_plans.next_two_weeks', 'manufacturing.material_management.overview'];
+            $selectedKeys = array_values(array_intersect($defaults, $availableKeys));
+            if ($selectedKeys === []) {
+                $selectedKeys = array_slice($availableKeys, 0, 2);
+            }
+        } else {
+            $requested = $get['sources'] ?? null;
+            $selectedKeys = is_array($requested)
+                ? array_values(array_intersect(array_map('strval', $requested), $availableKeys))
+                : [];
+        }
+
+        $perSourceFilters = [];
+        $rawPerSource = is_array($get['f'] ?? null) ? $get['f'] : [];
+        foreach ($selectedKeys as $selectedKey) {
+            $perSourceFilters[$selectedKey] = $filterSet($rawPerSource[$selectedKey] ?? []);
+        }
+
+        return [
+            'sources' => $sources,
+            'selectedKeys' => $selectedKeys,
+            'mode' => (($get['mode'] ?? '') === 'merged') ? 'merged' : 'sections',
+            'layout' => (($get['layout'] ?? '') === 'grid') ? 'grid' : 'stacked',
+            'globalFilters' => $filterSet($get),
+            'perSourceFilters' => $perSourceFilters,
+        ];
+    }
+
+    /**
      * Grouped, permission-filtered report listing for the hub page.
      *
      * @param array<string,mixed>|null $user Authenticated actor for

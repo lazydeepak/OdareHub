@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+define('APP_ROOT', dirname(__DIR__, 3));
+require_once APP_ROOT . '/apps/Shell/Services/ReportHubService.php';
+
+use Apps\Shell\Services\ReportHubService;
+
+$passed = 0;
+$failed = 0;
+$assert = static function (bool $condition, string $message) use (&$passed, &$failed): void {
+    echo ($condition ? 'PASS ' : 'FAIL ') . $message . "\n";
+    $condition ? $passed++ : $failed++;
+};
+
+$assert(method_exists(ReportHubService::class, 'builderSources'), 'hub service exposes builderSources()');
+$assert(method_exists(ReportHubService::class, 'routesFor'), 'hub service exposes routesFor() capability map');
+
+$routesSource = (string)file_get_contents(APP_ROOT . '/apps/Shell/routes.php');
+$assert(str_contains($routesSource, "/apps/shell/reports/build"), 'builder route is registered in Shell routes');
+$assert(str_contains($routesSource, 'builderSources'), 'builder route resolves sources via ReportHubService');
+
+$viewSource = (string)file_get_contents(APP_ROOT . '/apps/Shell/Views/reports/build.php');
+$assert(str_contains($viewSource, 'report-builder-top'), 'builder view has the top source/view-type bar');
+$assert(str_contains($viewSource, 'report-builder-filters'), 'builder view has the right-side filters panel');
+$assert(str_contains($viewSource, '<iframe'), 'builder view embeds merged report frames in the main area');
+$assert(str_contains($viewSource, 'window.print()'), 'builder print/save action calls window.print');
+$assert(str_contains($viewSource, 'name="sources[]"'), 'builder sources are selectable checkboxes');
+$assert(str_contains($viewSource, 'name="layout"'), 'builder view-type (layout) selector exists');
+$assert(str_contains($viewSource, 'date_from') && str_contains($viewSource, 'date_to'), 'builder forwards date filters to embedded reports');
+
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
+    $assert(
+        str_contains($lang, "'reports.builder_title'") && str_contains($lang, "'reports.builder_print_save'"),
+        $locale . ' catalog carries builder strings'
+    );
+}
+
+$css = (string)file_get_contents(APP_ROOT . '/apps/Shell/styles/shell-navigation.css');
+$assert(str_contains($css, 'report-builder-body') && str_contains($css, '@media print'), 'builder layout + print CSS lives in the owning Shell stylesheet');
+
+// ── Builder state normalization (Pass 383 v2, pure) ──
+require_once APP_ROOT . '/apps/Shell/Services/ReportMergeService.php';
+$sources = [
+    ['report_key' => 'manufacturing.production_plans.next_two_weeks', 'view_url' => '/apps/manufacturing/production-plans/report'],
+    ['report_key' => 'manufacturing.material_management.overview', 'view_url' => '/apps/manufacturing/materials/report'],
+    ['report_key' => 'platform.company_setup.overview', 'view_url' => null],
+];
+$state = \Apps\Shell\Services\ReportHubService::builderState([], $sources);
+$assert($state['selectedKeys'] === ['manufacturing.production_plans.next_two_weeks', 'manufacturing.material_management.overview'], 'first visit defaults to plans + materials when available');
+$assert($state['mode'] === 'sections' && $state['layout'] === 'stacked', 'first visit defaults to sections/stacked');
+$state = \Apps\Shell\Services\ReportHubService::builderState(['state_submitted' => '1', 'sources' => []], $sources);
+$assert($state['selectedKeys'] === [], 'explicitly submitted empty selection stays empty (no silent defaults)');
+$state = \Apps\Shell\Services\ReportHubService::builderState([
+    'state_submitted' => '1',
+    'sources' => ['manufacturing.material_management.overview', 'platform.company_setup.overview', 'bogus.key'],
+    'mode' => 'merged',
+    'layout' => 'grid',
+    'date_from' => '2026-13-40',
+    'date_to' => '2026-02-01',
+    'q' => '  steel ',
+    'f' => ['manufacturing.material_management.overview' => ['date_from' => '2026-01-05', 'status' => 'Critical']],
+], $sources);
+$assert($state['selectedKeys'] === ['manufacturing.material_management.overview'], 'submitted selection intersects available linkable sources only');
+$assert($state['mode'] === 'merged' && $state['layout'] === 'grid', 'mode/layout whitelist normalization');
+$assert($state['globalFilters']['date_from'] === '' && $state['globalFilters']['date_to'] === '2026-02-01' && $state['globalFilters']['q'] === 'steel', 'global filters validated (bad dates dropped, search trimmed)');
+$assert(($state['perSourceFilters']['manufacturing.material_management.overview']['date_from'] ?? '') === '2026-01-05', 'per-source date filter captured');
+$effective = \Apps\Shell\Services\ReportMergeService::effectiveFilters($state['perSourceFilters']['manufacturing.material_management.overview'], $state['globalFilters']);
+$assert($effective['date_from'] === '2026-01-05' && $effective['date_to'] === '2026-02-01' && $effective['q'] === 'steel' && $effective['status'] === 'Critical', 'effective filters merge per-source overrides over globals field-by-field');
+
+// ── Merge alignment (pure) ──
+$merged = \Apps\Shell\Services\ReportMergeService::mergeOutputs([
+    'a' => ['title' => 'Alpha', 'columns' => ['date' => 'Date', 'qty' => 'Qty'], 'rows' => [['date' => '2026-01-01', 'qty' => 3, '_date' => '2026-01-01']]],
+    'b' => ['title' => 'Beta', 'columns' => ['part' => 'Part', 'qty' => 'Quantity'], 'rows' => [['part' => 'Widget', 'qty' => 5]]],
+]);
+$assert(array_keys($merged['columns']) === ['__source', 'date', 'qty', 'part'], 'merged columns union in first-seen order with Source first');
+$assert(($merged['rows'][0]['__source'] ?? '') === 'Alpha' && ($merged['rows'][1]['__source'] ?? '') === 'Beta' && ($merged['rows'][1]['qty'] ?? null) === 5, 'merged rows carry source tags and keep provider values');
+$assert(!isset($merged['rows'][0]['_date']), 'internal underscore keys are dropped from merged rows');
+$assert(in_array('manufacturing.material_management.overview', \Apps\Shell\Services\ReportMergeService::providerKeys(), true), 'materials is a merged-mode pilot provider');
+$assert(in_array('manufacturing.production_plans.next_two_weeks', \Apps\Shell\Services\ReportMergeService::providerKeys(), true), 'production plans is a merged-mode pilot provider');
+
+echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
+exit($failed === 0 ? 0 : 1);

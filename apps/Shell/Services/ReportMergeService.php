@@ -1,0 +1,366 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Apps\Shell\Services;
+
+/**
+ * Responsibility: Server-side merged report rows for the Shell report
+ * builder (Pass 383) — runs registered row providers for the selected
+ * reports, applies effective per-source filters, and unions the results
+ * into one table (Source column first, columns aligned by key).
+ * Layer: Apps\Shell\Services (static, read-only).
+ * Dependencies: pilot providers over existing owner read services
+ * (MaterialManagement planning rows, DailyOrderReportService export rows,
+ * ProductionPlanScheduleReportService report data); organization ids via
+ * ProductionPlanRecordAdmissionService membership evidence.
+ * Authorization: providers reuse their owner services' own scoping
+ * (daily-order/plans rows are organization-filtered by those services);
+ * unresolved memberships yield no org-scoped rows. Materials planning is
+ * the documented global pool. The merge layer never widens visibility
+ * beyond the hub's app-assignment filtering.
+ * Key Side Effects: none (reads only). Provider failures degrade to
+ * notices + empty output for that source, never fataling the builder.
+ */
+final class ReportMergeService
+{
+    /**
+     * Pilot row providers by report_key (Pass 383). Reports not listed
+     * here fall back to embedded sections in merged mode.
+     *
+     * @var array<int,string>
+     */
+    private const PROVIDERS = [
+        'manufacturing.material_management.overview',
+        'manufacturing.daily_orders.overview',
+        'manufacturing.production_plans.next_two_weeks',
+    ];
+
+    private const PER_PROVIDER_CAP = 500;
+    private const TOTAL_CAP = 2000;
+
+    /**
+     * @return array<int,string>
+     */
+    public static function providerKeys(): array
+    {
+        return self::PROVIDERS;
+    }
+
+    /**
+     * Merged rows for the selected reports.
+     *
+     * @param array<int,string> $selectedKeys
+     * @param array<string,array<string,string>> $perSourceFilters Per-source filter sets (builderState shape).
+     * @param array<string,string> $globalFilters Fallback filters.
+     * @param array<string,mixed>|null $user Actor for org resolution.
+     * @return array{columns:array<string,string>,rows:array<int,array<string,mixed>>,unmapped:array<int,string>,notices:array<int,string>,truncated:bool}
+     */
+    public static function merged(array $selectedKeys, array $perSourceFilters, array $globalFilters, ?array $user = null): array
+    {
+        $orgIds = self::orgIdsForUser($user);
+        $outputs = [];
+        $unmapped = [];
+        $notices = [];
+
+        foreach ($selectedKeys as $reportKey) {
+            $reportKey = trim((string)$reportKey);
+            if ($reportKey === '') {
+                continue;
+            }
+            if (!in_array($reportKey, self::PROVIDERS, true)) {
+                $unmapped[] = $reportKey;
+                continue;
+            }
+            $filters = self::effectiveFilters($perSourceFilters[$reportKey] ?? [], $globalFilters);
+            try {
+                $output = self::providerRows($reportKey, $orgIds);
+            } catch (\Throwable) {
+                $output = null;
+            }
+            if ($output === null) {
+                $notices[] = 'provider_failed:' . $reportKey;
+                continue;
+            }
+            $output['rows'] = self::filterRows($output['rows'], $filters);
+            $outputs[$reportKey] = $output;
+        }
+
+        $aligned = self::mergeOutputs($outputs);
+        return [
+            'columns' => $aligned['columns'],
+            'rows' => $aligned['rows'],
+            'unmapped' => $unmapped,
+            'notices' => $notices,
+            'truncated' => $aligned['truncated'],
+        ];
+    }
+
+    /**
+     * Union provider outputs into one column-aligned row set (pure).
+     *
+     * Each output: ['title' => string, 'columns' => [key => label],
+     * 'rows' => [assoc rows]]. Internal keys starting with '_' are
+     * dropped; every row gains '__source' => title. Per-provider and
+     * total caps apply (truncated flag set when hit).
+     *
+     * @param array<string,array{title:string,columns:array<string,string>,rows:array<int,array<string,mixed>>}> $outputs
+     * @return array{columns:array<string,string>,rows:array<int,array<string,mixed>>,truncated:bool}
+     */
+    public static function mergeOutputs(array $outputs): array
+    {
+        $columns = ['__source' => 'Source'];
+        $rows = [];
+        $truncated = false;
+        foreach ($outputs as $output) {
+            foreach ((array)($output['columns'] ?? []) as $key => $label) {
+                $key = (string)$key;
+                if (!isset($columns[$key])) {
+                    $columns[$key] = (string)$label;
+                }
+            }
+            $count = 0;
+            foreach ((array)($output['rows'] ?? []) as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                if ($count >= self::PER_PROVIDER_CAP || count($rows) >= self::TOTAL_CAP) {
+                    $truncated = true;
+                    break 2;
+                }
+                $count++;
+                $mergedRow = ['__source' => (string)($output['title'] ?? '')];
+                foreach ($row as $key => $value) {
+                    if (is_string($key) && !str_starts_with($key, '_')) {
+                        $mergedRow[$key] = $value;
+                    }
+                }
+                $rows[] = $mergedRow;
+            }
+        }
+        return ['columns' => $columns, 'rows' => $rows, 'truncated' => $truncated];
+    }
+
+    /**
+     * Standalone HTML document for the PDF endpoint: merged table when
+     * available, otherwise the selected-report listing. Escaped throughout.
+     *
+     * @param array<string,mixed> $state Builder state (selectedKeys/mode).
+     * @param array<string,mixed>|null $merged Merged result or null (sections mode).
+     * @param array<int,array<string,mixed>> $selectedSources Selected hub rows.
+     */
+    public static function pdfHtml(array $state, ?array $merged, array $selectedSources): string
+    {
+        $esc = static fn (mixed $value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+        $html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>'
+            . 'body{font-family:"DejaVu Sans",sans-serif;font-size:12px;color:#111}'
+            . 'table{border-collapse:collapse;width:100%}'
+            . 'th,td{border:1px solid #999;padding:4px 6px;text-align:left;font-size:11px}'
+            . 'th{background:#eee}'
+            . '</style></head><body>';
+        $html .= '<h1>Reports Hub — ' . $esc((string)($state['mode'] ?? 'sections')) . ' view</h1>';
+        $html .= '<p>Generated ' . $esc(date('Y-m-d H:i:s')) . '</p>';
+
+        $rows = is_array($merged['rows'] ?? null) ? $merged['rows'] : [];
+        $columns = is_array($merged['columns'] ?? null) ? $merged['columns'] : [];
+        if ($rows !== [] && $columns !== []) {
+            $html .= '<table><thead><tr>';
+            foreach ($columns as $label) {
+                $html .= '<th>' . $esc($label) . '</th>';
+            }
+            $html .= '</tr></thead><tbody>';
+            foreach ($rows as $row) {
+                $html .= '<tr>';
+                foreach (array_keys($columns) as $key) {
+                    $html .= '<td>' . $esc($row[$key] ?? '') . '</td>';
+                }
+                $html .= '</tr>';
+            }
+            $html .= '</tbody></table>';
+        }
+
+        $html .= '<h2>Selected reports</h2><ul>';
+        foreach ($selectedSources as $source) {
+            $html .= '<li>' . $esc($source['title'] ?? $source['report_key'] ?? '')
+                . (!empty($source['view_url']) ? ' — ' . $esc($source['view_url']) : '') . '</li>';
+        }
+        $html .= '</ul></body></html>';
+        return $html;
+    }
+
+    /**
+     * Effective filters for one source: non-empty per-source values win
+     * over globals, field by field.
+     *
+     * @param array<string,string> $perSource
+     * @param array<string,string> $global
+     * @return array<string,string>
+     */
+    public static function effectiveFilters(array $perSource, array $global): array
+    {
+        $effective = [];
+        foreach (['date_from', 'date_to', 'q', 'status'] as $field) {
+            $own = trim((string)($perSource[$field] ?? ''));
+            $effective[$field] = $own !== '' ? $own : trim((string)($global[$field] ?? ''));
+        }
+        return $effective;
+    }
+
+    /**
+     * @return array<int,array<string,mixed>>
+     */
+    private static function filterRows(array $rows, array $filters): array
+    {
+        $q = strtolower(trim((string)($filters['q'] ?? '')));
+        $status = strtolower(trim((string)($filters['status'] ?? '')));
+        $from = trim((string)($filters['date_from'] ?? ''));
+        $to = trim((string)($filters['date_to'] ?? ''));
+        if ($q === '' && $status === '' && $from === '' && $to === '') {
+            return $rows;
+        }
+        $kept = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            if ($status !== '' && isset($row['status']) && strtolower(trim((string)$row['status'])) !== $status) {
+                continue;
+            }
+            $date = trim((string)($row['_date'] ?? ''));
+            if ($date !== '') {
+                if ($from !== '' && $date < $from) {
+                    continue;
+                }
+                if ($to !== '' && $date > $to) {
+                    continue;
+                }
+            }
+            if ($q !== '') {
+                $haystack = strtolower(implode(' ', array_map(
+                    static fn (mixed $value): string => is_scalar($value) ? (string)$value : '',
+                    array_values($row)
+                )));
+                if (!str_contains($haystack, $q)) {
+                    continue;
+                }
+            }
+            $kept[] = $row;
+        }
+        return $kept;
+    }
+
+    /**
+     * @return array<int,int>
+     */
+    private static function orgIdsForUser(?array $user): array
+    {
+        $userId = (int)($user['id'] ?? 0);
+        if ($userId <= 0) {
+            return [];
+        }
+        try {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanRecordAdmissionService.php';
+            $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForUserId($userId);
+        } catch (\Throwable) {
+            return [];
+        }
+        if (($memberships['state'] ?? '') !== 'ok') {
+            return [];
+        }
+        $ids = [];
+        foreach ((array)($memberships['ids'] ?? []) as $id) {
+            if ((int)$id > 0) {
+                $ids[] = (int)$id;
+            }
+        }
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * @param array<int,int> $orgIds
+     * @return array{title:string,columns:array<string,string>,rows:array<int,array<string,mixed>>}|null
+     */
+    private static function providerRows(string $reportKey, array $orgIds): ?array
+    {
+        if ($reportKey === 'manufacturing.material_management.overview') {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialManagementService.php';
+            $rows = [];
+            foreach (\Plugins\MaterialManagement\Services\MaterialManagementService::planningRows() as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $rows[] = [
+                    'material' => trim((string)($row['material_number'] ?? '') . ' ' . (string)($row['material_name'] ?? '')),
+                    'status' => (string)($row['coverage_status'] ?? ''),
+                    'on_hand' => $row['on_hand_qty'] ?? 0,
+                    'projected_available' => $row['projected_available_30_qty'] ?? 0,
+                    'net_need' => $row['net_need_30_qty'] ?? 0,
+                    'suggested_order' => (float)($row['suggested_order_qty'] ?? 0) > 0 ? $row['suggested_order_qty'] : '',
+                    'order_by' => $row['suggested_order_by'] ?? '',
+                    '_date' => (string)($row['trace_shortage_date'] ?? ''),
+                ];
+            }
+            return [
+                'title' => 'Materials & Supply Report',
+                'columns' => ['material' => 'Material', 'status' => 'Status', 'on_hand' => 'On Hand', 'projected_available' => 'Projected Available', 'net_need' => 'Net Need', 'suggested_order' => 'Suggested Order', 'order_by' => 'Order By'],
+                'rows' => $rows,
+            ];
+        }
+
+        if ($reportKey === 'manufacturing.daily_orders.overview') {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/DailyOrders/Services/DailyOrderReportService.php';
+            $rows = [];
+            foreach ($orgIds as $orgId) {
+                foreach (\Plugins\DailyOrders\Services\DailyOrderReportService::exportRows($orgId) as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $date = trim((string)($row['required_date'] ?? $row['order_date'] ?? ''));
+                    $rows[] = [
+                        'date' => $date,
+                        'part' => trim((string)($row['parts_name'] ?? '')),
+                        'customer' => (string)($row['customer_name'] ?? ''),
+                        'qty' => $row['qty'] ?? 0,
+                        'shortage' => $row['shortage_qty'] ?? 0,
+                        'status' => (string)($row['coverage_status'] ?? ''),
+                        '_date' => $date,
+                    ];
+                }
+            }
+            return [
+                'title' => 'Daily Orders Report',
+                'columns' => ['date' => 'Date', 'part' => 'Part', 'customer' => 'Customer', 'qty' => 'Qty', 'shortage' => 'Shortage', 'status' => 'Status'],
+                'rows' => $rows,
+            ];
+        }
+
+        if ($reportKey === 'manufacturing.production_plans.next_two_weeks') {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Services/ProductionPlanScheduleReportService.php';
+            $rows = [];
+            foreach ($orgIds as $orgId) {
+                $data = \Plugins\ProductionPlans\Services\ProductionPlanScheduleReportService::reportData($orgId);
+                foreach (\Plugins\ProductionPlans\Services\ProductionPlanScheduleReportService::flattenGroups((array)($data['groups'] ?? [])) as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $machine = trim(trim((string)($row['machine_no'] ?? '')) . ' ' . trim((string)($row['machine_name'] ?? '')), ' -');
+                    $rows[] = [
+                        'date' => (string)($row['plan_date'] ?? ''),
+                        'part' => trim((string)($row['parts_name'] ?? '')),
+                        'machine' => $machine,
+                        'planned_qty' => $row['planned_qty'] ?? 0,
+                        'status' => (string)($row['status'] ?? ''),
+                        '_date' => (string)($row['plan_date'] ?? ''),
+                    ];
+                }
+            }
+            return [
+                'title' => 'Production Plan Next Two Weeks',
+                'columns' => ['date' => 'Date', 'part' => 'Part', 'machine' => 'Machine', 'planned_qty' => 'Planned Qty', 'status' => 'Status'],
+                'rows' => $rows,
+            ];
+        }
+
+        return null;
+    }
+}

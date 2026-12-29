@@ -137,6 +137,69 @@ $router->get('/apps/shell/reports', function () use ($view) {
     return null;
 });
 
+// Report builder (Pass 382 hub + Pass 383 v2): top bar picks sources,
+// mode (sections iframes | merged server table) and layout; right sidebar
+// carries global + per-source filters; main area shows the composed view
+// printable from this one interface. format=pdf streams a server-side
+// Dompdf download of the composed HTML (merged rows where providers
+// exist; selected-report listing otherwise).
+$router->get('/apps/shell/reports/build', function () use ($view) {
+    Auth::bootSession();
+    if (!Auth::isLoggedIn()) {
+        Auth::rememberIntendedUrl('/apps/shell/reports/build');
+        header('Location: /login', true, 302);
+        exit;
+    }
+    require_once APP_ROOT . '/apps/Shell/Services/ReportMergeService.php';
+    $user = Auth::user();
+    $userArr = is_array($user) ? $user : (array)$user;
+    $sources = \Apps\Shell\Services\ReportHubService::builderSources($userArr);
+    $state = \Apps\Shell\Services\ReportHubService::builderState($_GET, $sources);
+    $merged = null;
+    if ($state['mode'] === 'merged') {
+        $merged = \Apps\Shell\Services\ReportMergeService::merged(
+            $state['selectedKeys'],
+            $state['perSourceFilters'],
+            $state['globalFilters'],
+            $userArr
+        );
+    }
+    if (($_GET['format'] ?? '') === 'pdf') {
+        require_once APP_ROOT . '/app/Core/PdfService.php';
+        $pdf = new \App\Core\PdfService();
+        if (!$pdf->isReady()) {
+            $query = $_GET;
+            unset($query['format']);
+            $query['pdf_unavailable'] = '1';
+            header('Location: /apps/shell/reports/build?' . http_build_query($query), true, 302);
+            exit;
+        }
+        $selectedSources = [];
+        foreach ($sources as $sourceRow) {
+            if (in_array((string)($sourceRow['report_key'] ?? ''), $state['selectedKeys'], true)) {
+                $selectedSources[] = $sourceRow;
+            }
+        }
+        $html = \Apps\Shell\Services\ReportMergeService::pdfHtml($state, $merged, $selectedSources);
+        $pdf->stream(
+            $pdf->outputFromHtml($html, ['paper' => 'A4', 'orientation' => 'landscape']),
+            'reports-' . date('Ymd-His') . '.pdf',
+            true
+        );
+        exit;
+    }
+    $pdfQuery = $_GET;
+    $pdfQuery['format'] = 'pdf';
+    $view->render('shell::reports/build.php', [
+        'builderSources' => $sources,
+        'builderState' => $state,
+        'merged' => $merged,
+        'pdfUrl' => '/apps/shell/reports/build?' . http_build_query($pdfQuery),
+        'pdfUnavailable' => (($_GET['pdf_unavailable'] ?? '') === '1'),
+    ]);
+    return null;
+});
+
 // Admin layer: /admin with username passed as $_GET['admin_username'] (set by index.php preprocessor)
 $router->get('/admin', function () use ($view) {
     $username = trim((string)($_GET['admin_username'] ?? ''));

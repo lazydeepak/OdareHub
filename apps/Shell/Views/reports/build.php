@@ -1,0 +1,270 @@
+<?php declare(strict_types=1); ?>
+<?php
+$tt = static function (string $key): string {
+    return t($key);
+};
+?>
+<?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
+<?php
+$builderSources = is_array($builderSources ?? null) ? $builderSources : [];
+$state = is_array($builderState ?? null) ? $builderState : [];
+$selectedKeys = is_array($state['selectedKeys'] ?? null) ? $state['selectedKeys'] : [];
+$mode = (string)($state['mode'] ?? 'sections');
+$layout = (string)($state['layout'] ?? 'stacked');
+$globalFilters = is_array($state['globalFilters'] ?? null) ? $state['globalFilters'] : [];
+$perSourceFilters = is_array($state['perSourceFilters'] ?? null) ? $state['perSourceFilters'] : [];
+$merged = is_array($merged ?? null) ? $merged : null;
+$pdfUrl = (string)($pdfUrl ?? '');
+$pdfUnavailable = !empty($pdfUnavailable);
+$sourceByKey = [];
+foreach ($builderSources as $sourceRow) {
+    $sourceByKey[(string)($sourceRow['report_key'] ?? '')] = $sourceRow;
+}
+$selectedSources = [];
+foreach ($selectedKeys as $selectedKey) {
+    if (isset($sourceByKey[(string)$selectedKey])) {
+        $selectedSources[] = $sourceByKey[(string)$selectedKey];
+    }
+}
+$effectiveFor = static function (string $key) use ($perSourceFilters, $globalFilters): array {
+    $own = is_array($perSourceFilters[$key] ?? null) ? $perSourceFilters[$key] : [];
+    $effective = [];
+    foreach (['date_from', 'date_to', 'q', 'status'] as $field) {
+        $effective[$field] = trim((string)($own[$field] ?? '')) !== ''
+          ? trim((string)$own[$field])
+          : trim((string)($globalFilters[$field] ?? ''));
+    }
+    return $effective;
+};
+$frameUrlFor = static function (array $source) use ($effectiveFor): string {
+    $url = (string)($source['view_url'] ?? '');
+    $params = array_filter($effectiveFor((string)$source['report_key']), static fn ($value): bool => $value !== '');
+    if ($params !== []) {
+        $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
+    }
+    return $url;
+};
+?>
+<section class="card">
+  <div class="section-head">
+    <div class="ui-block">
+      <h1 class="u-style-1169661891"><?= e($tt('reports.builder_title')) ?></h1>
+      <div class="muted"><?= e($tt('reports.builder_description')) ?></div>
+    </div>
+  </div>
+
+  <?php if ($pdfUnavailable): ?>
+    <p class="muted"><?= e($tt('reports.builder_pdf_unavailable')) ?></p>
+  <?php endif; ?>
+
+  <form method="get" action="/apps/shell/reports/build">
+    <input type="hidden" name="state_submitted" value="1">
+    <div class="report-builder-top">
+      <strong><?= e($tt('reports.builder_sources')) ?></strong>
+      <div class="report-builder-sources">
+        <?php foreach ($builderSources as $source): ?>
+          <label>
+            <input type="checkbox" name="sources[]" value="<?= e((string)$source['report_key']) ?>"<?= in_array((string)$source['report_key'], $selectedKeys, true) ? ' checked' : '' ?><?= empty($source['view_url']) ? ' disabled' : '' ?>>
+            <?= e((string)($source['title'] ?? $source['report_key'])) ?>
+          </label>
+        <?php endforeach; ?>
+      </div>
+      <label>
+        <?= e($tt('reports.builder_mode')) ?>
+        <select name="mode">
+          <option value="sections"<?= $mode === 'sections' ? ' selected' : '' ?>><?= e($tt('reports.builder_mode_sections')) ?></option>
+          <option value="merged"<?= $mode === 'merged' ? ' selected' : '' ?>><?= e($tt('reports.builder_mode_merged')) ?></option>
+        </select>
+      </label>
+      <label>
+        <?= e($tt('reports.builder_view_type')) ?>
+        <select name="layout">
+          <option value="stacked"<?= $layout === 'stacked' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_stacked')) ?></option>
+          <option value="grid"<?= $layout === 'grid' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_grid')) ?></option>
+        </select>
+      </label>
+      <button type="submit" class="btn"><?= e($tt('reports.builder_apply')) ?></button>
+      <?php if ($pdfUrl !== ''): ?>
+        <a class="btn" href="<?= e($pdfUrl) ?>" target="_blank" rel="noopener"><?= e($tt('reports.builder_pdf_save')) ?></a>
+      <?php endif; ?>
+    </div>
+
+    <div class="report-builder-body">
+      <main class="report-builder-main<?= ($mode === 'sections' && $layout === 'grid') ? ' report-builder-main--grid' : '' ?>">
+        <?php if ($mode === 'merged' && is_array($merged)): ?>
+          <?php if (!empty($merged['notices']) || !empty($merged['unmapped'])): ?>
+            <p class="muted"><?= e($tt('reports.builder_merged_notice_partial')) ?></p>
+          <?php endif; ?>
+          <?php if (!empty($merged['rows'])): ?>
+            <div class="report-builder-merged-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <?php foreach ((array)($merged['columns'] ?? []) as $label): ?>
+                      <th><?= e((string)$label) ?></th>
+                    <?php endforeach; ?>
+                  </tr>
+                </thead>
+                <tbody>
+                  <?php foreach ((array)$merged['rows'] as $mergedRow): ?>
+                    <tr>
+                      <?php foreach (array_keys((array)($merged['columns'] ?? [])) as $columnKey): ?>
+                        <td><?= e((string)($mergedRow[$columnKey] ?? '')) ?></td>
+                      <?php endforeach; ?>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+          <?php else: ?>
+            <p class="muted"><?= e($tt('reports.builder_empty')) ?></p>
+          <?php endif; ?>
+          <?php if (!empty($merged['truncated'])): ?>
+            <p class="muted"><?= e($tt('reports.builder_merged_truncated')) ?></p>
+          <?php endif; ?>
+          <?php foreach ($selectedSources as $source): ?>
+            <?php if (!in_array((string)$source['report_key'], \Apps\Shell\Services\ReportMergeService::providerKeys(), true)): ?>
+              <section>
+                <h3><?= e((string)($source['title'] ?? $source['report_key'])) ?></h3>
+                <iframe class="report-builder-frame" src="<?= e($frameUrlFor($source)) ?>" loading="lazy" title="<?= e((string)($source['title'] ?? $source['report_key'])) ?>"></iframe>
+              </section>
+            <?php endif; ?>
+          <?php endforeach; ?>
+        <?php else: ?>
+          <?php if ($selectedSources === []): ?>
+            <p class="muted"><?= e($tt('reports.builder_empty')) ?></p>
+          <?php endif; ?>
+          <?php foreach ($selectedSources as $source): ?>
+            <section>
+              <h3><?= e((string)($source['title'] ?? $source['report_key'])) ?></h3>
+              <iframe class="report-builder-frame" src="<?= e($frameUrlFor($source)) ?>" loading="lazy" title="<?= e((string)($source['title'] ?? $source['report_key'])) ?>"></iframe>
+            </section>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </main>
+
+      <aside class="report-builder-filters">
+        <h3><?= e($tt('reports.builder_global_filters')) ?></h3>
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_date_from')) ?></span>
+          <input type="date" name="date_from" value="<?= e((string)($globalFilters['date_from'] ?? '')) ?>">
+        </label>
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_date_to')) ?></span>
+          <input type="date" name="date_to" value="<?= e((string)($globalFilters['date_to'] ?? '')) ?>">
+        </label>
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_search')) ?></span>
+          <input type="search" name="q" value="<?= e((string)($globalFilters['q'] ?? '')) ?>">
+        </label>
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_status')) ?></span>
+          <input type="text" name="status" value="<?= e((string)($globalFilters['status'] ?? '')) ?>">
+        </label>
+        <p class="muted"><?= e($tt('reports.builder_forward_note')) ?></p>
+
+        <?php foreach ($selectedSources as $source): ?>
+          <?php $sourceKey = (string)$source['report_key'];
+            $own = is_array($perSourceFilters[$sourceKey] ?? null) ? $perSourceFilters[$sourceKey] : []; ?>
+          <details class="report-builder-filter-group" open>
+            <summary><?= e((string)($source['title'] ?? $sourceKey)) ?></summary>
+            <label class="form-field">
+              <span class="field-label"><?= e($tt('reports.builder_date_from')) ?></span>
+              <input type="date" name="f[<?= e($sourceKey) ?>][date_from]" value="<?= e((string)($own['date_from'] ?? '')) ?>">
+            </label>
+            <label class="form-field">
+              <span class="field-label"><?= e($tt('reports.builder_date_to')) ?></span>
+              <input type="date" name="f[<?= e($sourceKey) ?>][date_to]" value="<?= e((string)($own['date_to'] ?? '')) ?>">
+            </label>
+            <label class="form-field">
+              <span class="field-label"><?= e($tt('reports.builder_search')) ?></span>
+              <input type="search" name="f[<?= e($sourceKey) ?>][q]" value="<?= e((string)($own['q'] ?? '')) ?>">
+            </label>
+            <label class="form-field">
+              <span class="field-label"><?= e($tt('reports.builder_status')) ?></span>
+              <input type="text" name="f[<?= e($sourceKey) ?>][status]" value="<?= e((string)($own['status'] ?? '')) ?>">
+            </label>
+          </details>
+        <?php endforeach; ?>
+
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_preset_name')) ?></span>
+          <input type="text" id="reportPresetName" placeholder="">
+        </label>
+        <button type="button" class="btn" id="reportPresetSave"><?= e($tt('reports.builder_preset_save')) ?></button>
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_presets')) ?></span>
+          <select id="reportPresetList"></select>
+        </label>
+        <button type="button" class="btn" id="reportPresetApply"><?= e($tt('reports.builder_preset_apply')) ?></button>
+        <button type="button" class="btn" id="reportBuilderPrint"><?= e($tt('reports.builder_print_save')) ?></button>
+      </aside>
+    </div>
+  </form>
+</section>
+
+<script>
+(function () {
+  var frames = Array.prototype.slice.call(document.querySelectorAll('.report-builder-frame'));
+  function resize(frame) {
+    try {
+      var doc = frame.contentDocument;
+      if (doc && doc.documentElement) {
+        frame.style.height = Math.max(320, doc.documentElement.scrollHeight) + 'px';
+      }
+    } catch (e) { /* cross-origin or detached frame: keep CSS height */ }
+  }
+  frames.forEach(function (frame) {
+    frame.addEventListener('load', function () { resize(frame); });
+    resize(frame);
+  });
+  window.addEventListener('beforeprint', function () {
+    frames.forEach(resize);
+  });
+  var printButton = document.getElementById('reportBuilderPrint');
+  if (printButton) {
+    printButton.addEventListener('click', function () { window.print(); });
+  }
+  var presetKey = 'odarehub.reportBuilderPresets.v1';
+  function loadPresets() {
+    try { return JSON.parse(localStorage.getItem(presetKey) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function renderPresetList() {
+    var select = document.getElementById('reportPresetList');
+    if (!select) { return; }
+    select.innerHTML = '';
+    Object.keys(loadPresets()).forEach(function (name) {
+      var option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
+    });
+  }
+  var saveButton = document.getElementById('reportPresetSave');
+  if (saveButton) {
+    saveButton.addEventListener('click', function () {
+      var nameInput = document.getElementById('reportPresetName');
+      var name = nameInput ? nameInput.value.trim() : '';
+      if (!name) { return; }
+      var presets = loadPresets();
+      presets[name] = window.location.search.replace(/^\?/, '');
+      try { localStorage.setItem(presetKey, JSON.stringify(presets)); } catch (e) {}
+      renderPresetList();
+    });
+  }
+  var applyButton = document.getElementById('reportPresetApply');
+  if (applyButton) {
+    applyButton.addEventListener('click', function () {
+      var select = document.getElementById('reportPresetList');
+      var presets = loadPresets();
+      var query = select ? presets[select.value] : null;
+      if (query) {
+        window.location.href = '/apps/shell/reports/build?' + query;
+      }
+    });
+  }
+  renderPresetList();
+}());
+</script>
+
+<?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>
