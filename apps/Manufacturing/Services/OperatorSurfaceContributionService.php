@@ -57,9 +57,18 @@ final class OperatorSurfaceContributionService
     {
         $canSeeView = self::canSeeViewFactory($context);
 
-        $items = [];
+        // Grouped sections (Pass 375): workflow-stage groups replace the
+        // single flat Operations list; each group folds independently in
+        // the Shell sidebar (Pass 373). Gates/icons/routes unchanged.
+        $groups = [
+            'plan' => [],
+            'execute' => [],
+            'quality' => [],
+            'fulfillment' => [],
+            'materials' => [],
+        ];
         if ($canSeeView('production', ['production', 'demands', 'coverage'])) {
-            $items[] = [
+            $groups['execute'][] = [
                 'icon' => '🏭',
                 'label' => self::tr('operator.sidebar.production_control', 'Production'),
                 'route' => '/u/{user}/production',
@@ -67,7 +76,7 @@ final class OperatorSurfaceContributionService
             ];
         }
         if ($canSeeView('demand', ['demands'])) {
-            $items[] = [
+            $groups['plan'][] = [
                 'icon' => '📈',
                 'label' => self::tr('operator.sidebar.demand', 'Demand'),
                 'route' => '/u/{user}/demand',
@@ -75,7 +84,7 @@ final class OperatorSurfaceContributionService
             ];
         }
         if ($canSeeView('orders', ['demands'])) {
-            $items[] = [
+            $groups['plan'][] = [
                 'icon' => '📋',
                 'label' => self::tr('operator.sidebar.orders', 'Orders'),
                 'route' => '/u/{user}/orders',
@@ -83,7 +92,7 @@ final class OperatorSurfaceContributionService
             ];
         }
         if ($canSeeView('parts', ['materials'])) {
-            $items[] = [
+            $groups['materials'][] = [
                 'icon' => '🧩',
                 'label' => self::tr('operator.sidebar.parts', 'Parts'),
                 'route' => '/u/{user}/parts',
@@ -91,7 +100,7 @@ final class OperatorSurfaceContributionService
             ];
         }
         if ($canSeeView('coverage', ['coverage'])) {
-            $items[] = [
+            $groups['plan'][] = [
                 'icon' => '📶',
                 'label' => self::tr('operator.sidebar.coverage', 'Coverage'),
                 'route' => '/u/{user}/coverage',
@@ -99,7 +108,7 @@ final class OperatorSurfaceContributionService
             ];
         }
         if ($canSeeView('machines', ['production'])) {
-            $items[] = [
+            $groups['execute'][] = [
                 'icon' => '🛠️',
                 'label' => self::tr('operator.sidebar.machines', 'Machines'),
                 'route' => '/u/{user}/machines',
@@ -107,7 +116,7 @@ final class OperatorSurfaceContributionService
             ];
         }
         if ($canSeeView('processing', ['production', 'assembly', 'qc'])) {
-            $items[] = [
+            $groups['execute'][] = [
                 'icon' => '⚙️',
                 'label' => self::tr('operator.sidebar.processing_control', 'Processing'),
                 'route' => '/u/{user}/processing',
@@ -115,7 +124,7 @@ final class OperatorSurfaceContributionService
             ];
         }
         if ($canSeeView('assembly', ['assembly'])) {
-            $items[] = [
+            $groups['execute'][] = [
                 'icon' => '🔧',
                 'label' => self::tr('operator.sidebar.assembly', 'Assembly'),
                 'route' => '/u/{user}/assembly',
@@ -123,7 +132,7 @@ final class OperatorSurfaceContributionService
             ];
         }
         if ($canSeeView('qc', ['qc'])) {
-            $items[] = [
+            $groups['quality'][] = [
                 'icon' => '🧪',
                 'label' => self::tr('operator.sidebar.qc', 'Quality Control'),
                 'route' => '/u/{user}/qc',
@@ -131,7 +140,7 @@ final class OperatorSurfaceContributionService
             ];
         }
         if ($canSeeView('fulfillment', ['dispatch'])) {
-            $items[] = [
+            $groups['fulfillment'][] = [
                 'icon' => '🚚',
                 'label' => self::tr('operator.sidebar.dispatch', 'Dispatch'),
                 'route' => '/u/{user}/fulfillment?tab=dispatch',
@@ -139,7 +148,7 @@ final class OperatorSurfaceContributionService
             ];
         }
         if ($canSeeView('preparation', ['dispatch'])) {
-            $items[] = [
+            $groups['fulfillment'][] = [
                 'icon' => '📦',
                 'label' => self::tr('operator.sidebar.preparation', 'Preparation'),
                 'route' => '/u/{user}/fulfillment?tab=prepare',
@@ -147,7 +156,7 @@ final class OperatorSurfaceContributionService
             ];
         }
         if ($canSeeView('materials', ['materials'])) {
-            $items[] = [
+            $groups['materials'][] = [
                 'icon' => '📦',
                 'label' => self::tr('operator.sidebar.materials', 'Materials'),
                 'route' => '/u/{user}/materials',
@@ -155,18 +164,27 @@ final class OperatorSurfaceContributionService
             ];
         }
 
-        if ($items === []) {
+        $groupTitles = [
+            'plan' => self::tr('operator.sidebar.group.plan', 'Planning'),
+            'execute' => self::tr('operator.sidebar.group.execute', 'Execution'),
+            'quality' => self::tr('operator.sidebar.group.quality', 'Quality'),
+            'fulfillment' => self::tr('operator.sidebar.group.fulfillment', 'Fulfillment'),
+            'materials' => self::tr('operator.sidebar.group.materials', 'Materials & Parts'),
+        ];
+        $sections = [];
+        foreach ($groups as $groupKey => $groupItems) {
+            if ($groupItems !== []) {
+                $sections[] = [
+                    'title' => $groupTitles[$groupKey],
+                    'items' => $groupItems,
+                ];
+            }
+        }
+        if ($sections === []) {
             return [];
         }
 
-        return [
-            'sections' => [
-                [
-                    'title' => self::tr('operator.sidebar.operations', 'Operations'),
-                    'items' => $items,
-                ],
-            ],
-        ];
+        return ['sections' => $sections];
     }
 
     /**

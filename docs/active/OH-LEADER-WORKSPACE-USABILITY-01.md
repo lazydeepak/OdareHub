@@ -8478,6 +8478,13 @@ Status: Pass 373 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 374 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 375 — Operator sidebar workflow sub-grouping (2026-12-29)
+
+- UX: Manufacturing sidebar contribution now emits five workflow-stage groups (Planning / Execution / Quality / Fulfillment / Materials & Parts, localized en/ja/ne) instead of one flat Operations list; gates/icons/routes unchanged, empty groups omitted. Each group folds independently via Pass 373 (persisted toggles, active force-open). Live sidebar verified: 9 groups total on dashboard.
+- Verification: contributed-catalog probe 17/17; responsive-navigation 51/51; sidebar-geometry 67/67; served-bootstrap-loading PASS (35/35); PHPStan/CS clean.
+
+Status: Pass 375 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.
