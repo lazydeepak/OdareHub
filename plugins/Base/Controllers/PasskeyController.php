@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Controllers;
@@ -8,6 +9,22 @@ use App\Core\DB;
 use App\Core\View;
 use App\Services\PasskeyService;
 
+/**
+ * Responsibility: WebAuthn passkey HTTP controller — manage page plus
+ * JSON registration/login challenge+complete APIs and authenticated
+ * passkey deletion.
+ * Layer: Plugins\Base\Controllers (static page + JSON actions).
+ * Dependencies: App\Services\PasskeyService (all ceremony logic); Auth, DB, View.
+ * Authorization: management/registration/deletion require a logged-in
+ * session (JSON APIs return Not authenticated instead of redirecting;
+ * deletion also requires CSRF). Login challenge/complete are the
+ * unauthenticated entry points by design and delegate credential
+ * verification entirely to PasskeyService. This controller owns HTTP
+ * boundaries (session, JSON bodies, exits) only.
+ * Key Side Effects: renders Base::account/passkey_manage.php; JSON
+ * endpoints always exit after echoing; no credential material is handled
+ * here beyond PasskeyService payloads.
+ */
 final class PasskeyController
 {
     // ----------------------------------------------------------------
@@ -188,7 +205,8 @@ final class PasskeyController
             }
 
             self::completeLoginWithoutRedirect($userId);
-            $next = Auth::consumeIntendedUrl(self::defaultPostLoginLanding());            echo json_encode(['ok' => true, 'redirect' => $next]);
+            $next = Auth::consumeIntendedUrl(self::defaultPostLoginLanding());
+            echo json_encode(['ok' => true, 'redirect' => $next]);
         } catch (\Throwable $e) {
             echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
         }

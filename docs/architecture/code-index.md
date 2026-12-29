@@ -9,7 +9,7 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 - Service classes: 375
 - Controller classes: 70
 - Public methods (services+controllers): 2456
-- Classes without class docblock: 3
+- Classes without class docblock: 0
 - Delegate/alias files: 6
 - Routes (get/post/put/patch/delete): 818
 - Tables (migrations/installers/runtime DDL): 132
@@ -466,9 +466,9 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 | `plugins/AdminTools/Controllers/AdminToolsAccessController.php` | `Plugins\AdminTools\Controllers\AdminToolsAccessController` | 2: detail, save | yes |
 | `plugins/AdminTools/Controllers/AdminToolsController.php` | `Plugins\AdminTools\Controllers\AdminToolsController` | 27: systemWorkspace, emailSettings, dataControlWorkspace, rowBrowser, previewMutation, approvalsQueue, approvalDetail, submitForApproval, approveMutation, executeMutation, auditTrail, entityRuntime… | yes |
 | `plugins/Base/Controllers/DashboardController.php` | `Plugins\Base\Controllers\DashboardController` | 3: landing, operational, nextAction | yes |
-| `plugins/Base/Controllers/MyAccountController.php` | `Plugins\Base\Controllers\MyAccountController` | 12: render, renderSetup, updateProfile, changePassword, renderTwoFactorSetup, renderTwoFactorManage, completeTwoFactorSetup, disableTwoFactor, regenerateTwoFactorSetup, renderRecoveryCodes, regenerateRecoveryCodes, completeSetup | no |
-| `plugins/Base/Controllers/PasskeyController.php` | `Plugins\Base\Controllers\PasskeyController` | 6: renderManage, apiRegistrationChallenge, apiRegistrationComplete, apiDelete, apiLoginChallenge, apiLoginComplete | no |
-| `plugins/Base/Controllers/RoleDashboardsController.php` | `Plugins\Base\Controllers\RoleDashboardsController` | 26: redirectToRoleDashboard, render, dashboardPayloadForContext, renderAssignmentConsole, renderUserDashboardBoard, renderUserControlBoard, renderUserControlDetail, renderAssignmentDetail, normalizeAssignments, createUser, updateBasicUser, setUserStatus… | no |
+| `plugins/Base/Controllers/MyAccountController.php` | `Plugins\Base\Controllers\MyAccountController` | 12: render, renderSetup, updateProfile, changePassword, renderTwoFactorSetup, renderTwoFactorManage, completeTwoFactorSetup, disableTwoFactor, regenerateTwoFactorSetup, renderRecoveryCodes, regenerateRecoveryCodes, completeSetup | yes |
+| `plugins/Base/Controllers/PasskeyController.php` | `Plugins\Base\Controllers\PasskeyController` | 6: renderManage, apiRegistrationChallenge, apiRegistrationComplete, apiDelete, apiLoginChallenge, apiLoginComplete | yes |
+| `plugins/Base/Controllers/RoleDashboardsController.php` | `Plugins\Base\Controllers\RoleDashboardsController` | 26: redirectToRoleDashboard, render, dashboardPayloadForContext, renderAssignmentConsole, renderUserDashboardBoard, renderUserControlBoard, renderUserControlDetail, renderAssignmentDetail, normalizeAssignments, createUser, updateBasicUser, setUserStatus… | yes |
 
 ## Delegates / compatibility aliases
 

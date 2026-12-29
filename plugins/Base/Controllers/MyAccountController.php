@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Controllers;
@@ -9,6 +10,24 @@ use App\Services\InviteLifecycleService;
 use App\Services\MyAccountService;
 use App\Services\TwoFactorQrService;
 
+/**
+ * Responsibility: Self-service account HTTP controller — profile/password
+ * updates, invite-token account-setup completion, and two-factor (TOTP)
+ * setup/manage/recovery-code flows for the logged-in user.
+ * Layer: Plugins\Base\Controllers (static page + POST actions rendering
+ * Base account views).
+ * Dependencies: App\Core\Auth/View; App\Services MyAccountService,
+ * InviteLifecycleService, TwoFactorQrService.
+ * Authorization: session required on every action (anonymous redirects
+ * to /login with intended URL remembered); mutations pass
+ * Auth::requireCsrf and act only on the authenticated user's own account
+ * (user id from session, never input). Setup rendering validates the
+ * invite token first; completion delegates token/password-policy
+ * enforcement to the services.
+ * Key Side Effects: renders Base account/auth views; persistence is
+ * delegated to MyAccount/Invite/TwoFactor services (this controller owns
+ * HTTP/session/CSRF boundaries only).
+ */
 final class MyAccountController
 {
     public static function render(View $view): void

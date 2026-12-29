@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Controllers;
@@ -20,6 +21,32 @@ require_once __DIR__ . '/../Services/ResolvedExperienceDiagnosticsService.php';
 require_once __DIR__ . '/../Services/AdminSurfaceNavigationService.php';
 require_once __DIR__ . '/../Services/NotificationService.php';
 
+/**
+ * Responsibility: Role-dashboard + access-assignment HTTP controller —
+ * role dashboard rendering/payloads (Manufacturing contribution first,
+ * Base fallbacks per dashboard type), assignment console/user boards,
+ * user lifecycle actions, and access-governance saves for /ops surfaces.
+ * Layer: Plugins\Base\Controllers (static page + POST actions;
+ * transitional Base host surface).
+ * Dependencies: UserDashboardAssignmentService (context/schema/gating),
+ * NotificationService, ResolvedExperienceDiagnosticsService +
+ * AdminSurfaceNavigationService (required above),
+ * AppAdminDashboardScopeService, InviteLifecycleService,
+ * PasswordResetService, TileActionResolverService; optional
+ * Manufacturing HostSurfaceContributionService.
+ * Authorization: login required everywhere (anonymous -> /login with
+ * intended URL); dashboard render additionally requires
+ * canAccessDashboardType (else redirect to primary landing) and the
+ * assignment console requires canManageAssignments. ACL remains hard
+ * allow/deny — this controller shapes/renders within resolved context
+ * and must never grant access ACL denies. Experience shaping here is
+ * transitional Base surface (profile assignment/override summary), not
+ * canonical Studio composition.
+ * Key Side Effects: ensureSchema on assignment paths; renders Base::ops
+ * views; user/assignment mutations delegate to assignment services.
+ * redirectToRoleDashboard intentionally targets the legacy /me alias
+ * (compat alias of canonical /admin/{user}).
+ */
 final class RoleDashboardsController
 {
     private static function platformAdminParentSurfaces(): array
@@ -86,11 +113,11 @@ final class RoleDashboardsController
     public static function dashboardPayloadForContext(array $ctx, string $dashboardType, ?array $user = null): array
     {
         $dashboardType = self::canonicalDashboardType($dashboardType);
-        
+
         // Try Manufacturing contribution service for Manufacturing-specific roles
         $operationalRole = trim((string)($ctx['operational_role'] ?? ($ctx['legacy_role'] ?? '')));
         $manufacturingRoles = ['production_leader', 'assembly_leader', 'qc_leader', 'dispatch_leader'];
-        if (in_array($operationalRole, $manufacturingRoles, true) 
+        if (in_array($operationalRole, $manufacturingRoles, true)
             && class_exists('Apps\\Manufacturing\\Services\\HostSurfaceContributionService')) {
             $mfgDashboard = \Apps\Manufacturing\Services\HostSurfaceContributionService::getOperatorDashboardPayload($operationalRole, $ctx);
             if (is_array($mfgDashboard) && !empty($mfgDashboard)) {
@@ -99,7 +126,7 @@ final class RoleDashboardsController
                 return self::annotateTileActions($dashboard, $dashboardType);
             }
         }
-        
+
         // Fall back to Base controller dashboard methods for platform roles
         $dashboard = match ($dashboardType) {
             'platform_admin' => self::platformAdminDashboard(),
@@ -456,7 +483,7 @@ final class RoleDashboardsController
                     'id'            => (int)($pr['id'] ?? 0),
                     'key'           => (string)($pr['profile_key'] ?? ''),
                     'name'          => (string)($pr['name'] ?? ''),
-                    'authority_role'=> (string)($pr['authority_role'] ?? ''),
+                    'authority_role' => (string)($pr['authority_role'] ?? ''),
                     'app_key'       => (string)($pr['app_key'] ?? ''),
                     'owner_type'    => (string)($pr['owner_type'] ?? ''),
                     'owner_key'     => (string)($pr['owner_key'] ?? ''),
@@ -802,7 +829,7 @@ final class RoleDashboardsController
             if (empty($normalized)) {
                 self::flash('ok', 'No assignment mismatches required normalization.');
             } else {
-                $emails = array_map(static fn(array $r): string => (string)($r['email'] ?? ''), $normalized);
+                $emails = array_map(static fn (array $r): string => (string)($r['email'] ?? ''), $normalized);
                 self::flash('ok', 'Normalized ' . count($normalized) . ' user assignment rows: ' . implode(', ', array_filter($emails)));
             }
         } catch (\Throwable $e) {
@@ -1500,7 +1527,7 @@ final class RoleDashboardsController
             }
             $value = $input[$key];
             if (is_array($value)) {
-                $captured[$key] = implode(',', array_map(static fn($v): string => trim((string)$v), $value));
+                $captured[$key] = implode(',', array_map(static fn ($v): string => trim((string)$v), $value));
                 continue;
             }
             if (is_scalar($value) || $value === null) {
@@ -1662,7 +1689,7 @@ final class RoleDashboardsController
             'user_id' => (int)($filters['user_id'] ?? 0),
         ], false);
 
-        $userIds = array_values(array_filter(array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $rows)));
+        $userIds = array_values(array_filter(array_map(static fn (array $row): int => (int)($row['id'] ?? 0), $rows)));
         $eventsByUser = self::securityEventsByUser($userIds, 10);
 
         $filtered = [];
@@ -3039,7 +3066,7 @@ final class RoleDashboardsController
         if (!self::columnExists($table, 'product_id')) {
             return '';
         }
-        $parts = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn(int $v): bool => $v > 0));
+        $parts = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn (int $v): bool => $v > 0));
         if (!$parts) {
             return '';
         }
@@ -3049,7 +3076,7 @@ final class RoleDashboardsController
 
     private static function partScopeParams(array $scope): array
     {
-        return array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn(int $v): bool => $v > 0));
+        return array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn (int $v): bool => $v > 0));
     }
 
     private static function scopeCountLabel(array $values): string
@@ -3085,7 +3112,7 @@ final class RoleDashboardsController
         $sql = "SELECT COUNT(*) AS c FROM mfg_stage_readiness r WHERE {$extraWhere}";
         $params = [];
 
-        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn(int $v): bool => $v > 0));
+        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn (int $v): bool => $v > 0));
         if ($partIds) {
             if (!self::tableExists('mfg_part_demands')) {
                 return 0;
