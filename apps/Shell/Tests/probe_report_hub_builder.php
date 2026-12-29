@@ -233,5 +233,11 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $assert(str_contains($lang, "'reports.builder_sources_none'"), $locale . ' catalog carries sources-none string');
 }
 
+// ── Screenshot rounds R391-R394 (Pass 391 batch A) ──
+$assert(str_contains($css, 'max-height:calc(100vh - 24px)') && str_contains($css, 'overflow-y:auto'), 'R391 filter sidebar scrolls internally instead of stretching the page');
+$assert(str_contains($viewSource, 'reportBuilderSelectAll') && str_contains($viewSource, 'reportBuilderClearSelection'), 'R392 sources panel offers select-all/clear');
+$assert(str_contains($css, '.report-builder-main-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky'), 'R393 main-area actions stay reachable while scrolling');
+$assert(str_contains($css, 'max-height:70vh') && str_contains($css, '.report-builder-merged-wrap th{white-space:nowrap;position:sticky'), 'R394 merged table viewport caps height with sticky header');
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

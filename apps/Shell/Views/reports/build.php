@@ -87,6 +87,10 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           <strong><?= e($tt('reports.builder_sources')) ?></strong>
           <span class="muted"><?= e($selectedSummary) ?></span>
         </summary>
+        <div class="report-builder-sources-actions">
+          <button type="button" class="btn" id="reportBuilderSelectAll"><?= e($tt('reports.builder_select_all')) ?></button>
+          <button type="button" class="btn" id="reportBuilderClearSelection"><?= e($tt('reports.builder_clear_selection')) ?></button>
+        </div>
         <div class="report-builder-sources">
         <?php foreach ($builderSources as $source): ?>
           <label>
@@ -324,6 +328,18 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
   window.addEventListener('beforeprint', function () {
     frames.forEach(resize);
   });
+  var selectAllButton = document.getElementById('reportBuilderSelectAll');
+  if (selectAllButton) {
+    selectAllButton.addEventListener('click', function () {
+      document.querySelectorAll('.report-builder-sources input[type="checkbox"]:not(:disabled)').forEach(function (box) { box.checked = true; });
+    });
+  }
+  var clearButton = document.getElementById('reportBuilderClearSelection');
+  if (clearButton) {
+    clearButton.addEventListener('click', function () {
+      document.querySelectorAll('.report-builder-sources input[type="checkbox"]').forEach(function (box) { box.checked = false; });
+    });
+  }
   var copyButton = document.getElementById('reportBuilderCopyLink');
   if (copyButton) {
     copyButton.addEventListener('click', function () {

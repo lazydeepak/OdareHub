@@ -372,6 +372,8 @@ return [
     'reports.builder_description' => 'Pick sources on top, set filters on the right, and print or save the merged view from the main area.',
     'reports.builder_sources' => 'Sources',
     'reports.builder_sources_none' => 'None selected',
+    'reports.builder_select_all' => 'Select all',
+    'reports.builder_clear_selection' => 'Clear',
     'reports.builder_mode' => 'Mode',
     'reports.builder_mode_sections' => 'Sections',
     'reports.builder_mode_merged' => 'Merged table',

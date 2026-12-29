@@ -1,5 +1,10 @@
 # Shell — Work
 
+## 2026-12-29 — Pass 391–410 Screenshot-driven builder improvement rounds (in progress)
+
+- Owner-directed: screenshot, improve, repeat for 20 rounds. R391 sidebar internal scroll, R392 sources select-all/clear, R393 sticky main-actions, R394 merged table viewport + sticky header, R395 sticky Source column, R396 iframe screen-height cap (print expands), R397 chart value formatting, R398 mode-conditional layout options, R399 disabled-source hint, R400 first-open filter groups, R401 date-pair min sync, R402 summary ellipsis, R403 summary count, R404 caption styling, R405 preset URL tidy, R406 chip text color, R407 hub group counts, R408 hub live search, R409 top-control overflow guards, R410 regression + live matrix + records. Batches committed incrementally.
+- Batch A (R391–R394) done: filter sidebar now max-height viewport with internal scroll (computed 747px/auto live); sources panel gains Select all/Clear (live 25 checked -> 0 cleared); main-area actions sticky; merged wrap capped at 70vh with sticky header row. Screenshot clean: compact sources summary, right sidebar, actions trio, section View link. Probe 104/104; shell-CSS gate PASS.
+
 ## 2026-12-29 — Pass 390 Compact collapsible sources panel
 
 - Owner: the always-open 25-chip sources grid covers most of the builder page. Sources now live in a collapsed-by-default <details> panel whose summary shows the current selection (localized none-state); expanding reveals the chip grid capped at 264px with internal scroll. After every Apply the panel reloads closed, so the composed main content owns the viewport; checkbox submission is unaffected by the closed state. Mode/View/Apply controls stay in the top row.

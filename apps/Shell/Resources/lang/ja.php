@@ -372,6 +372,8 @@ return [
     'reports.builder_description' => '上部でソースを選択し、右側でフィルターを設定すると、結合したビューをメインエリアから印刷・保存できます。',
     'reports.builder_sources' => 'ソース',
     'reports.builder_sources_none' => '未選択',
+    'reports.builder_select_all' => 'すべて選択',
+    'reports.builder_clear_selection' => 'クリア',
     'reports.builder_mode' => 'モード',
     'reports.builder_mode_sections' => 'セクション',
     'reports.builder_mode_merged' => '統合テーブル',
