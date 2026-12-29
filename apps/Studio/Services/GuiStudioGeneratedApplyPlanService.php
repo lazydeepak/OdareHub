@@ -36,31 +36,49 @@ final class GuiStudioGeneratedApplyPlanService
         'navigation_entry',
     ];
 
+    /** Delegate to StudioMetadataService (single metadata authority) for the numeric risk score. */
     public static function riskScore(string $riskLevel): int
     {
         return StudioMetadataService::riskScore($riskLevel);
     }
 
+    /** Delegate to StudioMetadataService for the canonical artifact id derivation. */
     public static function artifactId(string $type, string $appKey, string $moduleKey, string $targetPath): string
     {
         return StudioMetadataService::artifactId($type, $appKey, $moduleKey, $targetPath);
     }
 
+    /** Delegate to StudioMetadataService template inference for the app template. */
     public static function inferAppTemplate(array $decoded): string
     {
         return StudioMetadataService::inferAppTemplate($decoded);
     }
 
+    /** Delegate to StudioMetadataService template inference for the module template. */
     public static function inferModuleTemplate(array $decoded): string
     {
         return StudioMetadataService::inferModuleTemplate($decoded);
     }
 
+    /** Delegate to StudioMetadataService template inference for the view template. */
     public static function inferViewTemplate(array $decoded): string
     {
         return StudioMetadataService::inferViewTemplate($decoded);
     }
 
+    /**
+     * Build the deterministic first-apply compile plan (planning-only, no writes).
+     *
+     * Context errors short-circuit to the invalid compile identity with zero
+     * artifacts (callers must check generated_context.errors). Otherwise seven
+     * create artifacts (manifest/module/routes/controller/provider/view/navigation)
+     * with template-versioned hashes; bundle_hash covers the full context plus
+     * artifact identity fields and compile_id derives from it (16 hex chars).
+     * parent_compile_id tracks any live predecessor.
+     *
+     * @param array<string,mixed> $decoded
+     * @return array<string,mixed>
+     */
     public static function buildGeneratedApplyPlan(array $decoded): array
     {
         $context = self::generatedApplyContext($decoded);
@@ -136,6 +154,18 @@ final class GuiStudioGeneratedApplyPlanService
         ];
     }
 
+    /**
+     * Normalize decoded builder input into the generated apply context.
+     *
+     * Keys are sanitized via generatedKey but validated strictly: the raw key
+     * must equal its lowercase snake_case normalization (hyphens -> underscores),
+     * `tmp` is reserved, templates must be first-apply templates, and the route
+     * must be safe. Defaults fill route/display/navigation from keys. Errors
+     * accumulate (deduped) instead of throwing so callers see every problem.
+     *
+     * @param array<string,mixed> $decoded
+     * @return array<string,mixed>
+     */
     public static function generatedApplyContext(array $decoded): array
     {
         $appRaw = (string)($decoded['app_manifest']['app']['app_key'] ?? '');
@@ -218,6 +248,13 @@ final class GuiStudioGeneratedApplyPlanService
         ];
     }
 
+    /**
+     * Extract generated fields from the first non-empty source (module fields,
+     * then view fields, then view.view fields); [] when none present.
+     *
+     * @param array<string,mixed> $decoded
+     * @return array<int,array<string,mixed>>
+     */
     public static function extractGeneratedFields(array $decoded): array
     {
         $sources = [
@@ -233,6 +270,17 @@ final class GuiStudioGeneratedApplyPlanService
         return [];
     }
 
+    /**
+     * Normalize raw field definitions to safe generated field specs.
+     *
+     * String shorthand becomes key-only specs; unsanitizable/duplicate keys drop;
+     * types whitelist to string/integer/select (int -> integer, else string) and
+     * select without options defaults to active/inactive. Labels/defaults are
+     * display-sanitized and required is boolean-coerced.
+     *
+     * @param array<string,mixed> $fields
+     * @return array<int,array<string,mixed>>
+     */
     public static function normalizeGeneratedFields(array $fields): array
     {
         $normalized = [];
@@ -278,6 +326,16 @@ final class GuiStudioGeneratedApplyPlanService
         return array_values($normalized);
     }
 
+    /**
+     * Build one create artifact record for generated apply planning.
+     *
+     * content/after hash derives from artifact_id+target+template (16 hex);
+     * before_hash is the empty placeholder (first-apply creates). Views are the
+     * user_editable customization zone, everything else generated. target_exists
+     * is a plan-time filesystem probe (informational; rechecked at apply).
+     *
+     * @return array<string,mixed>
+     */
     public static function generatedApplyArtifact(string $type, string $appKey, string $moduleKey, string $targetPath, string $template, string $riskLevel, string $summary): array
     {
         $artifactId = self::artifactId($type, $appKey, $moduleKey, $targetPath);
@@ -324,6 +382,7 @@ final class GuiStudioGeneratedApplyPlanService
         ];
     }
 
+    /** Generated live-dir allowlist: apps/Generated/<app>/<module> lowercase-underscore only (rejects leading slash, backslash, '..'). */
     public static function isSafeGeneratedLivePath(string $path): bool
     {
         if ($path === '' || str_starts_with($path, '/') || str_contains($path, '\\') || str_contains($path, '..')) {
@@ -332,6 +391,7 @@ final class GuiStudioGeneratedApplyPlanService
         return (bool)preg_match('#^apps/Generated/[a-z0-9_]+/[a-z0-9_]+$#', $path);
     }
 
+    /** Generated route allowlist: /apps/<seg>(/<seg>){1,3} with [a-z0-9][a-z0-9_-]* segments (rejects empty, '..', backslash). */
     public static function isSafeGeneratedRoutePath(string $routePath): bool
     {
         if ($routePath === '' || str_contains($routePath, '..') || str_contains($routePath, '\\')) {
@@ -340,6 +400,7 @@ final class GuiStudioGeneratedApplyPlanService
         return (bool)preg_match('#^/apps/[a-z0-9][a-z0-9_\\-]*(/[a-z0-9][a-z0-9_\\-]*){1,3}$#', $routePath);
     }
 
+    /** Display-text sanitizer: strip tags, collapse whitespace, trim, cap at 120 chars. */
     public static function safeDisplayText(string $value): string
     {
         $value = trim(strip_tags($value));
@@ -347,6 +408,7 @@ final class GuiStudioGeneratedApplyPlanService
         return substr($value, 0, 120);
     }
 
+    /** Generated cell/default sanitizer: same as safeDisplayText but capped at 240 chars. */
     public static function safeGeneratedCellValue(string $value): string
     {
         $value = trim(strip_tags($value));
@@ -354,11 +416,20 @@ final class GuiStudioGeneratedApplyPlanService
         return substr($value, 0, 240);
     }
 
+    /** Join APP_ROOT (when defined) with a relative path, stripping leading slashes. */
     public static function absolutePath(string $relativePath): string
     {
         return rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/' . ltrim($relativePath, '/');
     }
 
+    /**
+     * Live parent compile id from the existing generated manifest (upgrade chain), or null.
+     *
+     * Safe-path gated; missing/corrupt/compile-less manifests return null
+     * (treated as first apply, not an error).
+     *
+     * @param array<string,mixed> $context
+     */
     public static function findGeneratedParentCompileId(array $context): ?string
     {
         $relativePath = (string)($context['relative_path'] ?? '');

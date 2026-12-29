@@ -17,18 +17,27 @@ namespace Apps\Studio\Services;
  */
 final class GuiStudioPackageRegistryService
 {
+    /** Absolute packages directory (storage/appstudio/packages). */
     public static function packagesDir(): string
     {
         return rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/')
             . '/storage/appstudio/packages';
     }
 
+    /** Absolute HMAC signing-key file path (hidden file under storage/appstudio). */
     public static function packageSigningKeyPath(): string
     {
         return rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/')
             . '/storage/appstudio/.package_signing.key';
     }
 
+    /**
+     * Load or lazily create the local HMAC signing key (32 random bytes, base64 at rest, 0600).
+     *
+     * A valid stored key is reused; missing/corrupt key files are replaced with a
+     * fresh key (invalidating prior signatures by design). Null on mkdir/random/
+     * write failure — callers must fail closed (unsigned packages are deleted).
+     */
     public static function packageSigningKey(): ?string
     {
         $keyPath = self::packageSigningKeyPath();
@@ -61,11 +70,23 @@ final class GuiStudioPackageRegistryService
         return $key;
     }
 
+    /** Signature sidecar path: <name>.zip -> <name>.sig.json (suffix appended when not .zip). */
     public static function packageSignaturePath(string $zipPath): string
     {
         return preg_replace('/\.zip$/', '.sig.json', $zipPath) ?: ($zipPath . '.sig.json');
     }
 
+    /**
+     * HMAC-SHA256-sign a package zip and write its .sig.json record.
+     *
+     * The signature covers the record without itself (filename, package sha256,
+     * manifest sha256, algorithm, signed_at). Null on missing zip/key/hash/
+     * encode/write failure; records a package_signed history event on success.
+     * The local key is installation secret material and is never exported.
+     *
+     * @param array<string,mixed> $manifest
+     * @return array<string,mixed>|null
+     */
     public static function signPackageFile(string $zipPath, array $manifest): ?array
     {
         if (!is_file($zipPath)) {
@@ -123,6 +144,16 @@ final class GuiStudioPackageRegistryService
         return $record;
     }
 
+    /**
+     * Verify a package against its .sig.json: UNSIGNED, VALID, or INVALID.
+     *
+     * A missing/unreadable signature record is UNSIGNED (distinct from
+     * INVALID). VALID requires the zip sha256 to hash_equals the recorded
+     * package hash AND the recomputed HMAC (record minus signature) to
+     * hash_equals; a missing zip with a present signature is INVALID.
+     *
+     * @return array{status:string,signature_path:string,signed_at:string}
+     */
     public static function verifyPackageSignature(string $zipPath): array
     {
         $signaturePath = self::packageSignaturePath($zipPath);
@@ -160,6 +191,16 @@ final class GuiStudioPackageRegistryService
         ];
     }
 
+    /**
+     * Build the exportable package manifest + artifact metadata (pure projection, no ZIP yet).
+     *
+     * Artifact bodies/hashes are excluded — only identity/target/change/risk/
+     * ownership metadata plus approval decision are exported.
+     * persistSnapshotPackage() does the ZIP/sign work.
+     *
+     * @param array<string,mixed> $snapshot
+     * @return array<string,mixed>
+     */
     public static function exportSnapshotPackage(array $snapshot): array
     {
         $snapshotId = (string)($snapshot['snapshot_id'] ?? '');
@@ -198,6 +239,15 @@ final class GuiStudioPackageRegistryService
         ];
     }
 
+    /**
+     * Create + sign the snapshot package ZIP under storage/appstudio/packages.
+     *
+     * Requires ZipArchive and a snapshot_id; writes manifest/artifacts/summary
+     * JSON, signs, and on signing failure deletes both zip and signature (never
+     * leaves an unsigned package behind). Returns the storage-relative path or null.
+     *
+     * @param array<string,mixed> $snapshot
+     */
     public static function persistSnapshotPackage(array $snapshot): ?string
     {
         if (!class_exists('ZipArchive')) {
@@ -254,6 +304,14 @@ final class GuiStudioPackageRegistryService
         return 'storage/appstudio/packages/package_' . $safeId . '.zip';
     }
 
+    /**
+     * List package ZIPs newest-first with sizes and live signature status.
+     *
+     * Signature verification runs per file (UNSIGNED/VALID/INVALID); a missing
+     * packages dir returns [].
+     *
+     * @return array<int,array<string,mixed>>
+     */
     public static function loadPackageHistory(): array
     {
         $packDir = self::packagesDir();
@@ -285,12 +343,14 @@ final class GuiStudioPackageRegistryService
         return $results;
     }
 
+    /** Absolute package-registry file path (storage/appstudio/registry.json). */
     public static function registryPath(): string
     {
         return rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/')
             . '/storage/appstudio/registry.json';
     }
 
+    /** Load the package registry list ([] on missing/corrupt storage). */
     public static function loadRegistry(): array
     {
         $path = self::registryPath();
@@ -305,6 +365,13 @@ final class GuiStudioPackageRegistryService
         return is_array($decoded) ? $decoded : [];
     }
 
+    /**
+     * Persist the package registry as a JSON list via temp+rename.
+     *
+     * Values are re-indexed (package_id is the identity, not the array key).
+     *
+     * @param array<int,mixed> $registry
+     */
     public static function persistRegistry(array $registry): void
     {
         $path = self::registryPath();
@@ -317,6 +384,17 @@ final class GuiStudioPackageRegistryService
         rename($tmp, $path);
     }
 
+    /**
+     * Register a snapshot package in the local registry (idempotent by package_id).
+     *
+     * package_id derives from snapshot_id; duplicates return the existing entry
+     * untouched. Display name/version/route default from the snapshot id. The
+     * starter view_manifest is a placeholder Orders table scaffold, not runtime
+     * business ownership.
+     *
+     * @param array<string,mixed> $manifest
+     * @return array<string,mixed>
+     */
     public static function registerPackage(array $manifest, string $packagePath): array
     {
         $snapshotId = (string)($manifest['snapshot_id'] ?? '');
@@ -397,16 +475,23 @@ final class GuiStudioPackageRegistryService
         return $entry;
     }
 
+    /** Enable one registered package (see setPackageStatus). */
     public static function enablePackage(string $packageId): bool
     {
         return self::setPackageStatus($packageId, 'enabled');
     }
 
+    /** Disable one registered package (see setPackageStatus). */
     public static function disablePackage(string $packageId): bool
     {
         return self::setPackageStatus($packageId, 'disabled');
     }
 
+    /**
+     * Set one package's registry status, persisted only when found.
+     *
+     * Returns false for unknown package_ids (nothing changes).
+     */
     public static function setPackageStatus(string $packageId, string $status): bool
     {
         $registry = self::loadRegistry();
@@ -425,6 +510,7 @@ final class GuiStudioPackageRegistryService
         return $found;
     }
 
+    /** URL slug from an app/package key ([a-z0-9] runs hyphen-joined and trimmed; empty -> studio-app). */
     public static function studioSlugFromAppKey(string $appKey): string
     {
         $slug = strtolower((string)preg_replace('/[^a-z0-9]+/i', '-', $appKey));
