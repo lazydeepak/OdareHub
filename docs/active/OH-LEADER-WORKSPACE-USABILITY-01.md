@@ -8501,6 +8501,13 @@ Status: Pass 376 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 377 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 378 — Plan-time material advisory preview (2026-12-29)
+
+- Completes material-audit #3: productionPlanMaterialPreview (required vs projected available at plan date + storage risk per mapped material, pure verdict helper) surfaced as a non-blocking flash suffix on admin plan create + coverage-draft paths (module and app-level controllers). Fail-open: preview failures never affect plan creation; no gates added.
+- Verification: probe 17/17 (incl. verdict cases); `manufacturing-e2e-cycle` + `materials-adapter-isolation` + `mfg-inventory-delegation` PASS; served-bootstrap-loading PASS (35/35); live add-plan page renders; PHPStan/CS clean.
+
+Status: Pass 378 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

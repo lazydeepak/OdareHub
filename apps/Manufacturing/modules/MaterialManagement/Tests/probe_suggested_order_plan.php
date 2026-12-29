@@ -65,5 +65,15 @@ $assert($p['suggested_order_qty'] === 10.0 && $p['suggested_storage_capped'] ===
 $p = $plan(['shortage' => 3, 'projectedAvailable' => -3, 'lead' => 7]);
 $assert($p['suggested_order_by'] === date('Y-m-d'), 'without shortage/demand anchors the order-by date is today');
 
+// ── Plan-time advisory verdict (Pass 378) ──
+$v = MaterialCoverageCalculationService::materialPreviewVerdict(10, 25, 40, 100);
+$assert($v['has_shortage'] === false && $v['storage_risk'] === false && $v['shortage_qty'] === 0.0, 'verdict ok when available covers requirement and storage fits');
+$v = MaterialCoverageCalculationService::materialPreviewVerdict(10, 6, 40, 100);
+$assert($v['has_shortage'] === true && $v['shortage_qty'] === 4.0 && $v['storage_risk'] === false, 'verdict flags shortage with the exact shortfall');
+$v = MaterialCoverageCalculationService::materialPreviewVerdict(10, 6, 140, 100);
+$assert($v['has_shortage'] === true && $v['storage_risk'] === true, 'verdict flags shortage and storage risk independently');
+$v = MaterialCoverageCalculationService::materialPreviewVerdict(10, 6, 9999, 0);
+$assert($v['storage_risk'] === false, 'zero capacity is unlimited storage in the verdict (never at risk)');
+
 echo "\nSuggested order plan probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

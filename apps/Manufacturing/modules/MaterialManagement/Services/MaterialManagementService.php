@@ -1463,6 +1463,117 @@ final class MaterialManagementService
         );
     }
 
+    /**
+     * Advisory material preview for a proposed production plan (Pass 378).
+     *
+     * For each active part-material mapping of the product (effective on
+     * the plan date), required qty = planned x qty-per-part x (1+scrap%);
+     * projected available at the plan date = current available + open
+     * incoming remaining due on/before that date. This deliberately does
+     * not net competing demand lines — the coverage/planning views remain
+     * the authoritative totals; this preview answers only "does this
+     * plan's own requirement fit, and is storage already over capacity?".
+     * Fail-open: invalid input or any read failure returns available=false
+     * with no rows, so advisory can never break plan creation.
+     *
+     * @return array{available:bool,rows:array<int,array<string,mixed>>,shortage_count:int,storage_risk_count:int}
+     */
+    public static function productionPlanMaterialPreview(int $productId, float $plannedQty, string $planDate): array
+    {
+        $empty = ['available' => false, 'rows' => [], 'shortage_count' => 0, 'storage_risk_count' => 0];
+        if ($productId <= 0 || $plannedQty <= 0) {
+            return $empty;
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $planDate);
+        if ($date === false || $date->format('Y-m-d') !== $planDate) {
+            return $empty;
+        }
+
+        try {
+            $mappings = DB::fetchAll(
+                "SELECT
+                    pm.material_id,
+                    COALESCE(NULLIF(pm.qty_per_part, 0), pm.usage_qty, 0) AS qty_per_part,
+                    COALESCE(pm.scrap_pct, 0) AS scrap_pct,
+                    COALESCE(NULLIF(TRIM(m.material_number), ''), m.material_code, '') AS material_number,
+                    m.material_name
+                 FROM part_material_map pm
+                 JOIN materials m ON m.id = pm.material_id
+                 WHERE pm.product_id = ?
+                   AND COALESCE(pm.is_active, 1) = 1
+                   AND (pm.effective_from IS NULL OR pm.effective_from <= ?)
+                   AND (pm.effective_to IS NULL OR pm.effective_to >= ?)
+                 ORDER BY pm.sequence_no ASC, pm.id ASC",
+                [$productId, $planDate, $planDate]
+            ) ?: [];
+        } catch (\Throwable) {
+            return $empty;
+        }
+
+        $rows = [];
+        $shortageCount = 0;
+        $storageRiskCount = 0;
+        foreach ($mappings as $mapping) {
+            if (!is_array($mapping)) {
+                continue;
+            }
+            $materialId = (int)($mapping['material_id'] ?? 0);
+            $requiredQty = round($plannedQty * (float)($mapping['qty_per_part'] ?? 0) * (1 + ((float)($mapping['scrap_pct'] ?? 0) / 100)), 4);
+            if ($materialId <= 0 || $requiredQty <= 0.0001) {
+                continue;
+            }
+            $snapshot = MaterialCoverageCalculationService::currentStockSnapshot($materialId);
+            $onHandQty = (float)($snapshot['on_hand_qty'] ?? 0);
+            $availableQty = (float)($snapshot['available_qty'] ?? 0);
+            $incomingUntil = 0.0;
+            try {
+                $incomingRow = DB::fetchOne(
+                    "SELECT COALESCE(SUM(GREATEST(planned_qty - received_qty, 0)), 0) AS q
+                     FROM material_orders
+                     WHERE material_id = ?
+                       AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'received')
+                       AND expected_delivery_date <> ''
+                       AND expected_delivery_date <= ?",
+                    [$materialId, $planDate]
+                );
+                $incomingUntil = (float)($incomingRow['q'] ?? 0);
+            } catch (\Throwable) {
+                $incomingUntil = 0.0;
+            }
+            $capacityQty = self::effectiveStorageCapacityQty($materialId);
+            $verdict = MaterialCoverageCalculationService::materialPreviewVerdict(
+                $requiredQty,
+                $availableQty + $incomingUntil,
+                $onHandQty + $incomingUntil,
+                $capacityQty
+            );
+            if ($verdict['has_shortage']) {
+                $shortageCount++;
+            }
+            if ($verdict['storage_risk']) {
+                $storageRiskCount++;
+            }
+            $rows[] = [
+                'material_id' => $materialId,
+                'material_number' => (string)($mapping['material_number'] ?? ''),
+                'material_name' => (string)($mapping['material_name'] ?? ''),
+                'required_qty' => round($requiredQty, 2),
+                'projected_available_qty' => round($availableQty + $incomingUntil, 2),
+                'shortage_qty' => $verdict['shortage_qty'],
+                'has_shortage' => $verdict['has_shortage'],
+                'storage_risk' => $verdict['storage_risk'],
+                'storage_capacity_qty' => round($capacityQty, 2),
+            ];
+        }
+
+        return [
+            'available' => true,
+            'rows' => $rows,
+            'shortage_count' => $shortageCount,
+            'storage_risk_count' => $storageRiskCount,
+        ];
+    }
+
     private static function syncCoverageReadOnlyMode(): void
     {
         MaterialCoverageCalculationService::setReadOnlySummaryMode(self::$readOnlySummaryMode);

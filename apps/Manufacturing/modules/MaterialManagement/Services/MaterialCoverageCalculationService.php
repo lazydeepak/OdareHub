@@ -1601,6 +1601,26 @@ final class MaterialCoverageCalculationService
      * Balanced rows); Low alone is Monitor; otherwise no action.
      */
     /**
+     * Advisory verdict for one material requirement against a plan date (pure).
+     *
+     * Shortage is required minus projected available at the plan date;
+     * storage risk is projected physical stock above effective capacity
+     * (zero capacity = unlimited, never at risk). Advisory only — callers
+     * surface it and still proceed.
+     *
+     * @return array{shortage_qty:float,has_shortage:bool,storage_risk:bool}
+     */
+    public static function materialPreviewVerdict(float $requiredQty, float $availableAtDate, float $projectedPhysicalQty, float $storageCapacityQty): array
+    {
+        $shortageQty = round(max(0.0, $requiredQty - $availableAtDate), 2);
+        return [
+            'shortage_qty' => $shortageQty,
+            'has_shortage' => $shortageQty > 0.0001,
+            'storage_risk' => $storageCapacityQty > 0 && $projectedPhysicalQty > $storageCapacityQty + 0.0001,
+        ];
+    }
+
+    /**
      * Suggested order quantity + order-by date for one material (pure).
      *
      * Raw need is the larger of demand shortage and safety-buffer recovery,

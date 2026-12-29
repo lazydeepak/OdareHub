@@ -21,6 +21,7 @@ use Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService;
 
 require_once __DIR__ . '/../ProductionPlanService.php';
 require_once __DIR__ . '/../Services/ProductionPlanRecordAdmissionService.php';
+require_once __DIR__ . '/../../MaterialManagement/Services/MaterialManagementService.php';
 
 /**
  * Responsibility: Administrative production-plan surface — CRUD,
@@ -212,7 +213,7 @@ final class ProductionPlansController
         self::recalculateCoverage([$data['product_id']]);
 
         unset($_SESSION['production_plans_old']);
-        self::flash('ok', 'Production plan created.');
+        self::flash('ok', 'Production plan created.' . self::materialAdvisoryMessage((int)$data['product_id'], (float)$data['planned_qty'], (string)$data['plan_date']));
     }
 
     public static function createDraft(array $input): void
@@ -269,7 +270,7 @@ final class ProductionPlansController
             'notes' => $notes,
             'added_by' => $addedBy,
         ], $context);
-        self::flash('ok', 'Draft production plan created.');
+        self::flash('ok', 'Draft production plan created.' . self::materialAdvisoryMessage($productId, $shortageQty, $planDate));
         header('Location: /production-plans/edit?id=' . $draftId);
         exit;
     }
@@ -667,6 +668,40 @@ final class ProductionPlansController
     private static function tableExists(string $tableName): bool
     {
         return DB::fetchOne("SHOW TABLES LIKE '" . DB::conn()->real_escape_string($tableName) . "'") !== null;
+    }
+
+
+    /**
+     * Non-blocking material advisory suffix for plan-creation flashes
+     * (Pass 378). Empty when the preview is unavailable or clean; never
+     * throws and never alters the plan outcome.
+     */
+    private static function materialAdvisoryMessage(int $productId, float $plannedQty, string $planDate): string
+    {
+        try {
+            $preview = \Plugins\MaterialManagement\Services\MaterialManagementService::productionPlanMaterialPreview($productId, $plannedQty, $planDate);
+        } catch (\Throwable) {
+            return '';
+        }
+        if (($preview['available'] ?? false) !== true || ((int)($preview['shortage_count'] ?? 0) === 0 && (int)($preview['storage_risk_count'] ?? 0) === 0)) {
+            return '';
+        }
+        $parts = ['Material advisory (non-blocking):'];
+        $shown = 0;
+        foreach ((array)($preview['rows'] ?? []) as $row) {
+            if (!is_array($row) || empty($row['has_shortage']) || $shown >= 3) {
+                continue;
+            }
+            $name = trim((string)($row['material_name'] ?? $row['material_number'] ?? ''));
+            if ($name !== '') {
+                $parts[] = $name . ' short by ' . number_format((float)($row['shortage_qty'] ?? 0), 2) . ';';
+                $shown++;
+            }
+        }
+        if ((int)($preview['storage_risk_count'] ?? 0) > 0) {
+            $parts[] = (int)$preview['storage_risk_count'] . ' material(s) over storage capacity';
+        }
+        return ' ' . implode(' ', $parts);
     }
 
     private static function flash(string $key, string $msg): void
