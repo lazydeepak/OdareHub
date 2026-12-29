@@ -27,6 +27,7 @@ require_once __DIR__ . '/Services/OperatorLayerService.php';
 require_once __DIR__ . '/Services/OperatorSurfaceContributionRegistry.php';
 require_once __DIR__ . '/Composers/OperatorRoleHomeComposer.php';
 require_once __DIR__ . '/Services/OperatorLayerSidebarService.php';
+require_once __DIR__ . '/Services/ReportHubService.php';
 require_once __DIR__ . '/Services/LandingPageService.php';
 require_once __DIR__ . '/Services/WorkspaceWrapperRegistry.php';
 require_once APP_ROOT . '/plugins/Base/Services/ResolvedExperienceConsumerService.php';
@@ -116,6 +117,24 @@ $router->get('/apps/shell', function () {
     $landing = WorkspaceWrapperRegistry::landingPath($ctx, $username);
     header('Location: ' . $landing, true, 302);
     exit;
+});
+
+// Report hub: one interface listing every active app report with
+// View / CSV / Print / PDF actions (Pass 381). The hub only links;
+// each destination route keeps its own route + declared-permission gates.
+$router->get('/apps/shell/reports', function () use ($view) {
+    Auth::bootSession();
+    if (!Auth::isLoggedIn()) {
+        Auth::rememberIntendedUrl('/apps/shell/reports');
+        header('Location: /login', true, 302);
+        exit;
+    }
+    $user = Auth::user();
+    $userArr = is_array($user) ? $user : (array)$user;
+    $view->render('shell::reports/hub.php', [
+        'reportGroups' => \Apps\Shell\Services\ReportHubService::reports($userArr),
+    ]);
+    return null;
 });
 
 // Admin layer: /admin with username passed as $_GET['admin_username'] (set by index.php preprocessor)
