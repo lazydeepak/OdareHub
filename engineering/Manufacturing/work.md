@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-29 — Pass 352 Production/processing significant-method docblocks
+
+- Documentation-only increment: added why-focused PHPDoc/inline rationale to the previously undocumented significant methods in `ProductionOperationService` (`applyOperatorMutation`, assignment-scope resolution/normalization, actor mutation eligibility, status canonicalization, workflow capability gates) and `ProcessingOperationService` (`authorizeOperatorMutation`, `updateAssemblyProgress`, attribution label). Documents transaction/locking boundaries, organization/scope invariants (null vs empty scope, sole -1 deny sentinel), reason rules, and immutable assembly production-plan links. Re-scan: 0 undocumented methods in both files (47 + 36 methods). Diff is insertion-only in code (82 insertions, 0 deletions). Verified: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); repo-layout PASS (2 documented warnings); PHPStan clean; CS clean; php-cs-fixer no changes.
+
 ## 2026-12-28 — Pass 351 Code index generator
 
 - Code indexing increment: new deterministic stdlib-only generator `scripts/architecture/generate_code_index.py` producing `docs/architecture/code-index.md` (1,377 lines): summary counts, services (375) and controllers (70) with public-method lists and class-docblock coverage, routes (818), tables from migrations/installers (68), and test/probe inventory (361 files). Excludes vendor/public/storage/generated caches; no secrets-bearing config read. Verified: independent shell count cross-checks agree (apps services 329 + plugins/platform/shared 46 = 375), regeneration is byte-idempotent, repo-layout gate PASS (2 documented warnings), served-bootstrap-loading PASS (35/35). Remaining undocumented classes: 32, all in Studio/platform/plugins (outside Manufacturing Track 2 scope; listed in the index itself).

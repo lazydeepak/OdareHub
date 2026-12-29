@@ -2113,6 +2113,17 @@ final class ProductionOperationService
         return ['allowed' => true, 'reason' => ''];
     }
 
+    /**
+     * Apply a confined production-plan lifecycle mutation.
+     *
+     * Authorization is decided first. `submit` is a workflow action, not a
+     * persisted status, so it delegates to WorkflowTransitionEngine and
+     * returns only when the engine accepts it. Other targets are
+     * canonicalized, reason rules are enforced (short-close, cancel, hold),
+     * and persistence delegates to ProductionPlanService::quickStatusUpdate.
+     *
+     * @throws \RuntimeException Stable operator_* reason code when denied or a required reason is missing.
+     */
     public static function applyOperatorMutation(int $recordId, string $newStatus, ?array $user, string $reason = ''): bool
     {
         $isSubmit = strtolower(trim($newStatus)) === 'submit';
@@ -2994,11 +3005,30 @@ final class ProductionOperationService
         return ['entry_id' => $entryId, 'plan_id' => $planId, 'link_scope' => $linkScope, 'qc_exact' => $qcExact];
     }
 
+    /**
+     * Normalized confined-production assignment scope for $user, or null
+     * when no usable scope can be established.
+     *
+     * Callers must treat null as unavailable/denied, not as an empty-scope
+     * restriction: downstream, empty id lists mean unrestricted. Record-level
+     * admission remains authoritative and must still be applied separately.
+     *
+     * @return array{machine_ids: array<int,int>, part_ids: array<int,int>, denied: bool, can_mutate: bool}|null
+     */
     public static function operatorAssignmentScope(?array $user): ?array
     {
         return self::operatorScope($user);
     }
 
+    /**
+     * Resolve and strictly normalize the operator assignment scope.
+     *
+     * The platform user/access contracts must prove an authenticated user,
+     * Manufacturing assignment/enablement, and production-module access.
+     * Scope ids must be present arrays of positive integers; a sole -1 is
+     * the explicit-deny sentinel, while mixed/malformed values fail closed
+     * as null. Empty validated lists intentionally remain unrestricted.
+     */
     private static function operatorScope(?array $user): ?array
     {
         if (!is_array($user) || (int)($user['id'] ?? 0) <= 0
@@ -3019,6 +3049,8 @@ final class ProductionOperationService
                     return null;
                 }
             }
+            // Keep deny/malformed/unrestricted distinct: empty lists are
+            // widened downstream, so malformed scopes must return null above.
             $denied = false;
             $out = [];
             foreach (['machine_ids', 'part_ids'] as $key) {
@@ -3083,6 +3115,14 @@ final class ProductionOperationService
             && \Plugins\ProductionEntries\Services\ProductionEntryAuthority::explicitlyGranted($context, \Plugins\DispatchEntries\Services\DispatchPreparationService::CAP_DRAFT);
     }
 
+    /**
+     * Actor-level mutation eligibility from a resolved assignment context.
+     *
+     * This is presentation/scope gating only: read-only/display profiles,
+     * roles, or duties deny mutation, malformed authority fields deny, and a
+     * non-empty production profile (or production_leader role) is required.
+     * Per-record admission is still decided by the caller.
+     */
     private static function canMutateFromAssignmentContext(array $context): bool
     {
         $profiles = array_values(array_filter(array_map(static fn ($v): string => strtolower(trim((string)$v)), (array)($context['access_profiles'] ?? []))));
@@ -3137,6 +3177,13 @@ final class ProductionOperationService
         return [$qualified . $column . ' IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids];
     }
 
+    /**
+     * Map confined operator status verbs to persisted plan statuses.
+     *
+     * `resume` intentionally maps to InProgress (the Held state's exit), and
+     * `submit` is intentionally absent: submission is a workflow transition,
+     * not a status value.
+     */
     private static function canonicalOperatorStatus(string $status): ?string
     {
         return match (strtolower(trim($status))) {
@@ -3176,6 +3223,7 @@ final class ProductionOperationService
         };
     }
 
+    /** Cancel capability gate; state/record guards remain authoritative elsewhere. Fails closed on ACL errors. */
     private static function canCancelProductionPlan(?array $user): bool
     {
         try {
@@ -3185,6 +3233,7 @@ final class ProductionOperationService
         }
     }
 
+    /** Hold capability gate; the required Hold reason is enforced on the write path. Fails closed on ACL errors. */
     private static function canHoldProductionPlan(?array $user): bool
     {
         try {
@@ -3194,6 +3243,7 @@ final class ProductionOperationService
         }
     }
 
+    /** Resume capability gate for exiting Hold; fails closed on ACL errors. */
     private static function canResumeProductionPlan(?array $user): bool
     {
         try {
@@ -3203,6 +3253,7 @@ final class ProductionOperationService
         }
     }
 
+    /** Submit capability gate; submission itself still delegates to the workflow engine. Fails closed on ACL errors. */
     private static function canSubmitProductionPlan(?array $user): bool
     {
         try {

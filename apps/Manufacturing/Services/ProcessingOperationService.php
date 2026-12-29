@@ -746,6 +746,18 @@ final class ProcessingOperationService
             || $dashboardType === 'qc_leader';
     }
 
+    /**
+     * Decide whether a confined processing mutation may proceed.
+     *
+     * This is the pre-write gate for assembly/QC creation and status
+     * transitions: scope/module/leader checks run here, and transactional
+     * callers re-evaluate against locked rows before writing. Owned products
+     * require identity-matching organization membership; legacy NULL-org
+     * products rely on assignment scope alone. Read-only; unknown operations
+     * fail closed.
+     *
+     * @return array{allowed: bool, reason: string}
+     */
     public static function authorizeOperatorMutation(string $operation, int $recordId, int $productId, string $newStatus, ?array $user): array
     {
         $scope = self::operatorScope($user);
@@ -873,6 +885,19 @@ final class ProcessingOperationService
         ];
     }
 
+    /**
+     * Record same-day assembly progress for one assembly demand.
+     *
+     * The demand row is locked inside the transaction and its product and
+     * effective quantity are authoritative for authorization and the write,
+     * so a stale form cannot redirect progress to another product. An
+     * optional production-plan link is validated and, once recorded on the
+     * day's entry, immutable. Progress upserts the latest non-cancelled
+     * entry for the plan/date.
+     *
+     * @param array<string,mixed> $input
+     * @throws \RuntimeException When the plan/context is missing or admission/link validation denies the write.
+     */
     public static function updateAssemblyProgress(array $input, ?array $user = null): void
     {
         AssemblyPlanService::ensureSchema();
@@ -2133,6 +2158,12 @@ final class ProcessingOperationService
         return $productId > 0 && ($partIds === [] || in_array($productId, $partIds, true));
     }
 
+    /**
+     * Best-effort attribution label for completed_by fields.
+     *
+     * Authorization never depends on this label; it prefers an explicit user,
+     * falls back to the authenticated user, then email/id, then `system`.
+     */
     private static function currentUserLabel(?array $user): string
     {
         $user = $user ?? Auth::user();

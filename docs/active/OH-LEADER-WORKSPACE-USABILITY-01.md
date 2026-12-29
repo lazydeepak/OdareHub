@@ -8299,6 +8299,14 @@ Status: Pass 347 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 351 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 352 — Production/processing significant-method docblocks (2026-12-29)
+
+- Documentation-only: why-focused method contracts/invariants added for production lifecycle mutation/scope helpers and confined processing mutation/assembly-progress paths; both files now scan 0 undocumented methods (47+36). No behavior/routes/schema/loading changes.
+- Verification: `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); repo-layout PASS; PHPStan/CS clean.
+- Next: significant-method docblocks for QC traceability, then material/inventory transactions, authorization/organization filtering, cross-App contracts, and Studio apply/rollback workflows.
+
+Status: Pass 352 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.
