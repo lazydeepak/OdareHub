@@ -130,7 +130,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
             <div class="report-builder-cards">
               <?php foreach ((array)$merged['rows'] as $mergedRow): ?>
                 <article class="report-builder-card">
-                  <h4><?= e((string)($mergedRow['__source'] ?? '')) ?></h4>
+                  <h3><?= e((string)($mergedRow['__source'] ?? '')) ?></h3>
                   <dl>
                     <?php foreach ($mergedVisibleKeys as $columnKey): ?>
                       <?php $cardValue = $mergedRow[$columnKey] ?? '';
@@ -145,10 +145,11 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           <?php elseif (!empty($merged['rows'])): ?>
             <div class="report-builder-merged-wrap">
               <table>
+                <caption><?= e($tt('reports.builder_merged_caption')) ?></caption>
                 <thead>
                   <tr>
                     <?php foreach ((array)($merged['columns'] ?? []) as $columnKey => $label): ?>
-                      <th><?= e($columnKey === '__source' ? $tt('reports.builder_source_column') : (string)$label) ?></th>
+                      <th scope="col"><?= e($columnKey === '__source' ? $tt('reports.builder_source_column') : (string)$label) ?></th>
                     <?php endforeach; ?>
                   </tr>
                 </thead>

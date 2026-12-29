@@ -165,5 +165,16 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $assert(str_contains($lang, "'reports.builder_layout_cards'") && str_contains($lang, "'reports.builder_source_column'"), $locale . ' catalog carries cards + source-column strings');
 }
 
+// ── Production rounds R1-R4 (Pass 387): provider i18n, table a11y, PDF filters ──
+$mergeServiceSource = (string)file_get_contents(APP_ROOT . '/apps/Shell/Services/ReportMergeService.php');
+$assert(str_contains($mergeServiceSource, 'TITLE_LABEL_KEYS') && str_contains($mergeServiceSource, "function_exists('t')"), 'R1 provider titles/columns localize with guarded fallback');
+$assert(str_contains($viewSource, 'scope="col"') && str_contains($viewSource, 'builder_merged_caption'), 'R2 merged table has caption + column scopes');
+$assert(str_contains($viewSource, '<h3><?= e((string)($mergedRow[') && !str_contains($viewSource, '<h4>'), 'R3 cards use h3 source headings');
+$assert(str_contains($mergeServiceSource, '<h2>Filters</h2>'), 'R4 PDF document lists applied filters');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
+    $assert(str_contains($lang, "'reports.column_status'") && str_contains($lang, "'reports.provider_materials'") && str_contains($lang, "'reports.builder_merged_caption'"), $locale . ' catalog carries R1/R2 strings');
+}
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

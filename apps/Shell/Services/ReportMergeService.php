@@ -45,6 +45,63 @@ final class ReportMergeService
     private const PER_PROVIDER_CAP = 500;
     private const TOTAL_CAP = 2000;
 
+    /** @var array<string,string> Provider title (English fallback) => lang key (R1 i18n). */
+    private const TITLE_LABEL_KEYS = [
+        'Materials & Supply Report' => 'reports.provider_materials',
+        'Daily Orders Report' => 'reports.provider_daily_orders',
+        'Production Plan Next Two Weeks' => 'reports.provider_plans',
+        'Production Queue Report' => 'reports.provider_queue',
+        'QC Entries Report' => 'reports.provider_qc_entries',
+        'Production Entries Report' => 'reports.provider_production_entries',
+        'Parts Report' => 'reports.provider_parts',
+        'Machines Report' => 'reports.provider_machines',
+        'Dispatch Execution' => 'reports.provider_dispatch',
+    ];
+
+    /** @var array<string,string> Column key => lang key; unknown keys keep provider labels. */
+    private const COLUMN_LABEL_KEYS = [
+        'material' => 'reports.column_material',
+        'status' => 'reports.column_status',
+        'on_hand' => 'reports.column_on_hand',
+        'projected_available' => 'reports.column_projected_available',
+        'net_need' => 'reports.column_net_need',
+        'suggested_order' => 'reports.column_suggested_order',
+        'order_by' => 'reports.column_order_by',
+        'date' => 'reports.column_date',
+        'part' => 'reports.column_part',
+        'part_no' => 'reports.column_part_no',
+        'customer' => 'reports.column_customer',
+        'qty' => 'reports.column_qty',
+        'shortage' => 'reports.column_shortage',
+        'machine' => 'reports.column_machine',
+        'planned_qty' => 'reports.column_planned_qty',
+        'coverage_pct' => 'reports.column_coverage_pct',
+        'checked_qty' => 'reports.column_checked_qty',
+        'pass_qty' => 'reports.column_pass_qty',
+        'fail_qty' => 'reports.column_fail_qty',
+        'posted_good' => 'reports.column_posted_good',
+        'section' => 'reports.column_section',
+        'today_jobs' => 'reports.column_today_jobs',
+        'open_jobs' => 'reports.column_open_jobs',
+        'destination' => 'reports.column_destination',
+    ];
+
+    /**
+     * Localized label with English fallback when the catalog/helper is unavailable.
+     */
+    private static function label(string $key, string $fallback): string
+    {
+        if (!function_exists('t')) {
+            return $fallback;
+        }
+        try {
+            $translated = t($key);
+        } catch (\Throwable) {
+            return $fallback;
+        }
+        return (is_string($translated) && $translated !== '' && $translated !== $key) ? $translated : $fallback;
+    }
+
     /**
      * @return array<int,string>
      */
@@ -93,10 +150,29 @@ final class ReportMergeService
         }
 
         $aligned = self::mergeOutputs($outputs);
+        $localizedColumns = [];
+        foreach ($aligned['columns'] as $columnKey => $columnLabel) {
+            $columnLangKey = self::COLUMN_LABEL_KEYS[$columnKey] ?? null;
+            $localizedColumns[$columnKey] = $columnLangKey !== null
+                ? self::label($columnLangKey, (string)$columnLabel)
+                : (string)$columnLabel;
+        }
+        $localizedRows = [];
+        foreach ($aligned['rows'] as $alignedRow) {
+            $sourceTitle = (string)($alignedRow['__source'] ?? '');
+            $sourceLangKey = self::TITLE_LABEL_KEYS[$sourceTitle] ?? null;
+            $alignedRow['__source'] = $sourceLangKey !== null ? self::label($sourceLangKey, $sourceTitle) : $sourceTitle;
+            $localizedRows[] = $alignedRow;
+        }
+        $chartSeries = [];
+        foreach (self::chartSeriesFromOutputs($outputs) as $seriesTitle => $points) {
+            $seriesLangKey = self::TITLE_LABEL_KEYS[$seriesTitle] ?? null;
+            $chartSeries[$seriesLangKey !== null ? self::label($seriesLangKey, $seriesTitle) : $seriesTitle] = $points;
+        }
         return [
-            'columns' => $aligned['columns'],
-            'rows' => $aligned['rows'],
-            'chartSeries' => self::chartSeriesFromOutputs($outputs),
+            'columns' => $localizedColumns,
+            'rows' => $localizedRows,
+            'chartSeries' => $chartSeries,
             'unmapped' => $unmapped,
             'notices' => $notices,
             'truncated' => $aligned['truncated'],
@@ -205,6 +281,28 @@ final class ReportMergeService
             . '</style></head><body>';
         $html .= '<h1>Reports Hub — ' . $esc((string)($state['mode'] ?? 'sections')) . ' view</h1>';
         $html .= '<p>Generated ' . $esc(date('Y-m-d H:i:s')) . '</p>';
+        $pdfGlobalFilters = is_array($state['globalFilters'] ?? null) ? $state['globalFilters'] : [];
+        $pdfPerSource = is_array($state['perSourceFilters'] ?? null) ? $state['perSourceFilters'] : [];
+        $filterItems = [];
+        foreach ($pdfGlobalFilters as $filterName => $filterValue) {
+            if (trim((string)$filterValue) !== '') {
+                $filterItems[] = 'All sources: ' . $filterName . ' = ' . $filterValue;
+            }
+        }
+        foreach ($pdfPerSource as $sourceKey => $sourceFilters) {
+            foreach ((array)$sourceFilters as $filterName => $filterValue) {
+                if (trim((string)$filterValue) !== '') {
+                    $filterItems[] = $sourceKey . ': ' . $filterName . ' = ' . $filterValue;
+                }
+            }
+        }
+        if ($filterItems !== []) {
+            $html .= '<h2>Filters</h2><ul>';
+            foreach ($filterItems as $filterItem) {
+                $html .= '<li>' . $esc($filterItem) . '</li>';
+            }
+            $html .= '</ul>';
+        }
 
         $rows = is_array($merged['rows'] ?? null) ? $merged['rows'] : [];
         $columns = is_array($merged['columns'] ?? null) ? $merged['columns'] : [];
