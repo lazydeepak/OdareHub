@@ -57,6 +57,13 @@
   .report-builder-chart-row{grid-template-columns:1fr}
   .report-builder-top>label{flex:1 1 auto}
 }
+/* Hub table at small viewports (Pass 420): hide Module column so report
+   actions stay visible without horizontal hunting; keys wrap instead. */
+@media (max-width:640px){
+  .report-hub-table th:nth-child(2), .report-hub-table td:nth-child(2){display:none}
+  .report-hub-table td .muted{overflow-wrap:anywhere}
+  .report-hub-table .btn{margin:2px 4px 2px 0}
+}
 @media print{
   .report-builder-top,.report-builder-filters,.section-head,.report-builder-section-head .btn{display:none !important}
   .report-builder-body{display:block}

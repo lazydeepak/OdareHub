@@ -684,6 +684,8 @@ option,optgroup{background-color:var(--panel);color:var(--text)}
 
 .dashboard-top {
                     width: 100%;
+                    max-width: 100%;
+                    box-sizing: border-box;
                     border: 1px solid var(--shell-surface-border);
                     border-radius: 16px;
                     background: var(--shell-surface-bg);

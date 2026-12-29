@@ -26,7 +26,7 @@ $reportGroups = is_array($reportGroups ?? null) ? $reportGroups : [];
   <?php foreach ($reportGroups as $appLabel => $rows): ?>
     <h3 class="u-mt-10"><?= e((string)$appLabel) ?> <span class="muted">(<?= (int)count((array)$rows) ?>)</span></h3>
     <div class="table-wrap u-mt-10">
-      <table>
+      <table class="report-hub-table">
         <thead>
           <tr>
             <th><?= e($tt('reports.hub_column_report')) ?></th>

@@ -8651,6 +8651,12 @@ Status: Pass 418 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 419 implemented and pushed directly on `main` (closeout records). Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 420 — Dark-mode + 375/320px audit (OH-DARKMODE-SMALL-VIEWPORT-AUDIT) (2026-12-29)
+
+- Disposable Playwright qualification across operator/leader surfaces (Production, Machines, QC, Materials, Planning/demand+coverage, Shift Handoff, Work Entry) plus Report Hub/Builder, at 375px and 320px in light and dark: 68 operator + 8 admin checks, overflow/clipped/fatal all zero, focus indicators present, unlabeled controls zero after fixes. Three demonstrated defects fixed in owning layers: .dashboard-top box-sizing overflow (326px box at 320px viewport clipping dashboard heading), hub table actions off-screen at 375px (≤640px rules: Module column hidden, wrapped actions), topbar overflow selects missing label association (id+for added). Light-theme body contrast sampler flag assessed as transparent-background measurement artifact (muted text 5.2:1 on real surface; screenshots readable). Full evidence in docs/active/OH-DARKMODE-SMALL-VIEWPORT-AUDIT.md. No Core/schema/permission changes; staged disposable env torn down.
+
+Status: Pass 420 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

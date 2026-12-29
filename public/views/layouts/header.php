@@ -2,7 +2,10 @@
 declare(strict_types=1);
 
 if (!function_exists('e')) {
-  function e(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
+    function e(string $s): string
+    {
+        return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+    }
 }
 
 $loggedIn = \App\Core\Auth::isLoggedIn();
@@ -11,13 +14,13 @@ $isAdmin = function_exists('base_is_admin_user') ? base_is_admin_user($user) : (
 $canAccessBase = function_exists('base_can_access_builder') ? base_can_access_builder($user) : $isAdmin;
 $notificationServicePath = APP_ROOT . '/plugins/Base/Services/NotificationService.php';
 if (is_file($notificationServicePath)) {
-  require_once $notificationServicePath;
+    require_once $notificationServicePath;
 }
 $unreadNotifications = 0;
 $recentHeaderNotifications = [];
 if ($loggedIn && class_exists('\Plugins\\Base\\Services\\NotificationService')) {
-  $unreadNotifications = (int)\Plugins\Base\Services\NotificationService::unreadCountForUser($user);
-  $recentHeaderNotifications = (array)\Plugins\Base\Services\NotificationService::recentForUser($user, 6, true);
+    $unreadNotifications = (int)\Plugins\Base\Services\NotificationService::unreadCountForUser($user);
+    $recentHeaderNotifications = (array)\Plugins\Base\Services\NotificationService::recentForUser($user, 6, true);
 }
 $headerNotificationGroups = [
   'action_required' => [],
@@ -26,13 +29,13 @@ $headerNotificationGroups = [
   'system' => [],
 ];
 if ($recentHeaderNotifications !== [] && class_exists('\\Plugins\\Base\\Services\\NotificationService')) {
-  foreach ($recentHeaderNotifications as $note) {
-    $group = \Plugins\Base\Services\NotificationService::signalGroup((array)$note);
-    if (!isset($headerNotificationGroups[$group])) {
-      $group = 'system';
+    foreach ($recentHeaderNotifications as $note) {
+        $group = \Plugins\Base\Services\NotificationService::signalGroup((array)$note);
+        if (!isset($headerNotificationGroups[$group])) {
+            $group = 'system';
+        }
+        $headerNotificationGroups[$group][] = $note;
     }
-    $headerNotificationGroups[$group][] = $note;
-  }
 }
 $devToolsEnabled = function_exists('app_dev_tools_enabled') ? app_dev_tools_enabled() : false;
 $platformMode = function_exists('platform_mode') ? (string)platform_mode() : 'production';
@@ -45,23 +48,23 @@ $currency = current_currency();
 $homeLauncherApps = [];
 $userDashboardTypeGlobal = 'operator';
 if ($loggedIn && function_exists('platform_user_runtime_facade')) {
-  try {
-    $ctx = \Apps\Platform\Services\UserAssignmentContext::context()->resolveUserContext($user);
-    $homeLauncherApps = array_values((array)($ctx['active_assigned_apps'] ?? []));
-    $authorityRoleGlobal = strtolower(trim((string)($ctx['authority_role'] ?? 'app_user')));
-    $userDashboardTypeGlobal = strtolower(trim((string)($ctx['dashboard_type'] ?? 'operator')));
-    if ($authorityRoleGlobal === 'platform_admin' && !in_array('platform', $homeLauncherApps, true)) {
-      array_unshift($homeLauncherApps, 'platform');
+    try {
+        $ctx = \Apps\Platform\Services\UserAssignmentContext::context()->resolveUserContext($user);
+        $homeLauncherApps = array_values((array)($ctx['active_assigned_apps'] ?? []));
+        $authorityRoleGlobal = strtolower(trim((string)($ctx['authority_role'] ?? 'app_user')));
+        $userDashboardTypeGlobal = strtolower(trim((string)($ctx['dashboard_type'] ?? 'operator')));
+        if ($authorityRoleGlobal === 'platform_admin' && !in_array('platform', $homeLauncherApps, true)) {
+            array_unshift($homeLauncherApps, 'platform');
+        }
+    } catch (\Throwable $e) {
+        $homeLauncherApps = [];
+        $authorityRoleGlobal = 'app_user';
+        $userDashboardTypeGlobal = 'operator';
     }
-  } catch (\Throwable $e) {
+} else {
     $homeLauncherApps = [];
     $authorityRoleGlobal = 'app_user';
     $userDashboardTypeGlobal = 'operator';
-  }
-} else {
-  $homeLauncherApps = [];
-  $authorityRoleGlobal = 'app_user';
-  $userDashboardTypeGlobal = 'operator';
 }
 $normalizeCssPath = __DIR__ . '/../../assets/normalize.css';
 $appCssPath = __DIR__ . '/../../assets/app.css';
@@ -93,60 +96,60 @@ $defaultHomeUrl = function_exists('default_home_route') ? default_home_route() :
 
 $shellRuntimeMenuComposerPath = APP_ROOT . '/apps/Shell/Services/ShellRuntimeMenuComposer.php';
 if (is_file($shellRuntimeMenuComposerPath)) {
-  require_once $shellRuntimeMenuComposerPath;
+    require_once $shellRuntimeMenuComposerPath;
 }
 
 $themePreferenceServicePath = APP_ROOT . '/apps/Shell/Services/ThemePreferenceService.php';
 if (is_file($themePreferenceServicePath)) {
-  require_once $themePreferenceServicePath;
+    require_once $themePreferenceServicePath;
 }
 
 $shellOverlayFrameworkPath = APP_ROOT . '/apps/Shell/Services/ShellOverlayFramework.php';
 if (is_file($shellOverlayFrameworkPath)) {
-  require_once $shellOverlayFrameworkPath;
+    require_once $shellOverlayFrameworkPath;
 }
 
 $publicAccountOverflowAdapterPath = APP_ROOT . '/apps/Shell/Overlay/Compatibility/Adapters/PublicSurface/PublicAccountOverflowAdapter.php';
 if (is_file($publicAccountOverflowAdapterPath)) {
-  require_once $publicAccountOverflowAdapterPath;
+    require_once $publicAccountOverflowAdapterPath;
 }
 
 $publicNotificationsDropdownAdapterPath = APP_ROOT . '/apps/Shell/Overlay/Compatibility/Adapters/PublicSurface/PublicNotificationsDropdownAdapter.php';
 if (is_file($publicNotificationsDropdownAdapterPath)) {
-  require_once $publicNotificationsDropdownAdapterPath;
+    require_once $publicNotificationsDropdownAdapterPath;
 }
 
 $publicAdminActionDropdownAdapterPath = APP_ROOT . '/apps/Shell/Overlay/Compatibility/Adapters/PublicSurface/PublicAdminActionDropdownAdapter.php';
 if (is_file($publicAdminActionDropdownAdapterPath)) {
-  require_once $publicAdminActionDropdownAdapterPath;
+    require_once $publicAdminActionDropdownAdapterPath;
 }
 
 $publicTopbarSearchResultsAdapterPath = APP_ROOT . '/apps/Shell/Overlay/Compatibility/Adapters/PublicSurface/PublicTopbarSearchResultsAdapter.php';
 if (is_file($publicTopbarSearchResultsAdapterPath)) {
-  require_once $publicTopbarSearchResultsAdapterPath;
+    require_once $publicTopbarSearchResultsAdapterPath;
 }
 
 $publicMobileSidebarDrawerAdapterPath = APP_ROOT . '/apps/Shell/Overlay/Compatibility/Adapters/PublicSurface/PublicMobileSidebarDrawerAdapter.php';
 if (is_file($publicMobileSidebarDrawerAdapterPath)) {
-  require_once $publicMobileSidebarDrawerAdapterPath;
+    require_once $publicMobileSidebarDrawerAdapterPath;
 }
 
 $cameraScanOverlayAdapterPath = APP_ROOT . '/apps/Shell/Overlay/Compatibility/Adapters/Shared/CameraScanOverlayAdapter.php';
 if (is_file($cameraScanOverlayAdapterPath)) {
-  require_once $cameraScanOverlayAdapterPath;
+    require_once $cameraScanOverlayAdapterPath;
 }
 
 $engineeringWorkspaceResolverPath = APP_ROOT . '/platform/Security/EngineeringWorkspaceResolver.php';
 if (is_file($engineeringWorkspaceResolverPath)) {
-  require_once $engineeringWorkspaceResolverPath;
+    require_once $engineeringWorkspaceResolverPath;
 }
 $platformAuthorityPath = APP_ROOT . '/platform/Security/PlatformAuthority.php';
 if (is_file($platformAuthorityPath)) {
-  require_once $platformAuthorityPath;
+    require_once $platformAuthorityPath;
 }
 $engineeringWorkspacePageContextResolverPath = APP_ROOT . '/platform/Security/EngineeringWorkspacePageContextResolver.php';
 if (is_file($engineeringWorkspacePageContextResolverPath)) {
-  require_once $engineeringWorkspacePageContextResolverPath;
+    require_once $engineeringWorkspacePageContextResolverPath;
 }
 
 $themeChoices = class_exists('\Apps\\Shell\\Services\\ThemePreferenceService')
@@ -167,122 +170,122 @@ $defaultEffectiveTheme = $defaultThemeMode === 'light' ? 'light' : 'dark';
 $sidebarSections = [];
 $homeUrl = $loggedIn ? $defaultHomeUrl : '/';
 if (class_exists('\\Apps\\Shell\\Services\\BrandIdentityService')) {
-  $brandIdentity = \Apps\Shell\Services\BrandIdentityService::runtime();
-  $instanceName = $brandIdentity['instance_name'];
+    $brandIdentity = \Apps\Shell\Services\BrandIdentityService::runtime();
+    $instanceName = $brandIdentity['instance_name'];
 } else {
-  $instanceName = function_exists('app_display_name') ? app_display_name() : t('app.name');
-  if (defined('APP_NAME') && strcasecmp(trim((string)$instanceName), 'ERP' . ' Engine') === 0) {
-    $instanceName = (string)APP_NAME;
-  }
+    $instanceName = function_exists('app_display_name') ? app_display_name() : t('app.name');
+    if (defined('APP_NAME') && strcasecmp(trim((string)$instanceName), 'ERP' . ' Engine') === 0) {
+        $instanceName = (string)APP_NAME;
+    }
 }
 $accountDisplayName = 'Guest';
 if ($loggedIn && is_array($user)) {
-  $accountDisplayName = trim((string)($user['display_name'] ?? ''));
-  if ($accountDisplayName === '') {
-    $accountDisplayName = trim((string)($user['full_name'] ?? ''));
-  }
-  if ($accountDisplayName === '') {
-    $accountDisplayName = trim((string)($user['name'] ?? ''));
-  }
-  if ($accountDisplayName === '') {
-    $accountDisplayName = trim((string)($user['email'] ?? 'User'));
-  }
+    $accountDisplayName = trim((string)($user['display_name'] ?? ''));
+    if ($accountDisplayName === '') {
+        $accountDisplayName = trim((string)($user['full_name'] ?? ''));
+    }
+    if ($accountDisplayName === '') {
+        $accountDisplayName = trim((string)($user['name'] ?? ''));
+    }
+    if ($accountDisplayName === '') {
+        $accountDisplayName = trim((string)($user['email'] ?? 'User'));
+    }
 }
 $accountSecondaryLabel = $loggedIn && is_array($user) ? trim((string)($user['email'] ?? '')) : '';
 $showAccountSecondaryLabel = $accountSecondaryLabel !== ''
   && strcasecmp($accountSecondaryLabel, $accountDisplayName) !== 0;
 $switchToOperatorUrl = '/u';
 if ($loggedIn && is_array($user)) {
-  $usernameForOperator = '';
-  if (class_exists('\\Apps\\Shell\\Services\\WorkspaceWrapperRegistry')) {
-    $usernameForOperator = \Apps\Shell\Services\WorkspaceWrapperRegistry::handleFromIdentity([
-      'username' => (string)($user['username'] ?? $user['user_name'] ?? ''),
-      'email' => (string)($user['email'] ?? ''),
-    ]);
-  } else {
-    $usernameForOperator = trim((string)($user['username'] ?? $user['user_name'] ?? ''));
-    if ($usernameForOperator === '') {
-      $emailForOperator = trim((string)($user['email'] ?? ''));
-      if ($emailForOperator !== '' && str_contains($emailForOperator, '@')) {
-        $usernameForOperator = (string)strstr($emailForOperator, '@', true);
-      }
+    $usernameForOperator = '';
+    if (class_exists('\\Apps\\Shell\\Services\\WorkspaceWrapperRegistry')) {
+        $usernameForOperator = \Apps\Shell\Services\WorkspaceWrapperRegistry::handleFromIdentity([
+          'username' => (string)($user['username'] ?? $user['user_name'] ?? ''),
+          'email' => (string)($user['email'] ?? ''),
+        ]);
+    } else {
+        $usernameForOperator = trim((string)($user['username'] ?? $user['user_name'] ?? ''));
+        if ($usernameForOperator === '') {
+            $emailForOperator = trim((string)($user['email'] ?? ''));
+            if ($emailForOperator !== '' && str_contains($emailForOperator, '@')) {
+                $usernameForOperator = (string)strstr($emailForOperator, '@', true);
+            }
+        }
     }
-  }
-  if ($usernameForOperator !== '') {
-    $switchToOperatorUrl = '/u/' . rawurlencode($usernameForOperator) . '/dashboard';
-  }
+    if ($usernameForOperator !== '') {
+        $switchToOperatorUrl = '/u/' . rawurlencode($usernameForOperator) . '/dashboard';
+    }
 }
 $accountInitials = 'GU';
 if ($accountDisplayName !== '') {
-  $initialParts = preg_split('/\s+/', trim($accountDisplayName)) ?: [];
-  $letters = [];
-  foreach ($initialParts as $part) {
-    if ($part === '') {
-      continue;
+    $initialParts = preg_split('/\s+/', trim($accountDisplayName)) ?: [];
+    $letters = [];
+    foreach ($initialParts as $part) {
+        if ($part === '') {
+            continue;
+        }
+        $letters[] = strtoupper(substr($part, 0, 1));
+        if (count($letters) === 2) {
+            break;
+        }
     }
-    $letters[] = strtoupper(substr($part, 0, 1));
-    if (count($letters) === 2) {
-      break;
+    if (count($letters) === 1) {
+        $singleToken = preg_replace('/[^a-z0-9]/i', '', (string)$initialParts[0]) ?? '';
+        $accountInitials = strtoupper(substr($singleToken !== '' ? $singleToken : $accountDisplayName, 0, 2));
+    } else {
+        $accountInitials = $letters === []
+          ? strtoupper(substr($accountDisplayName, 0, 2))
+          : implode('', $letters);
     }
-  }
-  if (count($letters) === 1) {
-    $singleToken = preg_replace('/[^a-z0-9]/i', '', (string)$initialParts[0]) ?? '';
-    $accountInitials = strtoupper(substr($singleToken !== '' ? $singleToken : $accountDisplayName, 0, 2));
-  } else {
-    $accountInitials = $letters === []
-      ? strtoupper(substr($accountDisplayName, 0, 2))
-      : implode('', $letters);
-  }
 }
 $sidebarSlug = static function (string $value): string {
-  $normalized = strtolower(trim($value));
-  $normalized = preg_replace('/[^a-z0-9]+/', '-', $normalized) ?? '';
-  $normalized = trim($normalized, '-');
-  return $normalized !== '' ? $normalized : 'generic';
+    $normalized = strtolower(trim($value));
+    $normalized = preg_replace('/[^a-z0-9]+/', '-', $normalized) ?? '';
+    $normalized = trim($normalized, '-');
+    return $normalized !== '' ? $normalized : 'generic';
 };
 $sidebarUsageScope = $loggedIn
   ? 'user-' . substr(sha1((string)($user['email'] ?? ($user['id'] ?? 'logged-in'))), 0, 12)
   : 'guest';
 if (class_exists('\Apps\Shell\Services\ShellRuntimeMenuComposer')) {
-  $sidebarPayload = \Apps\Shell\Services\ShellRuntimeMenuComposer::compose([
-    'loggedIn' => $loggedIn,
-    'user' => $user,
-    'isAdmin' => $isAdmin,
-    'canAccessBase' => $canAccessBase,
-    'devToolsEnabled' => $devToolsEnabled,
-    'currentPath' => $currentPath,
-  ]);
-  $sidebarSections = (array)($sidebarPayload['sections'] ?? []);
+    $sidebarPayload = \Apps\Shell\Services\ShellRuntimeMenuComposer::compose([
+      'loggedIn' => $loggedIn,
+      'user' => $user,
+      'isAdmin' => $isAdmin,
+      'canAccessBase' => $canAccessBase,
+      'devToolsEnabled' => $devToolsEnabled,
+      'currentPath' => $currentPath,
+    ]);
+    $sidebarSections = (array)($sidebarPayload['sections'] ?? []);
 }
 
 $assignmentRoutePolicy = null;
 if ($loggedIn && function_exists('platform_user_access_policy_contract')) {
-  try {
-    $candidate = platform_user_access_policy_contract();
-    if (is_object($candidate)) {
-      $assignmentRoutePolicy = $candidate;
+    try {
+        $candidate = platform_user_access_policy_contract();
+        if (is_object($candidate)) {
+            $assignmentRoutePolicy = $candidate;
+        }
+    } catch (\Throwable $e) {
+        $assignmentRoutePolicy = null;
     }
-  } catch (\Throwable $e) {
-    $assignmentRoutePolicy = null;
-  }
 }
 
 $isSidebarRouteAllowed = static function ($policy, ?array $userCtx, string $url): bool {
-  $path = trim((string)parse_url($url, PHP_URL_PATH));
-  if ($path === '' || $path === '#') {
-    return true;
-  }
+    $path = trim((string)parse_url($url, PHP_URL_PATH));
+    if ($path === '' || $path === '#') {
+        return true;
+    }
 
-  if (!is_object($policy)) {
-    return true;
-  }
+    if (!is_object($policy)) {
+        return true;
+    }
 
-  try {
-    $decision = $policy->routeAccessDecision($userCtx, $path, 'GET');
-    return (bool)($decision['allowed'] ?? false);
-  } catch (\Throwable $e) {
-    return true;
-  }
+    try {
+        $decision = $policy->routeAccessDecision($userCtx, $path, 'GET');
+        return (bool)($decision['allowed'] ?? false);
+    } catch (\Throwable $e) {
+        return true;
+    }
 };
 
 $manufacturingActionLinks = [];
@@ -297,24 +300,24 @@ $quickNavigationSpecs = [
 ];
 $quickNavigationLinks = [];
 foreach ($quickNavigationSpecs as $spec) {
-  if (!is_array($spec)) {
-    continue;
-  }
+    if (!is_array($spec)) {
+        continue;
+    }
 
-  $url = trim((string)($spec['url'] ?? ''));
-  if ($url === '') {
-    continue;
-  }
+    $url = trim((string)($spec['url'] ?? ''));
+    if ($url === '') {
+        continue;
+    }
 
-  if (!$isSidebarRouteAllowed($assignmentRoutePolicy, is_array($user) ? $user : null, $url)) {
-    continue;
-  }
+    if (!$isSidebarRouteAllowed($assignmentRoutePolicy, is_array($user) ? $user : null, $url)) {
+        continue;
+    }
 
-  $quickNavigationLinks[] = [
-    'label' => trim((string)($spec['label'] ?? 'Link')),
-    'url' => $url,
-    'icon' => trim((string)($spec['icon'] ?? '🔗')),
-  ];
+    $quickNavigationLinks[] = [
+      'label' => trim((string)($spec['label'] ?? 'Link')),
+      'url' => $url,
+      'icon' => trim((string)($spec['icon'] ?? '🔗')),
+    ];
 }
 
 $platformAdminPanelUrl = '/apps/platform';
@@ -323,206 +326,206 @@ $showAdminSystemShortcut = $authorityRoleGlobal === 'platform_admin'
 
 $filteredSidebarSections = [];
 foreach ($sidebarSections as $section) {
-  if (!is_array($section)) {
-    continue;
-  }
-
-  $groups = [];
-  foreach ((array)($section['groups'] ?? []) as $group) {
-    if (!is_array($group)) {
-      continue;
-    }
-
-    $visibleItems = [];
-    foreach ((array)($group['items'] ?? []) as $item) {
-      if (!is_array($item)) {
+    if (!is_array($section)) {
         continue;
-      }
+    }
 
-      $renderType = trim((string)($item['render_type'] ?? ''));
-      if ($renderType !== '') {
-        $visibleItems[] = $item;
+    $groups = [];
+    foreach ((array)($section['groups'] ?? []) as $group) {
+        if (!is_array($group)) {
+            continue;
+        }
+
+        $visibleItems = [];
+        foreach ((array)($group['items'] ?? []) as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $renderType = trim((string)($item['render_type'] ?? ''));
+            if ($renderType !== '') {
+                $visibleItems[] = $item;
+                continue;
+            }
+
+            $url = trim((string)($item['url'] ?? ''));
+            if ($url !== '' && !$isSidebarRouteAllowed($assignmentRoutePolicy, is_array($user) ? $user : null, $url)) {
+                continue;
+            }
+
+            $visibleItems[] = $item;
+        }
+
+        if ($visibleItems === []) {
+            continue;
+        }
+
+        $group['items'] = $visibleItems;
+        $group['is_active'] = false;
+        foreach ($visibleItems as $visibleItem) {
+            if (!empty($visibleItem['is_active'])) {
+                $group['is_active'] = true;
+                break;
+            }
+        }
+        $group['is_open'] = $group['is_active'] || !empty($group['is_open']);
+        $groups[] = $group;
+    }
+
+    if ($groups === []) {
         continue;
-      }
-
-      $url = trim((string)($item['url'] ?? ''));
-      if ($url !== '' && !$isSidebarRouteAllowed($assignmentRoutePolicy, is_array($user) ? $user : null, $url)) {
-        continue;
-      }
-
-      $visibleItems[] = $item;
     }
 
-    if ($visibleItems === []) {
-      continue;
-    }
-
-    $group['items'] = $visibleItems;
-    $group['is_active'] = false;
-    foreach ($visibleItems as $visibleItem) {
-      if (!empty($visibleItem['is_active'])) {
-        $group['is_active'] = true;
-        break;
-      }
-    }
-    $group['is_open'] = $group['is_active'] || !empty($group['is_open']);
-    $groups[] = $group;
-  }
-
-  if ($groups === []) {
-    continue;
-  }
-
-  $section['groups'] = $groups;
-  $filteredSidebarSections[] = $section;
+    $section['groups'] = $groups;
+    $filteredSidebarSections[] = $section;
 }
 
 $sidebarSections = $filteredSidebarSections;
 
 $currentAppFromPath = '';
 if (preg_match('#^/apps/([^/]+)#i', $currentPath, $pathMatches) === 1) {
-  $currentAppFromPath = strtolower(trim((string)($pathMatches[1] ?? '')));
+    $currentAppFromPath = strtolower(trim((string)($pathMatches[1] ?? '')));
 }
 
 $dynamicActionCandidates = [];
 $dynamicActionSeen = [];
 foreach ($sidebarSections as $section) {
-  if (!is_array($section)) {
-    continue;
-  }
-
-  $sectionGroups = (array)($section['groups'] ?? []);
-  $sectionIsActive = false;
-  foreach ($sectionGroups as $sectionGroup) {
-    if (is_array($sectionGroup) && !empty($sectionGroup['is_active'])) {
-      $sectionIsActive = true;
-      break;
-    }
-  }
-
-  foreach ($sectionGroups as $group) {
-    if (!is_array($group)) {
-      continue;
+    if (!is_array($section)) {
+        continue;
     }
 
-    $groupIsActive = !empty($group['is_active']);
-    foreach ((array)($group['items'] ?? []) as $item) {
-      if (!is_array($item)) {
-        continue;
-      }
-
-      if (trim((string)($item['render_type'] ?? '')) !== '') {
-        continue;
-      }
-
-      $url = trim((string)($item['url'] ?? ''));
-      $label = trim((string)($item['label'] ?? ''));
-      if ($url === '' || $label === '') {
-        continue;
-      }
-
-      if (!$isSidebarRouteAllowed($assignmentRoutePolicy, is_array($user) ? $user : null, $url)) {
-        continue;
-      }
-
-      $path = strtolower(trim((string)parse_url($url, PHP_URL_PATH)));
-      $style = (array)($item['style'] ?? []);
-      $isActionItem = !empty($style['is_action']);
-      $matchesCurrentApp = $currentAppFromPath !== '' && str_starts_with($path, '/apps/' . $currentAppFromPath);
-      $looksLikeAction = preg_match('#/(add|create|new|import|export|approve|plan|dispatch|receipt|receive|entry|entries)(/|$)#i', $path) === 1;
-
-      if (!$isActionItem && !$matchesCurrentApp && !$groupIsActive && !$sectionIsActive && !$looksLikeAction) {
-        continue;
-      }
-
-      $seenKey = strtolower($label . '|' . $url);
-      if ($seenKey !== '' && isset($dynamicActionSeen[$seenKey])) {
-        continue;
-      }
-      if ($seenKey !== '') {
-        $dynamicActionSeen[$seenKey] = true;
-      }
-
-      $score = 0;
-      if (!empty($item['is_active'])) {
-        $score += 60;
-      }
-      if ($matchesCurrentApp) {
-        $score += 40;
-      }
-      if ($isActionItem) {
-        $score += 30;
-      }
-      if ($groupIsActive || $sectionIsActive) {
-        $score += 20;
-      }
-      if ($looksLikeAction) {
-        $score += 10;
-      }
-
-      $dynamicActionCandidates[] = [
-        'label' => $label,
-        'hint' => trim((string)($item['description'] ?? $item['title'] ?? '')),
-        'url' => $url,
-        'icon' => trim((string)($item['icon'] ?? '')) !== '' ? trim((string)$item['icon']) : '⚡',
-        '_score' => $score,
-      ];
+    $sectionGroups = (array)($section['groups'] ?? []);
+    $sectionIsActive = false;
+    foreach ($sectionGroups as $sectionGroup) {
+        if (is_array($sectionGroup) && !empty($sectionGroup['is_active'])) {
+            $sectionIsActive = true;
+            break;
+        }
     }
-  }
+
+    foreach ($sectionGroups as $group) {
+        if (!is_array($group)) {
+            continue;
+        }
+
+        $groupIsActive = !empty($group['is_active']);
+        foreach ((array)($group['items'] ?? []) as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            if (trim((string)($item['render_type'] ?? '')) !== '') {
+                continue;
+            }
+
+            $url = trim((string)($item['url'] ?? ''));
+            $label = trim((string)($item['label'] ?? ''));
+            if ($url === '' || $label === '') {
+                continue;
+            }
+
+            if (!$isSidebarRouteAllowed($assignmentRoutePolicy, is_array($user) ? $user : null, $url)) {
+                continue;
+            }
+
+            $path = strtolower(trim((string)parse_url($url, PHP_URL_PATH)));
+            $style = (array)($item['style'] ?? []);
+            $isActionItem = !empty($style['is_action']);
+            $matchesCurrentApp = $currentAppFromPath !== '' && str_starts_with($path, '/apps/' . $currentAppFromPath);
+            $looksLikeAction = preg_match('#/(add|create|new|import|export|approve|plan|dispatch|receipt|receive|entry|entries)(/|$)#i', $path) === 1;
+
+            if (!$isActionItem && !$matchesCurrentApp && !$groupIsActive && !$sectionIsActive && !$looksLikeAction) {
+                continue;
+            }
+
+            $seenKey = strtolower($label . '|' . $url);
+            if ($seenKey !== '' && isset($dynamicActionSeen[$seenKey])) {
+                continue;
+            }
+            if ($seenKey !== '') {
+                $dynamicActionSeen[$seenKey] = true;
+            }
+
+            $score = 0;
+            if (!empty($item['is_active'])) {
+                $score += 60;
+            }
+            if ($matchesCurrentApp) {
+                $score += 40;
+            }
+            if ($isActionItem) {
+                $score += 30;
+            }
+            if ($groupIsActive || $sectionIsActive) {
+                $score += 20;
+            }
+            if ($looksLikeAction) {
+                $score += 10;
+            }
+
+            $dynamicActionCandidates[] = [
+              'label' => $label,
+              'hint' => trim((string)($item['description'] ?? $item['title'] ?? '')),
+              'url' => $url,
+              'icon' => trim((string)($item['icon'] ?? '')) !== '' ? trim((string)$item['icon']) : '⚡',
+              '_score' => $score,
+            ];
+        }
+    }
 }
 
 if ($dynamicActionCandidates !== []) {
-  usort($dynamicActionCandidates, static function (array $a, array $b): int {
-    $scoreA = (int)($a['_score'] ?? 0);
-    $scoreB = (int)($b['_score'] ?? 0);
-    if ($scoreA !== $scoreB) {
-      return $scoreB <=> $scoreA;
-    }
-    return strcasecmp((string)($a['label'] ?? ''), (string)($b['label'] ?? ''));
-  });
+    usort($dynamicActionCandidates, static function (array $a, array $b): int {
+        $scoreA = (int)($a['_score'] ?? 0);
+        $scoreB = (int)($b['_score'] ?? 0);
+        if ($scoreA !== $scoreB) {
+            return $scoreB <=> $scoreA;
+        }
+        return strcasecmp((string)($a['label'] ?? ''), (string)($b['label'] ?? ''));
+    });
 
-  foreach ($dynamicActionCandidates as $candidate) {
-    $manufacturingActionLinks[] = [
-      'label' => trim((string)($candidate['label'] ?? '')),
-      'hint' => trim((string)($candidate['hint'] ?? '')),
-      'url' => trim((string)($candidate['url'] ?? '')),
-      'icon' => trim((string)($candidate['icon'] ?? '⚡')),
-    ];
-    if (count($manufacturingActionLinks) >= 8) {
-      break;
+    foreach ($dynamicActionCandidates as $candidate) {
+        $manufacturingActionLinks[] = [
+          'label' => trim((string)($candidate['label'] ?? '')),
+          'hint' => trim((string)($candidate['hint'] ?? '')),
+          'url' => trim((string)($candidate['url'] ?? '')),
+          'icon' => trim((string)($candidate['icon'] ?? '⚡')),
+        ];
+        if (count($manufacturingActionLinks) >= 8) {
+            break;
+        }
     }
-  }
 }
 
 if ($manufacturingActionLinks === [] && $quickNavigationLinks !== []) {
-  foreach ($quickNavigationLinks as $fallbackLink) {
-    if (!is_array($fallbackLink)) {
-      continue;
-    }
-    $fallbackUrl = trim((string)($fallbackLink['url'] ?? ''));
-    $fallbackLabel = trim((string)($fallbackLink['label'] ?? ''));
-    if ($fallbackUrl === '' || $fallbackLabel === '') {
-      continue;
-    }
+    foreach ($quickNavigationLinks as $fallbackLink) {
+        if (!is_array($fallbackLink)) {
+            continue;
+        }
+        $fallbackUrl = trim((string)($fallbackLink['url'] ?? ''));
+        $fallbackLabel = trim((string)($fallbackLink['label'] ?? ''));
+        if ($fallbackUrl === '' || $fallbackLabel === '') {
+            continue;
+        }
 
-    $manufacturingActionLinks[] = [
-      'label' => $fallbackLabel,
-      'hint' => '',
-      'url' => $fallbackUrl,
-      'icon' => trim((string)($fallbackLink['icon'] ?? '⚡')),
-    ];
-    if (count($manufacturingActionLinks) >= 8) {
-      break;
+        $manufacturingActionLinks[] = [
+          'label' => $fallbackLabel,
+          'hint' => '',
+          'url' => $fallbackUrl,
+          'icon' => trim((string)($fallbackLink['icon'] ?? '⚡')),
+        ];
+        if (count($manufacturingActionLinks) >= 8) {
+            break;
+        }
     }
-  }
 }
 
 if ($loggedIn && function_exists('platform_user_runtime_facade')) {
-  try {
-    $homeUrl = platform_user_runtime_facade()->primaryLandingForUser($user);
-  } catch (\Throwable $e) {
-    $homeUrl = $defaultHomeUrl;
-  }
+    try {
+        $homeUrl = platform_user_runtime_facade()->primaryLandingForUser($user);
+    } catch (\Throwable $e) {
+        $homeUrl = $defaultHomeUrl;
+    }
 }
 ?>
 <!doctype html>
@@ -578,50 +581,50 @@ if ($loggedIn && function_exists('platform_user_runtime_facade')) {
   <!-- All CSS managed by StyleRegistryService -->
   <?php
     if (class_exists('\Apps\Shell\Services\StyleRegistryService')) {
-      $ctx = [];
-      if ($loggedIn && function_exists('platform_user_runtime_facade')) {
-        try {
-          $ctx = \Apps\Platform\Services\UserAssignmentContext::context()->resolveUserContext($user);
-        } catch (\Throwable) {
-          $ctx = [];
+        $ctx = [];
+        if ($loggedIn && function_exists('platform_user_runtime_facade')) {
+            try {
+                $ctx = \Apps\Platform\Services\UserAssignmentContext::context()->resolveUserContext($user);
+            } catch (\Throwable) {
+                $ctx = [];
+            }
         }
-      }
-      $surface = $isAdminLayerRoute ? 'admin' : 'auth';
-      $allStyles = array_merge(
-        \Apps\Shell\Services\StyleRegistryService::globals(),
-        \Apps\Shell\Services\StyleRegistryService::forSurface($surface, $ctx)
-      );
-      foreach ($allStyles as $style) {
-        $styleUrl = $style['url'] ?? '';
-        $styleVersion = $style['version'] ?? '1';
-        if ($styleUrl !== '') {
-          echo '  <link rel="stylesheet" href="' . e($styleUrl) . '?v=' . e($styleVersion) . '">' . "\n";
+        $surface = $isAdminLayerRoute ? 'admin' : 'auth';
+        $allStyles = array_merge(
+            \Apps\Shell\Services\StyleRegistryService::globals(),
+            \Apps\Shell\Services\StyleRegistryService::forSurface($surface, $ctx)
+        );
+        foreach ($allStyles as $style) {
+            $styleUrl = $style['url'] ?? '';
+            $styleVersion = $style['version'] ?? '1';
+            if ($styleUrl !== '') {
+                echo '  <link rel="stylesheet" href="' . e($styleUrl) . '?v=' . e($styleVersion) . '">' . "\n";
+            }
         }
-      }
     }
-  ?>
+?>
   <link rel="stylesheet" href="/assets/branding/ipm-logo.css">
   <?php
-    // Inject favicon dynamically from branding assets if available
-    try {
+  // Inject favicon dynamically from branding assets if available
+  try {
       require_once APP_ROOT . '/apps/Platform/modules/Organization/Services/OrganizationService.php';
       $favicon = \Plugins\Organization\Services\OrganizationService::getFaviconAsset(0);
       if (!empty($favicon)) {
-        $faviconUrl = trim((string)($favicon['preview_url'] ?? ''));
-        if ($faviconUrl !== '') {
-          echo '  <link rel="icon" type="' . e((string)($favicon['mime_type'] ?? 'image/png')) . '" href="' . e($faviconUrl) . '">' . "\n";
-        }
+          $faviconUrl = trim((string)($favicon['preview_url'] ?? ''));
+          if ($faviconUrl !== '') {
+              echo '  <link rel="icon" type="' . e((string)($favicon['mime_type'] ?? 'image/png')) . '" href="' . e($faviconUrl) . '">' . "\n";
+          }
       }
-    } catch (\Throwable) {
+  } catch (\Throwable) {
       // Favicon is non-critical; silently ignore errors
-    }
-    $logoData = \Apps\Shell\Services\LogoResolverService::resolve();
-    $headerCompanyLogo = $logoData['logo_url'];
-    $headerInlineBrandLogo = $logoData['logo_svg'];
-    $headerLogoSvgTheme = $logoData['logo_svg_theme'];
-    $headerFallbackText = $logoData['fallback_text'];
-    $headerFallbackTextCompact = $logoData['fallback_text_compact'];
-  ?>
+  }
+$logoData = \Apps\Shell\Services\LogoResolverService::resolve();
+$headerCompanyLogo = $logoData['logo_url'];
+$headerInlineBrandLogo = $logoData['logo_svg'];
+$headerLogoSvgTheme = $logoData['logo_svg_theme'];
+$headerFallbackText = $logoData['fallback_text'];
+$headerFallbackTextCompact = $logoData['fallback_text_compact'];
+?>
   </head>
   <body>
   <script>
@@ -2311,27 +2314,27 @@ if ($loggedIn && function_exists('platform_user_runtime_facade')) {
 </head>
 <body>
 <?php
-  if (class_exists('\Apps\Shell\Services\ShellOverlayFramework')) {
+if (class_exists('\Apps\Shell\Services\ShellOverlayFramework')) {
     echo \Apps\Shell\Services\ShellOverlayFramework::renderInfrastructureScript();
-  }
-  if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicAccountOverflowAdapter')) {
+}
+if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicAccountOverflowAdapter')) {
     echo \Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicAccountOverflowAdapter::renderScript();
-  }
-  if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicNotificationsDropdownAdapter')) {
+}
+if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicNotificationsDropdownAdapter')) {
     echo \Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicNotificationsDropdownAdapter::renderScript();
-  }
-  if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicAdminActionDropdownAdapter')) {
+}
+if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicAdminActionDropdownAdapter')) {
     echo \Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicAdminActionDropdownAdapter::renderScript();
-  }
-  if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicTopbarSearchResultsAdapter')) {
+}
+if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicTopbarSearchResultsAdapter')) {
     echo \Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicTopbarSearchResultsAdapter::renderScript();
-  }
-  if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicMobileSidebarDrawerAdapter')) {
+}
+if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicMobileSidebarDrawerAdapter')) {
     echo \Apps\Shell\Overlay\Compatibility\Adapters\PublicSurface\PublicMobileSidebarDrawerAdapter::renderScript();
-  }
-  if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\Shared\CameraScanOverlayAdapter')) {
+}
+if (class_exists('\Apps\Shell\Overlay\Compatibility\Adapters\Shared\CameraScanOverlayAdapter')) {
     echo \Apps\Shell\Overlay\Compatibility\Adapters\Shared\CameraScanOverlayAdapter::renderScript();
-  }
+}
 ?>
  
 <div class="layout-shell">
@@ -2344,19 +2347,19 @@ if ($loggedIn && function_exists('platform_user_runtime_facade')) {
           <?php if ($headerInlineBrandLogo !== ''): ?>
           <?php
             $headerLogoSvgTheme = ($headerLogoSvgTheme ?? '');
-            $renderedInlineLogo = $headerInlineBrandLogo;
-            if ($headerLogoSvgTheme !== '' && preg_match('/\bclass="ipm-logo\b/', $renderedInlineLogo)) {
-              $safeTheme = preg_replace('/[^a-z0-9\-]/', '', $headerLogoSvgTheme);
-              $renderedInlineLogo = preg_replace('/\bclass="ipm-logo"/', 'class="ipm-logo ' . $safeTheme . '"', $renderedInlineLogo, 1);
-            }
-            if (preg_match('/<svg\b/i', $renderedInlineLogo)) {
-              if (preg_match('/<svg\b[^>]*\bclass="/i', $renderedInlineLogo)) {
-                $renderedInlineLogo = preg_replace('/<svg\b([^>]*?)\bclass="([^"]*)"/i', '<svg$1class="$2 header-company-logo-svg"', $renderedInlineLogo, 1);
-              } else {
-                $renderedInlineLogo = preg_replace('/<svg\b/i', '<svg class="header-company-logo-svg"', $renderedInlineLogo, 1);
+              $renderedInlineLogo = $headerInlineBrandLogo;
+              if ($headerLogoSvgTheme !== '' && preg_match('/\bclass="ipm-logo\b/', $renderedInlineLogo)) {
+                  $safeTheme = preg_replace('/[^a-z0-9\-]/', '', $headerLogoSvgTheme);
+                  $renderedInlineLogo = preg_replace('/\bclass="ipm-logo"/', 'class="ipm-logo ' . $safeTheme . '"', $renderedInlineLogo, 1);
               }
-            }
-          ?>
+              if (preg_match('/<svg\b/i', $renderedInlineLogo)) {
+                  if (preg_match('/<svg\b[^>]*\bclass="/i', $renderedInlineLogo)) {
+                      $renderedInlineLogo = preg_replace('/<svg\b([^>]*?)\bclass="([^"]*)"/i', '<svg$1class="$2 header-company-logo-svg"', $renderedInlineLogo, 1);
+                  } else {
+                      $renderedInlineLogo = preg_replace('/<svg\b/i', '<svg class="header-company-logo-svg"', $renderedInlineLogo, 1);
+                  }
+              }
+?>
           <a href="<?= e($homeUrl) ?>" class="brand-link brand-link--logo" aria-label="<?= e($instanceName) ?>">
             <?= $renderedInlineLogo ?>
             <strong><?= e($instanceName) ?></strong>
@@ -2449,13 +2452,13 @@ if ($loggedIn && function_exists('platform_user_runtime_facade')) {
                 <?php else: ?>
                   <div class="notif-dd-list">
                     <?php
-                      $groupTitles = [
-                        'action_required' => t('ops.notifications.group_action_required'),
-                        'approval_signals' => t('ops.notifications.group_approval_signals'),
-                        'escalations' => t('ops.notifications.group_escalations'),
-                        'system' => t('ops.notifications.group_system'),
-                      ];
-                      $groupOrder = ['action_required', 'approval_signals', 'escalations', 'system'];
+            $groupTitles = [
+              'action_required' => t('ops.notifications.group_action_required'),
+              'approval_signals' => t('ops.notifications.group_approval_signals'),
+              'escalations' => t('ops.notifications.group_escalations'),
+              'system' => t('ops.notifications.group_system'),
+            ];
+                    $groupOrder = ['action_required', 'approval_signals', 'escalations', 'system'];
                     ?>
                     <?php foreach ($groupOrder as $groupKey): ?>
                       <?php $rows = (array)($headerNotificationGroups[$groupKey] ?? []); ?>
@@ -2470,10 +2473,10 @@ if ($loggedIn && function_exists('platform_user_runtime_facade')) {
                             $openUrl = trim((string)($actions['primary_url'] ?? '')) !== '' ? (string)$actions['primary_url'] : '/ops/notifications';
                             $severity = strtolower(trim((string)($note['severity'] ?? 'info')));
                             if (!in_array($severity, ['critical', 'warning', 'action_required', 'approval_required'], true)) {
-                              $severity = 'info';
+                                $severity = 'info';
                             }
                             $eventLabel = \Plugins\Base\Services\NotificationService::eventLabel((string)($note['event_type'] ?? ''));
-                          ?>
+                            ?>
                           <a class="notif-dd-item" href="<?= e($openUrl) ?>">
                             <div class="notif-dd-item-title"><?= e((string)($note['title'] ?? 'Notification')) ?></div>
                             <div class="notif-dd-item-msg"><?= e((string)($note['message'] ?? '')) ?></div>
@@ -2530,8 +2533,8 @@ if ($loggedIn && function_exists('platform_user_runtime_facade')) {
                 </button>
 
                 <div class="topbar-overflow-section">
-                  <label class="topbar-overflow-label"><?= e(t('common.language')) ?></label>
-                  <select class="topbar-overflow-select" onchange="switchLang(this.value)">
+                  <label class="topbar-overflow-label" for="erpLanguageSelectTopbar"><?= e(t('common.language')) ?></label>
+                  <select class="topbar-overflow-select" id="erpLanguageSelectTopbar" onchange="switchLang(this.value)">
                     <?php foreach (supported_language_labels() as $languageCode => $languageLabel): ?>
                       <option value="<?= e($languageCode) ?>" <?= $lang === $languageCode ? 'selected' : '' ?>><?= e($languageLabel) ?></option>
                     <?php endforeach; ?>
@@ -2539,8 +2542,8 @@ if ($loggedIn && function_exists('platform_user_runtime_facade')) {
                 </div>
 
                 <div class="topbar-overflow-section">
-                  <label class="topbar-overflow-label"><?= e(t('common.currency')) ?></label>
-                  <select class="topbar-overflow-select" onchange="switchCurrency(this.value)">
+                  <label class="topbar-overflow-label" for="erpCurrencySelectTopbar"><?= e(t('common.currency')) ?></label>
+                  <select class="topbar-overflow-select" id="erpCurrencySelectTopbar" onchange="switchCurrency(this.value)">
                     <option value="usd" <?= $currency === 'usd' ? 'selected' : '' ?>><?= e(t('common.usd')) ?></option>
                     <option value="jpy" <?= $currency === 'jpy' ? 'selected' : '' ?>><?= e(t('common.jpy')) ?></option>
                     <option value="npr" <?= $currency === 'npr' ? 'selected' : '' ?>><?= e(t('common.npr')) ?></option>
@@ -2548,7 +2551,7 @@ if ($loggedIn && function_exists('platform_user_runtime_facade')) {
                 </div>
 
                 <div class="topbar-overflow-section">
-                  <label class="topbar-overflow-label"><?= e(t('common.theme')) ?></label>
+                  <label class="topbar-overflow-label" for="erpThemeSelectTopbar"><?= e(t('common.theme')) ?></label>
                   <select class="topbar-overflow-select" id="erpThemeSelectTopbar" data-theme-select>
                     <?php foreach ($themeChoices as $themeValue => $themeLabel): ?>
                       <option value="<?= e($themeValue) ?>"><?= e($themeLabel) ?></option>
@@ -2601,16 +2604,16 @@ if ($loggedIn && function_exists('platform_user_runtime_facade')) {
 
     <?php
     $adminBottomNavIconSvg = static function (string $name): string {
-      $icons = [
-        'home' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10.5V20h13V10.5"></path></svg>',
-        'action' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-7l0-7z"></path></svg>',
-        'scan' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V4h3"></path><path d="M3 17v3h3"></path><path d="M18 4h3v3"></path><path d="M18 20h3v-3"></path><line x1="3" y1="12" x2="21" y2="12"></line></svg>',
-        'search' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-3.5-3.5"></path></svg>',
-      ];
+        $icons = [
+          'home' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5.5 10.5V20h13V10.5"></path></svg>',
+          'action' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-7l0-7z"></path></svg>',
+          'scan' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V4h3"></path><path d="M3 17v3h3"></path><path d="M18 4h3v3"></path><path d="M18 20h3v-3"></path><line x1="3" y1="12" x2="21" y2="12"></line></svg>',
+          'search' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-3.5-3.5"></path></svg>',
+        ];
 
-      return $icons[$name] ?? $icons['action'];
+        return $icons[$name] ?? $icons['action'];
     };
-    ?>
+?>
     <?php if ($showAdminMobileStrip): ?>
     <nav class="admin-bottom-nav" aria-label="Mobile Navigation">
       <a class="admin-bottom-nav-item" href="<?= e($homeUrl) ?>"><span class="admin-bottom-nav-icon"><?= $adminBottomNavIconSvg('home') ?></span><span class="admin-bottom-nav-label"><?= e(t('nav.home')) ?></span></a>
@@ -2657,10 +2660,10 @@ if ($loggedIn && function_exists('platform_user_runtime_facade')) {
 
 <main class="container shell-inactive-layer">
     <?php
-    $developerStripContext = null;
-    if (class_exists('\\Platform\\Security\\PlatformAuthority') && class_exists('\\Platform\\Security\\EngineeringWorkspacePageContextResolver')) {
-      $developerStripActor = \Platform\Security\PlatformAuthority::resolveCurrentActor();
-      $developerStripContext = \Platform\Security\EngineeringWorkspacePageContextResolver::resolveCurrentRequest($developerStripActor);
-    }
-    require APP_ROOT . '/apps/Shell/Views/partials/developer_strip.php';
-    ?>
+$developerStripContext = null;
+if (class_exists('\\Platform\\Security\\PlatformAuthority') && class_exists('\\Platform\\Security\\EngineeringWorkspacePageContextResolver')) {
+    $developerStripActor = \Platform\Security\PlatformAuthority::resolveCurrentActor();
+    $developerStripContext = \Platform\Security\EngineeringWorkspacePageContextResolver::resolveCurrentRequest($developerStripActor);
+}
+require APP_ROOT . '/apps/Shell/Views/partials/developer_strip.php';
+?>

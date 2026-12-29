@@ -53,7 +53,7 @@
                 }
 
 .operator-worker-work { display: grid; gap: 14px; margin: 12px 0 18px; }
-.operator-worker-work__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.operator-worker-work__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .operator-worker-work__heading h3, .operator-worker-lane h4 { margin: 0; color: var(--text); }
 .operator-worker-work__source, .operator-worker-work__empty { color: var(--muted); font-size: 12px; }
 .operator-worker-lane { display: grid; gap: 8px; }

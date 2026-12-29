@@ -1073,13 +1073,12 @@ jobs:
       by: null
   verify_commands: []
   records:
-    record: null
+    record: docs/active/OH-DARKMODE-SMALL-VIEWPORT-AUDIT.md
     history: null
     decisions: []
   conversation: null
   blockers: []
-  next_action: Explicit dark-mode and 375/320px authenticated passes remain unverified (light setup-surface
-    audit stands for that surface only).
+  next_action: 'Audit complete technically (Pass 420): 68 operator + 8 admin checks at 375/320px light/dark with zero overflow/clipping/fatals after 3 owning-layer fixes (dashboard-top box-sizing, hub table small-viewport, topbar label association); evidence in docs/active/OH-DARKMODE-SMALL-VIEWPORT-AUDIT.md. Owner acceptance pending separately. Unverified: non-matrix surfaces (admin module pages beyond hub/builder, displays, preferences/account), mutation flows.'
   provenance:
     derived_from: []
   extensions: {}
