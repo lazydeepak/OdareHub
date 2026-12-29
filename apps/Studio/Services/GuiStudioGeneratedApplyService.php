@@ -33,6 +33,23 @@ final class GuiStudioGeneratedApplyService
 
     private const APPSTUDIO_APPLY_LOG_SCHEMA = 'studio.apply-log-entry.v1';
 
+    /**
+     * First-apply a generated module: stage in temp, validate, backup+commit live, persist, register, verify.
+     *
+     * Preconditions (context errors, approval/decision/blocked, recomputed hash,
+     * publish gate, already-applied same compile, non-generated live target ->
+     * upgrade_required, route conflicts) persist a FAILED apply record + log and
+     * mutate nothing live. Success stages template files in the compile temp tree
+     * (create-only writes), validates the tree, backs up any same-target live dir,
+     * renames temp -> live, ensures app files, persists the generated snapshot
+     * (failure deletes the just-committed live tree), registers the app version,
+     * and verifies post-publish. Failed runs delete the temp tree; successful
+     * runs delete the backup tree.
+     *
+     * @param array<string,mixed> $snapshot
+     * @param array<string,mixed> $decoded
+     * @return array<string,mixed>
+     */
     public static function applyGeneratedSnapshot(array $snapshot, array $decoded): array
     {
         $context = GuiStudioGeneratedApplyPlanService::generatedApplyContext($decoded);
@@ -257,6 +274,19 @@ final class GuiStudioGeneratedApplyService
         return $apply;
     }
 
+    /**
+     * Roll back a generated module to its compile-keyed stored snapshot files.
+     *
+     * Serialized by the global generated-rollback lock (300s stale). Preconditions
+     * (snapshot found, generator match, valid context, safe live/route paths) fail
+     * closed with a structured log. Restore files are re-staged from stored
+     * module_files (live-prefix remapped into the restore temp tree), validated
+     * (empty file set fails), the current live dir backed up, restore renamed
+     * live (backup restored on rename failure), registry re-registered on
+     * success, structured log appended, and the lock always released.
+     *
+     * @return array<string,mixed>
+     */
     public static function rollbackGeneratedSnapshot(string $compileId): array
     {
         if (!self::acquireGeneratedRollbackLock()) {
@@ -462,6 +492,7 @@ final class GuiStudioGeneratedApplyService
         }
     }
 
+    /** Generated app dir allowlist: apps/Generated/<[a-z0-9_]+> only (no leading slash, backslash, or '..'). */
     public static function isSafeGeneratedAppPath(string $path): bool
     {
         if ($path === '' || str_starts_with($path, '/') || str_contains($path, '\\') || str_contains($path, '..')) {
@@ -470,6 +501,14 @@ final class GuiStudioGeneratedApplyService
         return (bool)preg_match('#^apps/Generated/[a-z0-9_]+$#', $path);
     }
 
+    /**
+     * Ensure app-level manifest.json/styles.css exist for a committed generated app.
+     *
+     * No-ops for invalid app keys, unsafe app paths, or missing app dirs;
+     * existing files are never overwritten (operator edits preserved).
+     *
+     * @param array<string,mixed> $context
+     */
     public static function ensureGeneratedAppFiles(array $context): void
     {
         $appKey = (string)$context['app_key'];
@@ -495,6 +534,13 @@ final class GuiStudioGeneratedApplyService
         }
     }
 
+    /**
+     * Create-only temp file write returning created|failed.
+     *
+     * Rejects unsafe temp paths and any pre-existing file (staging must start
+     * clean — callers delete the temp tree first); creates parent dirs (0775)
+     * and writes with LOCK_EX.
+     */
     public static function writeGeneratedTempFile(string $relativePath, string $content): string
     {
         if (!self::isSafeGeneratedTempFilePath($relativePath)) {
@@ -512,6 +558,13 @@ final class GuiStudioGeneratedApplyService
         return file_put_contents($absolutePath, $content, LOCK_EX) !== false ? 'created' : 'failed';
     }
 
+    /**
+     * Exact generated-template allowlist under apps/Generated/tmp/<stem>/.
+     *
+     * Only manifest.json, module.json, routes.php, navigation.php, styles.css,
+     * lang/<xx>.php, Controllers/<Class>.php, Providers/<Name>Provider.php, and
+     * Views/<view>.php may be staged; everything else is unsafe.
+     */
     public static function isSafeGeneratedTempFilePath(string $path): bool
     {
         if ($path === '' || str_starts_with($path, '/') || str_contains($path, '\\') || str_contains($path, '..')) {
@@ -520,6 +573,7 @@ final class GuiStudioGeneratedApplyService
         return (bool)preg_match('#^apps/Generated/tmp/[a-zA-Z0-9_\\-]+/(manifest\\.json|module\\.json|routes\\.php|navigation\\.php|styles\\.css|lang/[a-z]{2}\\.php|Controllers/[A-Za-z0-9_]+\\.php|Providers/[A-Za-z0-9_]+Provider\\.php|Views/[a-z0-9_]+\\.php)$#', $path);
     }
 
+    /** Compile-keyed temp-tree relative path (sanitized stem; empty falls back to compile_unknown). */
     public static function generatedTempRelativePath(string $compileId): string
     {
         $safe = preg_replace('/[^a-zA-Z0-9_\\-]/', '_', $compileId) ?? '';
@@ -530,6 +584,15 @@ final class GuiStudioGeneratedApplyService
         return self::GENERATED_TMP_ROOT . '/' . $safe;
     }
 
+    /**
+     * Validate a staged temp tree before commit/restore.
+     *
+     * Requires manifest.json/module.json/routes.php/navigation.php, parseable
+     * JSON manifests, and PHP templates free of eval/shell_exec/proc_open (and
+     * readable). An unsafe temp dir short-circuits to unsafe_temp_path.
+     *
+     * @return array{valid:bool,errors:array<int,string>}
+     */
     public static function validateGeneratedTempTree(string $tmpRelativePath): array
     {
         $errors = [];
@@ -567,6 +630,7 @@ final class GuiStudioGeneratedApplyService
         ];
     }
 
+    /** Recursively delete a temp tree (safe-temp-dir gated, child-first; unsafe/missing paths are no-ops). */
     public static function deleteGeneratedTempTree(string $tmpRelativePath): void
     {
         if (!self::isSafeGeneratedTempDir($tmpRelativePath)) {
@@ -591,6 +655,7 @@ final class GuiStudioGeneratedApplyService
         @rmdir($base);
     }
 
+    /** Temp-dir allowlist: apps/Generated/tmp/<stem> only (no leading slash, backslash, or '..'). */
     public static function isSafeGeneratedTempDir(string $path): bool
     {
         if ($path === '' || str_starts_with($path, '/') || str_contains($path, '\\') || str_contains($path, '..')) {
@@ -599,6 +664,12 @@ final class GuiStudioGeneratedApplyService
         return (bool)preg_match('#^apps/Generated/tmp/[a-zA-Z0-9_\\-]+$#', $path);
     }
 
+    /**
+     * Whether another generated module/app already owns $routePath.
+     *
+     * The same live manifest's own route is ignored (idempotent re-apply);
+     * definitions come from the GuiStudioService facade reads.
+     */
     public static function generatedRouteExists(string $routePath, string $liveRelativePath): bool
     {
         $sameManifestPath = rtrim($liveRelativePath, '/') . '/manifest.json';
@@ -621,6 +692,17 @@ final class GuiStudioGeneratedApplyService
         return false;
     }
 
+    /**
+     * Register/refresh the generated app version in apps_registry after apply/rollback.
+     *
+     * Requires sanitized app+module keys and a compile id; sets
+     * current_version, enabled status, deduped modules, and publish/approval
+     * provenance from the snapshot (module_origin defaults to the first-apply
+     * generator). Returns registry persistence success.
+     *
+     * @param array<string,mixed> $context
+     * @param array<string,mixed> $snapshot
+     */
     public static function registerGeneratedAppVersion(array $context, string $compileId, array $snapshot = []): bool
     {
         $appKey = StudioMetadataService::generatedKey((string)($context['app_key'] ?? ''));
@@ -654,6 +736,15 @@ final class GuiStudioGeneratedApplyService
         return self::persistGeneratedAppRegistry($registry);
     }
 
+    /**
+     * Normalize + atomically persist the generated-apps registry.
+     *
+     * Sanitizes app/module keys (empty/`tmp` apps skipped), whitelists
+     * statuses (unknown -> disabled), dedupes modules, round-trip-validates
+     * the JSON, then temp+rename writes it.
+     *
+     * @param array<string,mixed> $registry
+     */
     public static function persistGeneratedAppRegistry(array $registry): bool
     {
         $normalized = [];
@@ -704,11 +795,13 @@ final class GuiStudioGeneratedApplyService
         return file_put_contents($tmp, $json, LOCK_EX) !== false && rename($tmp, $path);
     }
 
+    /** Absolute path of the global generated-rollback lock file. */
     public static function generatedRollbackLockPath(): string
     {
         return GuiStudioSnapshotPersistenceService::storageAbsolutePath(self::APPSTUDIO_STORAGE_ROOT . '/.generated_rollback.lock');
     }
 
+    /** Whether a generated rollback lock is live; locks older than 300s are stale-unlinked and reported free. */
     public static function generatedRollbackInProgress(): bool
     {
         $path = self::generatedRollbackLockPath();
@@ -723,6 +816,7 @@ final class GuiStudioGeneratedApplyService
         return true;
     }
 
+    /** Acquire the global generated-rollback lock via O_EXCL create (pid recorded); false when already held. */
     public static function acquireGeneratedRollbackLock(): bool
     {
         if (self::generatedRollbackInProgress()) {
@@ -742,6 +836,7 @@ final class GuiStudioGeneratedApplyService
         return true;
     }
 
+    /** Release the generated-rollback lock by unlinking its path (no ownership token). */
     public static function releaseGeneratedRollbackLock(): void
     {
         $path = self::generatedRollbackLockPath();
@@ -750,6 +845,17 @@ final class GuiStudioGeneratedApplyService
         }
     }
 
+    /**
+     * Stamp first-apply provenance + derived module paths onto the snapshot.
+     *
+     * generated_by is forced to FIRST_APPLY_GENERATOR_ID, parent_compile_id is
+     * resolved from context, and module_paths precomputes live/manifest/module/
+     * routes/navigation/view/controller paths used by rollback restore.
+     *
+     * @param array<string,mixed> $snapshot
+     * @param array<string,mixed> $context
+     * @return array<string,mixed>
+     */
     public static function bindGeneratedSnapshotContext(array $snapshot, array $context): array
     {
         $snapshot['generated_by'] = self::FIRST_APPLY_GENERATOR_ID;
@@ -768,6 +874,15 @@ final class GuiStudioGeneratedApplyService
         return $snapshot;
     }
 
+    /**
+     * Append one schema-versioned NDJSON apply/rollback log entry.
+     *
+     * The entry whitelists identity/publish/verification/app-module fields;
+     * timestamp prefers the payload completed_at. JSON failure skips silently.
+     *
+     * @param array<string,mixed> $payload
+     * @param array<string,mixed> $context
+     */
     public static function appendStructuredApplyLog(string $event, array $payload, array $context): void
     {
         $storageDir = GuiStudioSnapshotPersistenceService::storageAbsolutePath(self::APPSTUDIO_STORAGE_ROOT);
@@ -799,11 +914,23 @@ final class GuiStudioGeneratedApplyService
         file_put_contents($storageDir . '/apply_log.ndjson', $line . "\n", FILE_APPEND | LOCK_EX);
     }
 
+    /** Append an apply log entry named apply_<lowercased status> via the structured logger. */
     public static function appendApplyLog(array $apply, array $context): void
     {
         self::appendStructuredApplyLog('apply_' . strtolower((string)($apply['status'] ?? 'unknown')), $apply, $context);
     }
 
+    /**
+     * Persist the compile-keyed generated snapshot record (full module_files included).
+     *
+     * Requires a compile id + safe live path. The schema-versioned record carries
+     * approval/publish provenance, artifacts, module_paths/context, and regenerated
+     * module_files for rollback restore. Atomic temp+rename; history event only on
+     * persisted success. False on validation/encode/write failure (caller fails apply).
+     *
+     * @param array<string,mixed> $snapshot
+     * @param array<string,mixed> $context
+     */
     public static function persistGeneratedSnapshot(array $snapshot, array $context): bool
     {
         $compileId = (string)($snapshot['compile_id'] ?? '');
@@ -862,6 +989,16 @@ final class GuiStudioGeneratedApplyService
         return $persisted;
     }
 
+    /**
+     * Remap stored live module_files into the restore temp tree.
+     *
+     * Only string contents under the live-path prefix are kept (suffix
+     * preserved); foreign entries are dropped so a tampered snapshot cannot
+     * stage writes outside the restore tree (temp writes revalidate anyway).
+     *
+     * @param array<string,mixed> $snapshotRecord
+     * @return array<string,string>
+     */
     public static function snapshotModuleFilesForRestore(array $snapshotRecord, string $restoreTmpRelativePath, string $liveRelativePath): array
     {
         $storedFiles = is_array($snapshotRecord['module_files'] ?? null) ? $snapshotRecord['module_files'] : [];
@@ -877,6 +1014,7 @@ final class GuiStudioGeneratedApplyService
         return $files;
     }
 
+    /** Recursively delete a live generated tree (safe-live-path gated; used when snapshot persistence fails post-commit). */
     public static function deleteGeneratedLiveTree(string $liveRelativePath): void
     {
         if (!GuiStudioGeneratedApplyPlanService::isSafeGeneratedLivePath($liveRelativePath)) {
@@ -901,6 +1039,7 @@ final class GuiStudioGeneratedApplyService
         @rmdir($base);
     }
 
+    /** Tally generated rollback steps (done/skipped exact; anything else counts failed — fail-closed). */
     public static function summarizeGeneratedRollbackSteps(array $steps): array
     {
         $summary = ['total' => 0, 'done' => 0, 'failed' => 0, 'skipped' => 0];

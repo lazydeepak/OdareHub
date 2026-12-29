@@ -8371,6 +8371,14 @@ Status: Pass 359 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 360 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 361 — Studio generated-apply orchestration docblocks (2026-12-29)
+
+- Documentation-only: 24 previously undocumented generated-apply orchestration methods documented (first-apply temp staging/backup/commit/restore-on-failure, generated rollback lock + snapshot restore, exact path/template allowlists, registry/snapshot persistence, structured logging); file scans 0 undocumented methods, insertion-only. No behavior/routes/schema/loading changes.
+- Verification: generated first-apply characterization 26/26; `studio-controller-http` PASS; served-bootstrap-loading PASS (35/35); Studio boundary gate PASS; PHPStan/CS clean.
+- Next: Studio generated apply-plan + package-registry docblocks.
+
+Status: Pass 361 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.
