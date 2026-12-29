@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Plugins\MaterialManagement\Services;
 
 use App\Core\DB;
+use Apps\Manufacturing\Services\DemandEngineService;
 
 /**
  * Material coverage/demand calculation engine (extracted Pass 257
@@ -374,6 +375,20 @@ final class MaterialCoverageCalculationService
             );
             $recommendedAction = self::recommendedAction($coverageStatus, $shortageQty, $delayMeta['has_delayed_inbound']);
 
+            $suggestedOrder = self::suggestedOrderPlan(
+                $shortageQty,
+                $netAvailableQty,
+                (float)($material['minimum_stock_qty'] ?? $material['safety_stock_qty'] ?? 0),
+                $projectedPhysicalQty,
+                $storageCapacityQty,
+                (float)($material['pack_size'] ?? 0),
+                (float)($material['min_order_qty'] ?? 0),
+                (float)($material['order_lot_size'] ?? 0),
+                '',
+                (string)($demand['earliest_demand_date'] ?? ''),
+                (int)($material['lead_time_days'] ?? 0)
+            );
+
             $rows[] = [
                 'material_id' => $materialId,
                 'material_number' => (string)($material['material_number'] ?? $material['material_code'] ?? ''),
@@ -417,6 +432,14 @@ final class MaterialCoverageCalculationService
                 'delayed_inbound_note' => (string)($delayMeta['delayed_inbound_note'] ?? ''),
                 'delayed_inbound_order_ids' => (array)($delayMeta['delayed_inbound_order_ids'] ?? []),
                 'recommended_action' => $recommendedAction,
+                'suggested_order_qty' => $suggestedOrder['suggested_order_qty'],
+                'suggested_order_by' => $suggestedOrder['suggested_order_by'],
+                'suggested_order_reason' => $suggestedOrder['suggested_order_reason'],
+                'suggested_storage_capped' => $suggestedOrder['suggested_storage_capped'],
+                'suggested_storage_headroom_qty' => $suggestedOrder['suggested_storage_headroom_qty'],
+                'pack_size' => round((float)($material['pack_size'] ?? 0), 4),
+                'min_order_qty' => round((float)($material['min_order_qty'] ?? 0), 2),
+                'order_lot_size' => round((float)($material['order_lot_size'] ?? 0), 2),
             ];
         }
 
@@ -1577,6 +1600,85 @@ final class MaterialCoverageCalculationService
      * positive net need means buy/plan now (late risk upgrades even Low or
      * Balanced rows); Low alone is Monitor; otherwise no action.
      */
+    /**
+     * Suggested order quantity + order-by date for one material (pure).
+     *
+     * Raw need is the larger of demand shortage and safety-buffer recovery,
+     * rounded up to pack size, minimum order, and lot size (in that order).
+     * The suggestion is then capped so projected physical stock (including
+     * inbound) does not exceed storage capacity when a capacity is set
+     * (capped suggestions round down to whole packs; storage wins over
+     * min/lot). Order-by anchors on the first shortage date (falling back
+     * to earliest demand, then today) minus lead time. Zero capacity means
+     * unlimited storage (uncapped), matching classifyStorageStatus.
+     *
+     * @return array{suggested_order_qty:float,suggested_order_by:?string,suggested_order_reason:string,suggested_storage_capped:bool,suggested_storage_headroom_qty:?float}
+     */
+    public static function suggestedOrderPlan(
+        float $shortageQty,
+        float $projectedAvailableQty,
+        float $safetyStockQty,
+        float $projectedPhysicalQty,
+        float $storageCapacityQty,
+        float $packSize,
+        float $minimumOrderQty,
+        float $orderLotSize,
+        string $firstShortageDate,
+        string $earliestDemandDate,
+        int $leadTimeDays
+    ): array {
+        $bufferNeed = max(0.0, $safetyStockQty - $projectedAvailableQty);
+        $rawNeed = max($shortageQty, $bufferNeed);
+        $reason = 'none';
+        if ($rawNeed > 0.0001) {
+            $reason = $shortageQty >= $bufferNeed ? 'net_need' : 'buffer_recovery';
+        }
+
+        $suggested = $rawNeed;
+        if ($suggested > 0.0001) {
+            if ($packSize > 0) {
+                $suggested = ceil($suggested / $packSize) * $packSize;
+            }
+            if ($minimumOrderQty > $suggested) {
+                $suggested = $minimumOrderQty;
+            }
+            if ($orderLotSize > 0) {
+                $suggested = ceil($suggested / $orderLotSize) * $orderLotSize;
+            }
+        }
+
+        $headroom = null;
+        $capped = false;
+        if ($storageCapacityQty > 0) {
+            $headroom = round(max(0.0, $storageCapacityQty - $projectedPhysicalQty), 2);
+            if ($suggested > $headroom) {
+                $capped = true;
+                $suggested = $packSize > 0 ? floor($headroom / $packSize) * $packSize : $headroom;
+            }
+        }
+        $suggested = round(max(0.0, $suggested), 2);
+
+        $orderBy = null;
+        if ($suggested > 0.0001) {
+            $anchor = trim($firstShortageDate) !== '' ? trim($firstShortageDate) : trim($earliestDemandDate);
+            if ($anchor !== '') {
+                $dt = \DateTimeImmutable::createFromFormat('!Y-m-d', $anchor);
+                if ($dt !== false) {
+                    $orderBy = $dt->modify('-' . max(0, $leadTimeDays) . ' days')->format('Y-m-d');
+                }
+            }
+            $orderBy ??= date('Y-m-d');
+        }
+
+        return [
+            'suggested_order_qty' => $suggested,
+            'suggested_order_by' => $orderBy,
+            'suggested_order_reason' => $reason,
+            'suggested_storage_capped' => $capped,
+            'suggested_storage_headroom_qty' => $headroom,
+        ];
+    }
+
     public static function recommendedAction(string $status, float $netNeedQty, bool $lateIncomingRisk): string
     {
         if ($status === 'Overflow Risk' || $status === 'High') {

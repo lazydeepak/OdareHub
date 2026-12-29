@@ -1,6 +1,10 @@
 <?php
+
 return [
     'material_management.today_column' => 'Today',
+    'material_management.suggested_order_column' => 'Suggested Order',
+    'material_management.suggested_order_by' => 'Order by',
+    'material_management.suggested_storage_capped' => 'Storage capped',
     'material_management.expected_date_column' => 'Expected Date',
     'material_management.ref_type_column' => 'Ref Type',
     'material_management.reference_id_column' => 'Reference ID',

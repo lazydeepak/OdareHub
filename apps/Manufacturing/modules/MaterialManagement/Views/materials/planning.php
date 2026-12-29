@@ -1,7 +1,7 @@
 <?php declare(strict_types=1); ?>
 <?php
 $tt = static function (string $key): string {
-  return t($key);
+    return t($key);
 };
 ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
@@ -39,6 +39,7 @@ $statusClass = static function (string $status): string {
           <th class="u-style-5a6111dcca" colspan="4">Demand (Cumulative)</th>
           <th class="u-style-5a6111dcca" colspan="4">Projected Available</th>
           <th rowspan="2">Net Need 30d</th>
+          <th rowspan="2"> <?= e($tt('material_management.suggested_order_column')) ?> </th>
           <th rowspan="2">Status</th>
         </tr>
         <tr>
@@ -54,14 +55,14 @@ $statusClass = static function (string $status): string {
       </thead>
       <tbody>
         <?php if ($planningRows === []): ?>
-          <tr><td colspan="14"><div class="muted">No planning data available. Ensure materials, demand lines, and production plans are configured.</div></td></tr>
+          <tr><td colspan="15"><div class="muted">No planning data available. Ensure materials, demand lines, and production plans are configured.</div></td></tr>
         <?php else: ?>
           <?php foreach ($planningRows as $row): ?>
             <?php
               $buckets = is_array($row['bucket_summaries'] ?? null) ? $row['bucket_summaries'] : [];
               $status = (string)($row['coverage_status'] ?? 'Balanced');
               $delayed = !empty($row['has_delayed_inbound']);
-            ?>
+              ?>
             <tr <?= $delayed ? 'class="row-warning"' : '' ?>>
               <td>
                 <a href="/apps/manufacturing/materials/detail?material_id=<?= (int)($row['material_id'] ?? 0) ?>">
@@ -83,10 +84,10 @@ $statusClass = static function (string $status): string {
               <!-- Projected available columns -->
               <?php foreach (['today', 'next_7', 'next_14', 'next_30'] as $bKey): ?>
                 <?php
-                  $b = is_array($buckets[$bKey] ?? null) ? $buckets[$bKey] : [];
+                    $b = is_array($buckets[$bKey] ?? null) ? $buckets[$bKey] : [];
                   $projAvail = (float)($b['projected_available_qty'] ?? 0);
                   $bucketStatus = (string)($b['status'] ?? 'Balanced');
-                ?>
+                  ?>
                 <td class="<?= $projAvail < 0 ? 'text-danger' : '' ?>">
                   <?= number_format($projAvail, 2) ?>
                   <?php if ($bucketStatus !== 'Balanced'): ?>
@@ -95,11 +96,21 @@ $statusClass = static function (string $status): string {
                 </td>
               <?php endforeach; ?>
               <td><?= number_format((float)($row['net_need_30_qty'] ?? 0), 2) ?></td>
+              <td>
+                <?php $suggestedQty = (float)($row['suggested_order_qty'] ?? 0); ?>
+                <?= $suggestedQty > 0 ? number_format($suggestedQty, 2) : '—' ?>
+                <?php if (!empty($row['suggested_order_by'])): ?>
+                  <div class="muted"><?= e($tt('material_management.suggested_order_by')) ?>: <?= e((string)$row['suggested_order_by']) ?></div>
+                <?php endif; ?>
+                <?php if (!empty($row['suggested_storage_capped'])): ?>
+                  <span class="status-chip warning"><?= e($tt('material_management.suggested_storage_capped')) ?></span>
+                <?php endif; ?>
+              </td>
               <td><span class="status-chip <?= e($statusClass($status)) ?>"><?= e($status) ?></span></td>
             </tr>
             <?php if (!empty($row['trace_shortage_date']) || !empty($row['affected_plans'])): ?>
               <tr class="row-detail-expand">
-                <td class="u-style-dc510c84c1" colspan="14">
+                <td class="u-style-dc510c84c1" colspan="15">
                   <?php if (!empty($row['trace_shortage_date'])): ?>
                     <span class="muted">First shortage: <strong><?= e((string)$row['trace_shortage_date']) ?></strong></span>
                   <?php endif; ?>

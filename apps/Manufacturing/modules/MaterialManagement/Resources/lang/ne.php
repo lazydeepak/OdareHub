@@ -2,6 +2,9 @@
 
 return [
     'material_management.today_column' => 'आज',
+    'material_management.suggested_order_column' => 'सिफारिस अर्डर',
+    'material_management.suggested_order_by' => 'अर्डर मिति',
+    'material_management.suggested_storage_capped' => 'भण्डारण सीमित',
     'material_management.expected_date_column' => 'अपेक्षित मिति',
     'material_management.ref_type_column' => 'सन्दर्भ प्रकार',
     'material_management.reference_id_column' => 'सन्दर्भ ID',

@@ -393,6 +393,21 @@ final class MaterialManagementService
             $overallStatus = (string)($coverageRow['coverage_status'] ?? MaterialCoverageCalculationService::worstStatus(array_map(static fn (array $bucket): string => (string)($bucket['status'] ?? 'Balanced'), $bucketSummaries), (string)($trace['status'] ?? 'Balanced')));
             $hasDelayedInbound = !empty($coverageRow['has_delayed_inbound']) || !empty($trace['has_delayed_inbound']) || !empty($trace['late_incoming_risk']);
             $recommendedAction = (string)($coverageRow['recommended_action'] ?? MaterialCoverageCalculationService::recommendedAction($overallStatus, (float)($trace['net_need_qty'] ?? 0), $hasDelayedInbound));
+            // Recompute the suggestion with the trace first-shortage date
+            // (model rows only know earliest demand).
+            $suggestedOrder = MaterialCoverageCalculationService::suggestedOrderPlan(
+                (float)($coverageRow['shortage_qty'] ?? 0),
+                (float)($bucketSummaries['next_30']['projected_available_qty'] ?? $coverageRow['net_available_qty'] ?? 0),
+                $safetyStock,
+                (float)($bucketSummaries['next_30']['planned_physical_qty'] ?? 0),
+                $effectiveCapacity,
+                (float)($coverageRow['pack_size'] ?? 0),
+                (float)($coverageRow['min_order_qty'] ?? 0),
+                (float)($coverageRow['order_lot_size'] ?? 0),
+                (string)($trace['first_shortage_date'] ?? ''),
+                (string)($coverageRow['earliest_demand_date'] ?? ''),
+                (int)($coverageRow['lead_time_days'] ?? 0)
+            );
 
             $rows[] = [
                 'material_id' => $materialId,
@@ -433,6 +448,11 @@ final class MaterialManagementService
                 'delayed_inbound_note' => (string)($coverageRow['delayed_inbound_note'] ?? $trace['delayed_inbound_note'] ?? ''),
                 'delayed_inbound_order_ids' => (array)($coverageRow['delayed_inbound_order_ids'] ?? $trace['delayed_inbound_order_ids'] ?? []),
                 'recommended_action' => $recommendedAction,
+                'suggested_order_qty' => $suggestedOrder['suggested_order_qty'],
+                'suggested_order_by' => $suggestedOrder['suggested_order_by'],
+                'suggested_order_reason' => $suggestedOrder['suggested_order_reason'],
+                'suggested_storage_capped' => $suggestedOrder['suggested_storage_capped'],
+                'suggested_storage_headroom_qty' => $suggestedOrder['suggested_storage_headroom_qty'],
                 'bucket_summaries' => $bucketSummaries,
                 'affected_plans' => (array)($trace['affected_plans'] ?? []),
                 'related_plan_lines' => array_slice($planLinesByMaterial[$materialId] ?? [], 0, 12),
@@ -1206,6 +1226,14 @@ final class MaterialManagementService
                 $notes[] = 'Notes: ' . $userNote;
             }
 
+            $receiptStorageWarning = self::storageOverflowWarning(
+                $materialId,
+                (float)(MaterialCoverageCalculationService::currentStockSnapshot($materialId)['on_hand_qty'] ?? 0) + $convertedReceivedQty
+            );
+            if ($receiptStorageWarning !== null) {
+                $notes[] = '[' . $receiptStorageWarning . ']';
+            }
+
             MaterialCoverageCalculationService::insertLedgerRow([
                 'material_id' => $materialId,
                 'movement_type' => 'receipt',
@@ -1276,6 +1304,17 @@ final class MaterialManagementService
         $confirmedAt = in_array($status, ['ordered', 'partial', 'received', 'delayed'], true) ? date('Y-m-d H:i:s') : null;
         $cancelledAt = $status === 'cancelled' ? date('Y-m-d H:i:s') : null;
 
+        $orderNotes = trim((string)($input['notes'] ?? ''));
+        $storageWarning = self::storageOverflowWarning(
+            $materialId,
+            (float)(MaterialCoverageCalculationService::currentStockSnapshot($materialId)['on_hand_qty'] ?? 0)
+                + self::openInboundRemainingQty($materialId)
+                + $plannedQty
+        );
+        if ($storageWarning !== null) {
+            $orderNotes .= ($orderNotes !== '' ? "\n" : '') . '[' . $storageWarning . ']';
+        }
+
         $db = DB::conn();
         $db->begin_transaction();
         try {
@@ -1295,7 +1334,7 @@ final class MaterialManagementService
                     $orderedAt,
                     $confirmedAt,
                     $cancelledAt,
-                    trim((string)($input['notes'] ?? '')),
+                    $orderNotes,
                 ]
             );
 
@@ -1362,6 +1401,68 @@ final class MaterialManagementService
     }
 
     /** Propagate this service's read-only summary flag to the calculation service before delegating reads. */
+    /**
+     * Effective storage capacity for a material: summed capacity slots when
+     * maintained, else master storage_capacity_qty / max_storage_qty.
+     * Zero means unlimited (matches classifyStorageStatus semantics).
+     */
+    private static function effectiveStorageCapacityQty(int $materialId): float
+    {
+        $capacityMap = MaterialCoverageCalculationService::capacitySummaryMap();
+        $slotCapacity = (float)($capacityMap[$materialId]['capacity_qty'] ?? 0);
+        if ($slotCapacity > 0) {
+            return $slotCapacity;
+        }
+        try {
+            $row = DB::fetchOne('SELECT storage_capacity_qty, max_storage_qty FROM materials WHERE id = ? LIMIT 1', [$materialId]);
+        } catch (\Throwable) {
+            return 0.0;
+        }
+        if (!is_array($row)) {
+            return 0.0;
+        }
+        return max(0.0, (float)($row['storage_capacity_qty'] ?? $row['max_storage_qty'] ?? 0));
+    }
+
+    /**
+     * Remaining quantity across open (non-cancelled, not fully received)
+     * material orders — the inbound already committed against storage.
+     */
+    private static function openInboundRemainingQty(int $materialId): float
+    {
+        try {
+            $row = DB::fetchOne(
+                "SELECT COALESCE(SUM(GREATEST(planned_qty - received_qty, 0)), 0) AS q
+                 FROM material_orders
+                 WHERE material_id = ?
+                   AND LOWER(COALESCE(status, '')) NOT IN ('cancelled', 'received')",
+                [$materialId]
+            );
+        } catch (\Throwable) {
+            return 0.0;
+        }
+        return (float)($row['q'] ?? 0);
+    }
+
+    /**
+     * Soft storage-overflow warning text, or null when projected physical
+     * stock fits effective capacity. Advisory only — callers append it to
+     * order/receipt notes and still proceed (plans are never blocked by
+     * storage; the warning makes the overflow risk visible + auditable).
+     */
+    private static function storageOverflowWarning(int $materialId, float $projectedPhysicalQty): ?string
+    {
+        $capacityQty = self::effectiveStorageCapacityQty($materialId);
+        if ($capacityQty <= 0 || $projectedPhysicalQty <= $capacityQty + 0.0001) {
+            return null;
+        }
+        return sprintf(
+            'Storage warning: projected physical %s exceeds capacity %s.',
+            number_format($projectedPhysicalQty, 2, '.', ''),
+            number_format($capacityQty, 2, '.', '')
+        );
+    }
+
     private static function syncCoverageReadOnlyMode(): void
     {
         MaterialCoverageCalculationService::setReadOnlySummaryMode(self::$readOnlySummaryMode);

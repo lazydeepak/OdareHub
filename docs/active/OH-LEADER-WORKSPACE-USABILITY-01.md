@@ -8494,6 +8494,13 @@ Status: Pass 375 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 376 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 377 — Suggested material order + storage soft-warnings (2026-12-29)
+
+- Suggested orders: pure suggestedOrderPlan computes qty (shortage/buffer need -> pack/min/lot rounding -> storage-headroom cap) + order-by date (first shortage/earliest demand minus lead time); wired into coverage + planning rows and shown on the admin planning view (localized en/ja/ne). Soft storage warnings (never blocks) appended to order notes and receipt ledger notes when projected physical exceeds effective capacity. Latent served 500 fixed in passing (missing DemandEngineService import in MaterialCoverageCalculationService; live-verified fix).
+- Verification: suggested-order probe 13/13; `materials-adapter-isolation` + `mfg-inventory-schema` + `mfg-inventory-delegation` + `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); PHPStan/CS clean; live planning page renders with Suggested Order column.
+
+Status: Pass 377 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

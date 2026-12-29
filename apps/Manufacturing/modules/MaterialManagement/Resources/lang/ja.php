@@ -2,6 +2,9 @@
 
 return [
     'material_management.today_column' => '本日',
+    'material_management.suggested_order_column' => '発注推奨',
+    'material_management.suggested_order_by' => '発注期限',
+    'material_management.suggested_storage_capped' => '保管上限で制限',
     'material_management.expected_date_column' => '予定日',
     'material_management.ref_type_column' => '参照種別',
     'material_management.reference_id_column' => '参照ID',
