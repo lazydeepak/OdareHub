@@ -176,5 +176,12 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $assert(str_contains($lang, "'reports.column_status'") && str_contains($lang, "'reports.provider_materials'") && str_contains($lang, "'reports.builder_merged_caption'"), $locale . ' catalog carries R1/R2 strings');
 }
 
+// ── Production rounds R5-R8 (Pass 387): PDF cards, print page, filter aliases, providers ──
+$assert(str_contains($mergeServiceSource, '$pdfIsCards'), 'R5 PDF renders card blocks in cards layout');
+$assert(str_contains($css, '@page builder-landscape') && str_contains($css, 'table-header-group'), 'R6 print uses named landscape page + repeating table header');
+$assert(str_contains($viewSource, "['from']") && str_contains($viewSource, "['from_date']") && str_contains($viewSource, "['search']"), 'R7 section frames forward filter aliases');
+$assert(in_array('manufacturing.machines.overview', \Apps\Shell\Services\ReportMergeService::providerKeys(), true), 'R8 machines provider registered');
+$assert(in_array('manufacturing.dispatch_entries.execution', \Apps\Shell\Services\ReportMergeService::providerKeys(), true), 'R8 dispatch provider registered');
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

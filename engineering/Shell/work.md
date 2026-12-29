@@ -4,6 +4,7 @@
 
 - Owner-directed 25-round production-readiness program for the report builder page (each round: implement + probe + live/gate verification; batches committed/pushed incrementally). R1 provider i18n, R2 merged-table a11y, R3 cards heading order, R4 PDF filters section. Remaining rounds tracked in batch entries below.
 - Batch 1 (R1–R4) done: ReportMergeService localizes provider titles/column labels via guarded t() map (English fallback; en/ja/ne keys added); merged table gains caption + th scope=col; cards source headings h4→h3; server PDF lists applied global/per-source filters. Probe 64/64; bootstrap-loading PASS; shell-CSS + Studio gates PASS; CS clean.
+- Batch 2 (R5–R8) done: server PDF renders per-row card blocks in cards layout (R5); print uses named A4-landscape page for the builder root with repeating thead + row break avoidance (R6); section frames forward from/to/from_date/to_date/search aliases alongside canonical names (R7); merged providers expand to 9 with Machines (MachineLeaderDashboardService::build assigned_machines) and Dispatch (DispatchLeaderDashboardService ready_now+blocked_hold lanes) (R8). Live: machines+dispatch+QC+PE merged selection = one Source-first table, 14 machine rows, dispatch lanes/QC/PE contribute 0 on demo data with zero fatal — R9 fail-closed evidence (QC/PE designer admission denies demo admin; no visibility widening). Probe 69/69; bootstrap-loading PASS; gates PASS; CS clean.
 
 ## 2026-12-29 — Pass 386 True single-table merge, main-area print/save, cards view
 

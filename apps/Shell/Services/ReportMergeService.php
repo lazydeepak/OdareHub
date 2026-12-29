@@ -40,6 +40,8 @@ final class ReportMergeService
         'manufacturing.qcentries.overview',
         'manufacturing.production_entries.overview',
         'manufacturing.products.overview',
+        'manufacturing.machines.overview',
+        'manufacturing.dispatch_entries.execution',
     ];
 
     private const PER_PROVIDER_CAP = 500;
@@ -306,7 +308,23 @@ final class ReportMergeService
 
         $rows = is_array($merged['rows'] ?? null) ? $merged['rows'] : [];
         $columns = is_array($merged['columns'] ?? null) ? $merged['columns'] : [];
-        if ($rows !== [] && $columns !== []) {
+        $pdfIsCards = (($state['layout'] ?? '') === 'cards');
+        if ($pdfIsCards && $rows !== [] && $columns !== []) {
+            foreach ($rows as $row) {
+                $html .= '<div style="border:1px solid #999;padding:6px;margin:4px 0">';
+                $html .= '<strong>' . $esc($row['__source'] ?? '') . '</strong>';
+                foreach ($columns as $columnKey => $columnLabel) {
+                    if ($columnKey === '__source') {
+                        continue;
+                    }
+                    $cellValue = $row[$columnKey] ?? '';
+                    if (is_scalar($cellValue) && (string)$cellValue !== '') {
+                        $html .= '<br>' . $esc($columnLabel) . ': ' . $esc($cellValue);
+                    }
+                }
+                $html .= '</div>';
+            }
+        } elseif ($rows !== [] && $columns !== []) {
             $html .= '<table><thead><tr>';
             foreach ($columns as $label) {
                 $html .= '<th>' . $esc($label) . '</th>';
@@ -666,6 +684,61 @@ final class ReportMergeService
             return [
                 'title' => 'Parts Report',
                 'columns' => ['part' => 'Part', 'part_no' => 'Part No'],
+                'rows' => $rows,
+            ];
+        }
+
+        if ($reportKey === 'manufacturing.machines.overview') {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/Machines/Services/MachineLeaderDashboardService.php';
+            $machinePayload = \Plugins\Machines\Services\MachineLeaderDashboardService::build([], $user);
+            $rows = [];
+            foreach ((array)($machinePayload['assigned_machines'] ?? []) as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $machineLabel = trim(trim((string)($row['machine_no'] ?? '')) . ' ' . trim((string)($row['machine_name'] ?? '')), ' -');
+                $rows[] = [
+                    'machine' => $machineLabel,
+                    'section' => (string)($row['section'] ?? ''),
+                    'status' => (string)($row['status'] ?? ''),
+                    'today_jobs' => $row['today_jobs'] ?? 0,
+                    'open_jobs' => $row['open_jobs'] ?? 0,
+                    '_chart_label' => $machineLabel,
+                    '_chart_value' => (float)($row['today_jobs'] ?? 0),
+                ];
+            }
+            return [
+                'title' => 'Machines Report',
+                'columns' => ['machine' => 'Machine', 'section' => 'Section', 'status' => 'Status', 'today_jobs' => 'Today Jobs', 'open_jobs' => 'Open Jobs'],
+                'rows' => $rows,
+            ];
+        }
+
+        if ($reportKey === 'manufacturing.dispatch_entries.execution') {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchLeaderDashboardService.php';
+            $dispatchPayload = \Plugins\DispatchEntries\Services\DispatchLeaderDashboardService::build([], $user);
+            $rows = [];
+            foreach (['ready_now', 'blocked_hold'] as $dispatchLane) {
+                foreach ((array)($dispatchPayload[$dispatchLane] ?? []) as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $rows[] = [
+                        'date' => (string)($row['dispatch_date'] ?? ''),
+                        'part' => trim((string)($row['parts_name'] ?? '')),
+                        'part_no' => (string)($row['parts_number'] ?? ''),
+                        'qty' => $row['dispatchable_qty'] ?? 0,
+                        'status' => (string)($row['dispatch_status'] ?? $dispatchLane),
+                        'destination' => (string)($row['destination'] ?? ''),
+                        '_date' => (string)($row['dispatch_date'] ?? ''),
+                        '_chart_label' => trim((string)($row['parts_name'] ?? '')),
+                        '_chart_value' => (float)($row['dispatchable_qty'] ?? 0),
+                    ];
+                }
+            }
+            return [
+                'title' => 'Dispatch Execution',
+                'columns' => ['date' => 'Date', 'part' => 'Part', 'part_no' => 'Part No', 'qty' => 'Qty', 'status' => 'Status', 'destination' => 'Destination'],
                 'rows' => $rows,
             ];
         }

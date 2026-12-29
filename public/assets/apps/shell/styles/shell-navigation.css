@@ -84,7 +84,12 @@
 @media print{
   .report-builder-merged-wrap{overflow:visible}
   .report-builder-merged-wrap table{font-size:11px;min-width:0}
+  .report-builder-merged-wrap thead{display:table-header-group}
+  .report-builder-merged-wrap tr{break-inside:avoid}
 }
+/* R6: wide merged tables print on a named landscape page (supported engines). */
+@page builder-landscape{size:A4 landscape;margin:10mm}
+.report-builder-root{page:builder-landscape}
 
 .sidebar-nav-groups{display:flex;flex-direction:column;gap:6px}
 

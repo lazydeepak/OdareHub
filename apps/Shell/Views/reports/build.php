@@ -38,14 +38,27 @@ $effectiveFor = static function (string $key) use ($perSourceFilters, $globalFil
 };
 $frameUrlFor = static function (array $source) use ($effectiveFor): string {
     $url = (string)($source['view_url'] ?? '');
-    $params = array_filter($effectiveFor((string)$source['report_key']), static fn ($value): bool => $value !== '');
+    $effective = $effectiveFor((string)$source['report_key']);
+    $params = array_filter($effective, static fn ($value): bool => $value !== '');
+    // R7: destination reports read different filter vocabularies; forward common aliases.
+    if (($effective['date_from'] ?? '') !== '') {
+        $params['from'] = $effective['date_from'];
+        $params['from_date'] = $effective['date_from'];
+    }
+    if (($effective['date_to'] ?? '') !== '') {
+        $params['to'] = $effective['date_to'];
+        $params['to_date'] = $effective['date_to'];
+    }
+    if (($effective['q'] ?? '') !== '') {
+        $params['search'] = $effective['q'];
+    }
     if ($params !== []) {
         $url .= (str_contains($url, '?') ? '&' : '?') . http_build_query($params);
     }
     return $url;
 };
 ?>
-<section class="card">
+<section class="card report-builder-root">
   <div class="section-head">
     <div class="ui-block">
       <h1 class="u-style-1169661891"><?= e($tt('reports.builder_title')) ?></h1>
