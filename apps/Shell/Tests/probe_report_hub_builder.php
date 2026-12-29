@@ -109,5 +109,31 @@ $assert(isset($series['Alpha']) && count($series['Alpha']) === 2, 'chart series 
 $assert(($series['Alpha'][0]['value'] ?? null) === 5.0 && ($series['Alpha'][1]['value'] ?? null) === 2.5, 'chart series preserves numeric values in provider order');
 $assert(!isset($series['Beta']), 'chart series omits sources without numeric chart values');
 
+// ── Professional polish (Pass 385): chips, grouped merged rows, chart tracks ──
+$assert(str_contains($css, '.report-builder-sources input[type="checkbox"]'), 'sources checkboxes are scoped-compact (Pass 385)');
+$assert(str_contains($css, 'report-builder-chart-track'), 'chart bars sit on visible tracks (Pass 385)');
+$assert(str_contains($css, 'report-builder-merged-group'), 'merged source group rows are styled (Pass 385)');
+$assert(str_contains($viewSource, 'report-builder-chart-track') && str_contains($viewSource, 'builder_chart_all_zero'), 'chart view renders tracks + all-zero notice (Pass 385)');
+$assert(str_contains($viewSource, '<progress class="report-builder-chart-bar"') && !str_contains($viewSource, 'report-builder-chart-bar" style='), 'chart bars use native progress values without inline styles (Pass 385)');
+$assert(str_contains($viewSource, 'report-builder-merged-group'), 'merged table groups rows by source (Pass 385)');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
+    $assert(str_contains($lang, "'reports.builder_chart_all_zero'"), $locale . ' catalog carries chart all-zero string');
+}
+
+// Plan forms: conditional Machine required marker on all four twins (Pass 385).
+foreach ([
+    '/apps/Manufacturing/modules/ProductionPlans/Views/add.php',
+    '/apps/Manufacturing/modules/ProductionPlans/Views/edit.php',
+    '/apps/Manufacturing/Views/production_plans/add.php',
+    '/apps/Manufacturing/Views/production_plans/edit.php',
+] as $planView) {
+    $planSource = (string)file_get_contents(APP_ROOT . $planView);
+    $assert(
+        str_contains($planSource, 'data-machine-required') && str_contains($planSource, "select[name=\"production_by\"]"),
+        'plan form twin toggles Machine marker by production_by: ' . basename($planView)
+    );
+}
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

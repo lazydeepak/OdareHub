@@ -230,7 +230,7 @@ final class ReportMergeService
                 foreach ($points as $point) {
                     $width = $max > 0 ? round(((float)$point['value'] / $max) * 100, 1) : 0.0;
                     $html .= '<div style="margin:2px 0"><span>' . $esc($point['label']) . '</span> '
-                        . '<span style="display:inline-block;height:10px;background:#3366aa;width:' . $esc($width) . '%"></span> '
+                        . '<span style="display:inline-block;width:60%;height:10px;background:#dddddd;vertical-align:middle"><span style="display:block;height:100%;background:#3366aa;width:' . $esc($width) . '%"></span></span> '
                         . '<span>' . $esc(number_format((float)$point['value'], 2)) . '</span></div>';
                 }
             }

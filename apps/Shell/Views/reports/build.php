@@ -104,30 +104,43 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
                 } ?>
               <section>
                 <h3><?= e((string)$chartTitle) ?></h3>
+                <?php if ($chartMax <= 0): ?>
+                  <p class="muted"><?= e($tt('reports.builder_chart_all_zero')) ?></p>
+                <?php endif; ?>
                 <?php foreach ((array)$chartPoints as $chartPoint): ?>
                   <?php $chartWidth = $chartMax > 0 ? round(((float)$chartPoint['value'] / $chartMax) * 100, 1) : 0.0; ?>
                   <div class="report-builder-chart-row">
                     <span class="report-builder-chart-label"><?= e((string)($chartPoint['label'] ?? '')) ?></span>
-                    <span class="report-builder-chart-bar" style="width: <?= e((string)$chartWidth) ?>%"></span>
+                    <span class="report-builder-chart-track"><progress class="report-builder-chart-bar" value="<?= e((string)$chartWidth) ?>" max="100"><?= e((string)$chartWidth) ?>%</progress></span>
                     <span><?= number_format((float)($chartPoint['value'] ?? 0), 2) ?></span>
                   </div>
                 <?php endforeach; ?>
               </section>
             <?php endforeach; ?>
           <?php elseif (!empty($merged['rows'])): ?>
+            <?php $mergedColumnKeys = array_keys((array)($merged['columns'] ?? []));
+              $mergedVisibleKeys = array_values(array_slice($mergedColumnKeys, 1)); ?>
             <div class="report-builder-merged-wrap">
               <table>
                 <thead>
                   <tr>
-                    <?php foreach ((array)($merged['columns'] ?? []) as $label): ?>
-                      <th><?= e((string)$label) ?></th>
+                    <?php foreach ($mergedVisibleKeys as $columnKey): ?>
+                      <th><?= e((string)($merged['columns'][$columnKey] ?? $columnKey)) ?></th>
                     <?php endforeach; ?>
                   </tr>
                 </thead>
                 <tbody>
+                  <?php $mergedLastSource = null; ?>
                   <?php foreach ((array)$merged['rows'] as $mergedRow): ?>
+                    <?php $mergedRowSource = (string)($mergedRow['__source'] ?? '');
+                      if ($mergedRowSource !== $mergedLastSource):
+                          $mergedLastSource = $mergedRowSource; ?>
+                      <tr class="report-builder-merged-group">
+                        <td colspan="<?= max(1, count($mergedVisibleKeys)) ?>"><?= e($mergedRowSource) ?></td>
+                      </tr>
+                    <?php endif; ?>
                     <tr>
-                      <?php foreach (array_keys((array)($merged['columns'] ?? [])) as $columnKey): ?>
+                      <?php foreach ($mergedVisibleKeys as $columnKey): ?>
                         <td><?= e((string)($mergedRow[$columnKey] ?? '')) ?></td>
                       <?php endforeach; ?>
                     </tr>

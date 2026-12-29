@@ -8543,6 +8543,13 @@ Status: Pass 383 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 384 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 385 — Professional polish: builder layout/chart + conditional Machine marker (2026-12-29)
+
+- Owner-directed page-visit review (hub, builder default/merged/chart, planning, plan-add screenshotted live) found: oversized source checkboxes tangling the top bar, merged table squeezed by the right sidebar at narrow panes with a repeating wrapping Source column, invisible all-zero chart bars, and a hard-coded Machine '*' contradicting third-party production. Fixes: compact source chips with scoped 16px checkboxes and a separated controls row; filter sidebar stacks below main at <=1100px (right on wide panes); merged rows grouped under per-source subheaders with a scrollable min-width table; chart bars as native progress elements on visible tracks with wrappable labels and a localized all-zero notice (also fixing the shell-CSS gate's inline-style finding from Pass 384); PDF bars on tracks. Plan add/edit twins hide the Machine marker for explicit third-party production (server-rendered initial state + change sync; inherit keeps it — documented residual).
+- Verification: builder probe 46/46; responsive-navigation 51/51; served-bootstrap-loading PASS (35/35); `manufacturing-e2e-cycle` + `leader-plan-intake` PASS; Studio boundary + shell-CSS-ownership + core-lock gates PASS; PHPStan/CS clean; live screenshots re-verified clean for builder default/merged/chart and plan-add marker toggling (no submits, no served mutations).
+
+Status: Pass 385 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

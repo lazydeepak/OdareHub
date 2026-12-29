@@ -215,7 +215,7 @@ $readinessValue = static function (mixed $value): string {
 	<?php endif; ?>
 <form method="post" action="/apps/manufacturing/production-plans/edit" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><fieldset class="mfg-reset-contents" <?= $readOnlyAll ? 'disabled' : '' ?> >
 <div class="u-style-a17b2f9a1e"><label class="muted u-style-98847c28df"><?= e(t('module.production_plans.plan_date_required')) ?></label><input class="input" type="date" name="plan_date" required value="<?= e($fieldValue('plan_date', $row['plan_date'])) ?>"></div>
-<div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('common.machine')) ?> *</label><select class="u-style-81a7ab4e7d" name="machine_id"><?php foreach ($machines as $m): ?><option value="<?= (int)$m['id'] ?>" <?= ($selectedMachineId === (int)$m['id']) ? 'selected' : '' ?>><?= e((string)$m['machine_no']) ?> - <?= e((string)$m['machine_name']) ?></option><?php endforeach; ?></select></div>
+<div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('common.machine')) ?><span class="machine-required-marker" data-machine-required<?=((string)$fieldValue('production_by', $row['production_by'] ?? '') === 'third_party') ? ' style="display:none"' : '' ?>> *</span></label><select class="u-style-81a7ab4e7d" name="machine_id"><?php foreach ($machines as $m): ?><option value="<?= (int)$m['id'] ?>" <?= ($selectedMachineId === (int)$m['id']) ? 'selected' : '' ?>><?= e((string)$m['machine_no']) ?> - <?= e((string)$m['machine_name']) ?></option><?php endforeach; ?></select></div>
 <div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('plans.stage_production')) ?></label><select class="u-style-81a7ab4e7d" name="production_by"><?php foreach (['' => 'plans.stage_inherit', 'in_house' => 'plans.stage_in_house', 'third_party' => 'plans.stage_third_party'] as $stageValue => $stageKey): ?><option value="<?= e($stageValue) ?>" <?= ((string)$fieldValue('production_by', $row['production_by'] ?? '') === $stageValue) ? 'selected' : '' ?>><?= e(t($stageKey)) ?></option><?php endforeach; ?></select></div>
 <div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('plans.stage_processing')) ?></label><select class="u-style-81a7ab4e7d" name="processing_by"><?php foreach (['' => 'plans.stage_inherit', 'in_house' => 'plans.stage_in_house', 'third_party' => 'plans.stage_third_party'] as $stageValue => $stageKey): ?><option value="<?= e($stageValue) ?>" <?= ((string)$fieldValue('processing_by', $row['processing_by'] ?? '') === $stageValue) ? 'selected' : '' ?>><?= e(t($stageKey)) ?></option><?php endforeach; ?></select></div>
 <div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('plans.stage_dispatch')) ?></label><select class="u-style-81a7ab4e7d" name="dispatch_by"><?php foreach (['' => 'plans.stage_inherit', 'in_house' => 'plans.stage_in_house', 'third_party' => 'plans.stage_third_party'] as $stageValue => $stageKey): ?><option value="<?= e($stageValue) ?>" <?= ((string)$fieldValue('dispatch_by', $row['dispatch_by'] ?? '') === $stageValue) ? 'selected' : '' ?>><?= e(t($stageKey)) ?></option><?php endforeach; ?></select></div>
@@ -239,4 +239,15 @@ $readinessValue = static function (mixed $value): string {
     foreach ($diff as $d) {
         $items[] = (string)($d['field'] ?? '') . ': ' . (string)($d['old'] ?? '-') . ' -> ' . (string)($d['new'] ?? '-');
     } ?><?= e(implode(' | ', $items)) ?><?php else: ?>-<?php endif; ?></td><td><?= e((string)($event['actor_label'] ?? t('module.production_plans.system'))) ?></td></tr><?php endforeach; ?></tbody></table></div></div><?php endif; ?>
+<script>
+(function () {
+  var sel = document.querySelector('select[name="production_by"]');
+  if (!sel) { return; }
+  var marker = sel.form ? sel.form.querySelector('[data-machine-required]') : document.querySelector('[data-machine-required]');
+  if (!marker) { return; }
+  var sync = function () { marker.style.display = sel.value === 'third_party' ? 'none' : ''; };
+  sel.addEventListener('change', sync);
+  sync();
+}());
+</script>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

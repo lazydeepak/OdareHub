@@ -378,6 +378,7 @@ return [
     'reports.builder_layout_stacked' => 'Stacked',
     'reports.builder_layout_grid' => 'Grid',
     'reports.builder_layout_chart' => 'Chart',
+    'reports.builder_chart_all_zero' => 'All values in this chart are 0 for the current filters.',
     'reports.builder_apply' => 'Apply',
     'reports.builder_pdf_save' => 'PDF / Save',
     'reports.builder_global_filters' => 'All sources',

@@ -23,15 +23,21 @@
 .app-shell.sidebar-collapsed .sidebar-section-items,
 .app-shell.sidebar-collapsed.sidebar-peek .sidebar-section-items{display:flex !important}
 
-/* Report builder (Pass 383): top sources/view-type bar, right filters, merged main frames. */
+/* Report builder (Pass 383, polished Pass 385): sources chips row, controls row,
+   right filters (stacking below main on narrow panes), merged main frames. */
 .report-builder-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0}
-.report-builder-sources{display:flex;flex-wrap:wrap;gap:6px 12px;flex:1 1 420px}
-.report-builder-body{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:12px;align-items:start}
-.report-builder-filters{position:sticky;top:12px;display:flex;flex-direction:column;gap:8px}
+.report-builder-top>strong{flex:0 0 auto}
+.report-builder-sources{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;flex:1 1 100%}
+.report-builder-sources label{display:flex;align-items:center;gap:7px;min-width:0;border:1px solid var(--style-border-soft);border-radius:8px;padding:5px 8px;font-size:13px;line-height:1.25;cursor:pointer}
+.report-builder-sources label:has(input:disabled){opacity:.55;cursor:not-allowed}
+.report-builder-sources input[type="checkbox"]{width:16px;height:16px;flex:0 0 16px;margin:0;padding:0}
+.report-builder-top>label{display:flex;align-items:center;gap:6px;font-weight:600}
+.report-builder-body{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:start}
+.report-builder-filters{position:sticky;top:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .report-builder-main{display:flex;flex-direction:column;gap:16px;min-width:0}
 .report-builder-main--grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .report-builder-frame{width:100%;height:70vh;border:1px solid var(--style-border-soft);border-radius:10px;background:#fff}
-@media (max-width:900px){
+@media (max-width:1100px){
   .report-builder-body{grid-template-columns:1fr}
   .report-builder-filters{position:static}
   .report-builder-main--grid{grid-template-columns:1fr}
@@ -42,17 +48,29 @@
   .report-builder-frame{border:0;height:auto !important}
 }
 
-/* Report builder chart view (Pass 384): per-source CSS bars from merged values. */
-.report-builder-chart-row{display:grid;grid-template-columns:minmax(120px,220px) 1fr 70px;gap:8px;align-items:center;margin:4px 0}
-.report-builder-chart-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.report-builder-chart-bar{display:block;height:14px;border-radius:4px;background:var(--accent);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* Report builder chart view (Pass 384, polished Pass 385): bars on visible tracks,
+   wrappable labels, explicit all-zero notice in the view. */
+.report-builder-chart-row{display:grid;grid-template-columns:minmax(140px,260px) 1fr 72px;gap:8px;align-items:center;margin:4px 0}
+.report-builder-chart-label{overflow-wrap:anywhere;line-height:1.25}
+.report-builder-chart-track{display:block;height:14px;border-radius:4px;background:var(--style-border-soft)}
+.report-builder-chart-bar{appearance:none;-webkit-appearance:none;display:block;width:100%;height:14px;border:0;border-radius:4px;background:transparent;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.report-builder-chart-bar::-webkit-progress-bar{background:transparent}
+.report-builder-chart-bar::-webkit-progress-value{background:var(--accent);border-radius:4px}
+.report-builder-chart-bar::-moz-progress-bar{background:var(--accent);border-radius:4px}
 
-/* Report builder v2 (Pass 383): per-source filter groups + merged table. */
+/* Report builder v2 (Pass 383, polished Pass 385): per-source filter groups + grouped merged table. */
 .report-builder-filter-group{border:1px solid var(--style-border-soft);border-radius:10px;padding:8px}
 .report-builder-filter-group > summary{cursor:pointer;font-weight:700;margin-bottom:6px}
 .report-builder-merged-wrap{overflow-x:auto}
+.report-builder-merged-wrap table{border-collapse:collapse;width:100%;min-width:900px;font-size:12.5px}
+.report-builder-merged-wrap th,.report-builder-merged-wrap td{padding:6px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--style-border-soft)}
+.report-builder-merged-wrap th{white-space:nowrap}
+.report-builder-merged-wrap td{white-space:nowrap}
+.report-builder-merged-wrap td:first-child{white-space:normal;overflow-wrap:anywhere}
+.report-builder-merged-group td{font-weight:700;background:var(--shell-surface-subtle-bg)}
 @media print{
   .report-builder-merged-wrap{overflow:visible}
+  .report-builder-merged-wrap table{font-size:11px;min-width:0}
 }
 
 .sidebar-nav-groups{display:flex;flex-direction:column;gap:6px}
