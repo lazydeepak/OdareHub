@@ -3,19 +3,19 @@
 // All composer scope variables available via include.
 ?>
                     <section class="dashboard-top" aria-label="<?php echo htmlspecialchars((string)($data['dashboard_title'] ?? 'Dashboard')); ?>">
-                        <h2 class="dashboard-top-title"><?php echo htmlspecialchars((string)($data['dashboard_title'] ?? 'Dashboard')); ?></h2>
+                        <h1 class="dashboard-top-title"><?php echo htmlspecialchars((string)($data['dashboard_title'] ?? 'Dashboard')); ?></h1>
                         <?php
                         $roleHomeEnabled = !empty($data['operator_role_home_enabled']);
-                        $roleHomeMode = strtolower(trim((string)($data['operator_role_home_mode'] ?? '')));
-                        $roleHomeTitle = trim((string)($data['operator_role_home_title'] ?? ''));
-                        $roleRegions = is_array($data['operator_role_regions'] ?? null) ? $data['operator_role_regions'] : [];
-                        $homeRegionLabels = [
-                            'monitoring_sections' => ['operator.home.monitoring', 'Monitoring'],
-                            'summary_cards' => ['operator.home.summary', 'Summary'],
-                            'quick_links' => ['operator.home.supporting', 'Supporting information'],
-                            'header_actions' => ['operator.home.supporting', 'Supporting information'],
-                        ];
-                        ?>
+$roleHomeMode = strtolower(trim((string)($data['operator_role_home_mode'] ?? '')));
+$roleHomeTitle = trim((string)($data['operator_role_home_title'] ?? ''));
+$roleRegions = is_array($data['operator_role_regions'] ?? null) ? $data['operator_role_regions'] : [];
+$homeRegionLabels = [
+    'monitoring_sections' => ['operator.home.monitoring', 'Monitoring'],
+    'summary_cards' => ['operator.home.summary', 'Summary'],
+    'quick_links' => ['operator.home.supporting', 'Supporting information'],
+    'header_actions' => ['operator.home.supporting', 'Supporting information'],
+];
+?>
                         <?php if ($roleHomeEnabled && $roleRegions !== []): ?>
                             <section class="operator-role-home operator-role-home--<?php echo htmlspecialchars($roleHomeMode); ?>" aria-labelledby="operator-role-home-title">
                                 <h3 id="operator-role-home-title"><?php echo htmlspecialchars($roleHomeTitle); ?></h3>
@@ -25,7 +25,9 @@
                                         <h4><?php echo htmlspecialchars($this->tr($regionLabel[0], $regionLabel[1])); ?></h4>
                                         <div class="operator-role-widgets">
                                             <?php foreach ((array)$items as $widget): ?>
-                                                <?php if (!is_array($widget)) { continue; } ?>
+                                                <?php if (!is_array($widget)) {
+                                                    continue;
+                                                } ?>
                                                 <?php
                                                 $widgetTitle = trim((string)($widget['title'] ?? $widget['label'] ?? ''));
                                                 $widgetUrl = trim((string)($widget['url'] ?? ''));
@@ -108,7 +110,9 @@
                                 <?php else: ?>
                                     <div class="operator-role-widgets">
                                         <?php foreach ((array)($workProcessSummary['lanes'] ?? []) as $lane): ?>
-                                            <?php if (!is_array($lane)) { continue; } ?>
+                                            <?php if (!is_array($lane)) {
+                                                continue;
+                                            } ?>
                                             <article class="operator-role-widget" data-work-process-lane="<?php echo htmlspecialchars((string)($lane['key'] ?? '')); ?>">
                                                 <div class="operator-role-widget__head">
                                                     <strong><?php echo htmlspecialchars((string)($lane['label'] ?? '')); ?></strong>
@@ -125,7 +129,9 @@
                                                 <?php else: ?>
                                                     <ul class="operator-role-widget__rows">
                                                         <?php foreach ((array)($lane['records'] ?? []) as $record): ?>
-                                                            <?php if (!is_array($record)) { continue; } ?>
+                                                            <?php if (!is_array($record)) {
+                                                                continue;
+                                                            } ?>
                                                             <li>
                                                                 <?php $recordPartName = trim((string)($record['part_name'] ?? '')); ?>
                                                                 <?php echo htmlspecialchars($recordPartName !== '' ? $recordPartName : (string)($record['part_number'] ?? '')); ?>
@@ -148,7 +154,8 @@
                         <?php if (!empty($data['common_home_tiles']) && is_array($data['common_home_tiles'])): ?>
                         <div class="dashboard-top-grid">
                             <?php foreach ((array)($data['common_home_tiles'] ?? []) as $tile): ?>
-                                <?php $tileUrl = trim((string)($tile['url'] ?? '')); $tileLinked = $tileUrl !== ''; ?>
+                                <?php $tileUrl = trim((string)($tile['url'] ?? ''));
+                                $tileLinked = $tileUrl !== ''; ?>
                                 <article class="dashboard-tile<?php echo !empty($tile['primary']) ? ' dashboard-tile-primary' : ''; ?>" data-dashboard-key="<?php echo htmlspecialchars((string)($tile['key'] ?? '')); ?>">
                                     <div class="dashboard-tile-head">
                                         <div class="dashboard-tile-label"><?php if ($tileLinked): ?><a href="<?php echo htmlspecialchars($tileUrl); ?>"><?php echo htmlspecialchars((string)($tile['label'] ?? '')); ?></a><?php else: ?><?php echo htmlspecialchars((string)($tile['label'] ?? '')); ?><?php endif; ?></div>
@@ -173,7 +180,8 @@
                         <?php if (!empty($data['dashboard_tiles']) && is_array($data['dashboard_tiles'])): ?>
                         <div class="dashboard-top-grid u-style-8a359a76eb">
                             <?php foreach ((array)($data['dashboard_tiles'] ?? []) as $tile): ?>
-                                <?php $tileUrl = trim((string)($tile['url'] ?? '')); $tileLinked = $tileUrl !== ''; ?>
+                                <?php $tileUrl = trim((string)($tile['url'] ?? ''));
+                                $tileLinked = $tileUrl !== ''; ?>
                                 <article class="dashboard-tile<?php echo !empty($tile['primary']) ? ' dashboard-tile-primary' : ''; ?>" data-dashboard-key="<?php echo htmlspecialchars((string)($tile['key'] ?? '')); ?>">
                                     <div class="dashboard-tile-head">
                                         <div class="dashboard-tile-label"><?php if ($tileLinked): ?><a href="<?php echo htmlspecialchars($tileUrl); ?>"><?php echo htmlspecialchars((string)($tile['label'] ?? '')); ?></a><?php else: ?><?php echo htmlspecialchars((string)($tile['label'] ?? '')); ?><?php endif; ?></div>
@@ -187,12 +195,12 @@
                                             <?php foreach ($tile['items'] as $itemName): ?>
                                                 <?php
                                                     $rawItem = trim((string)$itemName);
-                                                    $itemLabel = $rawItem;
-                                                    $itemCount = '';
-                                                    if (preg_match('/^(.*)\(([^()]*)\)\s*$/', $rawItem, $matches)) {
-                                                        $itemLabel = trim((string)($matches[1] ?? ''));
-                                                        $itemCount = trim((string)($matches[2] ?? ''));
-                                                    }
+                                                $itemLabel = $rawItem;
+                                                $itemCount = '';
+                                                if (preg_match('/^(.*)\(([^()]*)\)\s*$/', $rawItem, $matches)) {
+                                                    $itemLabel = trim((string)($matches[1] ?? ''));
+                                                    $itemCount = trim((string)($matches[2] ?? ''));
+                                                }
                                                 ?>
                                                 <li title="<?php echo htmlspecialchars($rawItem); ?>">
                                                     <span class="dashboard-item-text"><?php echo htmlspecialchars($itemLabel !== '' ? $itemLabel : $rawItem); ?></span>
@@ -223,7 +231,7 @@
                             $dailyOrderDates = array_values((array)($dailyOrderChart['dates'] ?? []));
                             $dailyOrderMinDate = $dailyOrderDates !== [] ? (string)$dailyOrderDates[0] : '';
                             $dailyOrderMaxDate = $dailyOrderDates !== [] ? (string)$dailyOrderDates[count($dailyOrderDates) - 1] : '';
-                        ?>
+                            ?>
                         <section class="daily-order-card" aria-label="<?php echo htmlspecialchars((string)($dailyOrderChart['title'] ?? $this->tr('nav.daily_orders', 'Daily Orders'))); ?>">
                             <div class="daily-order-head">
                                 <h3 class="daily-order-title"><?php echo htmlspecialchars((string)($dailyOrderChart['title'] ?? $this->tr('nav.daily_orders', 'Daily Orders'))); ?></h3>
@@ -281,19 +289,19 @@
                                                 <div class="overview-bar-chart" role="img" aria-label="<?= htmlspecialchars(trim((string)($overviewCard['title'] ?? '') . ' ' . (string)($overviewCard['metric_label'] ?? ''))) ?>">
                                                     <?php foreach ((array)($overviewCard['bars'] ?? []) as $bar): ?>
                                                         <?php
-                                                            $barPercent = (float)($bar['percent'] ?? 0.0);
-                                                            if ($barPercent < 0) {
-                                                                $barPercent = 0.0;
-                                                            }
-                                                            if ($barPercent > 100) {
-                                                                $barPercent = 100.0;
-                                                            }
-                                                            $barWidth = number_format($barPercent, 2, '.', '');
-                                                            $metricLabel = trim((string)($overviewCard['metric_label'] ?? ''));
-                                                            $valueText = trim((string)($bar['value_label'] ?? '0'));
-                                                            if ($metricLabel !== '') {
-                                                                $valueText .= ' ' . $metricLabel;
-                                                            }
+                                                                $barPercent = (float)($bar['percent'] ?? 0.0);
+                                                        if ($barPercent < 0) {
+                                                            $barPercent = 0.0;
+                                                        }
+                                                        if ($barPercent > 100) {
+                                                            $barPercent = 100.0;
+                                                        }
+                                                        $barWidth = number_format($barPercent, 2, '.', '');
+                                                        $metricLabel = trim((string)($overviewCard['metric_label'] ?? ''));
+                                                        $valueText = trim((string)($bar['value_label'] ?? '0'));
+                                                        if ($metricLabel !== '') {
+                                                            $valueText .= ' ' . $metricLabel;
+                                                        }
                                                         ?>
                                                         <div class="overview-bar-row">
                                                             <span class="overview-bar-period"><?php echo htmlspecialchars((string)($bar['period'] ?? '')); ?></span>

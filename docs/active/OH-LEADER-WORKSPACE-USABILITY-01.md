@@ -8485,6 +8485,15 @@ Status: Pass 374 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 375 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 376 — Dashboard h1 + realtime WS endpoint verification (2026-12-29)
+
+- h1 fix: operator dashboard title h2 -> h1 (class CSS unchanged).
+- Realtime: Ratchet server (`bin/operator-realtime-server`, port 8001) verified live with a 101 WebSocket handshake (bad auth correctly rejected fail-closed). Browser HTTPS still blocked only by the missing nginx proxy: ServBay vhost is auto-generated (do-not-edit), so add via ServBay custom config:
+  `location /operator/ { proxy_pass http://127.0.0.1:8001; proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "Upgrade"; proxy_set_header Host $host; proxy_read_timeout 86400; }`
+  and supervise the server process (launchd) for persistence. Until then the Pass 374 60s auto-refresh fallback applies (live-verified: meta refresh 60, client interval 60000, h1 present, no fatal).
+
+Status: Pass 376 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.
