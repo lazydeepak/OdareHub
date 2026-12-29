@@ -80,7 +80,8 @@
 .report-builder-merged-wrap th,.report-builder-merged-wrap td{padding:6px 8px;text-align:left;vertical-align:top;border-bottom:1px solid var(--style-border-soft)}
 .report-builder-merged-wrap th{white-space:nowrap;position:sticky;top:0;background:var(--shell-surface-subtle-bg);z-index:1}
 .report-builder-merged-wrap td{white-space:nowrap}
-.report-builder-merged-wrap td:first-child{white-space:normal;overflow-wrap:anywhere}
+.report-builder-merged-wrap td:first-child{white-space:normal;overflow-wrap:anywhere;position:sticky;left:0;background:var(--shell-surface-subtle-bg);z-index:1}
+.report-builder-merged-wrap th:first-child{left:0;z-index:2}
 /* Report builder main-area actions + cards view (Pass 386). */
 .report-builder-main-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:8px;z-index:5;padding:4px 0}
 .report-builder-print-head{display:none}

@@ -382,6 +382,8 @@ return [
     'reports.builder_layout_grid' => 'Grid',
     'reports.builder_layout_chart' => 'Chart',
     'reports.builder_layout_cards' => 'Cards',
+    'reports.builder_layout_table' => 'Table',
+    'reports.builder_sources_unavailable_hint' => 'Greyed-out sources have no screen view and cannot be included.',
     'reports.builder_chart_all_zero' => 'All values in this chart are 0 for the current filters.',
     'reports.column_material' => 'Material',
     'reports.column_status' => 'Status',

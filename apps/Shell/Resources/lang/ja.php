@@ -382,6 +382,8 @@ return [
     'reports.builder_layout_grid' => 'グリッド',
     'reports.builder_layout_chart' => 'グラフ',
     'reports.builder_layout_cards' => 'カード',
+    'reports.builder_layout_table' => 'テーブル',
+    'reports.builder_sources_unavailable_hint' => 'グレー表示のソースは画面ビューがないため選択できません。',
     'reports.builder_chart_all_zero' => '現在のフィルターでは、このグラフの値はすべて0です。',
     'reports.column_material' => 'マテリアル',
     'reports.column_status' => 'ステータス',

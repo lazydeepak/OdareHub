@@ -239,5 +239,12 @@ $assert(str_contains($viewSource, 'reportBuilderSelectAll') && str_contains($vie
 $assert(str_contains($css, '.report-builder-main-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky'), 'R393 main-area actions stay reachable while scrolling');
 $assert(str_contains($css, 'max-height:70vh') && str_contains($css, '.report-builder-merged-wrap th{white-space:nowrap;position:sticky'), 'R394 merged table viewport caps height with sticky header');
 
+// ── Screenshot rounds R395-R399 (Pass 391 batch B) ──
+$assert(str_contains($css, 'td:first-child{white-space:normal;overflow-wrap:anywhere;position:sticky;left:0'), 'R395 Source column sticks during horizontal scroll');
+$assert(str_contains($viewSource, 'window.innerHeight * 0.85'), 'R396 embedded frames cap screen height at 85vh (expanded only for print)');
+$assert(str_contains($viewSource, '$chartFmt'), 'R397 chart values trim trailing .00');
+$assert(str_contains($viewSource, 'builder_layout_table') && str_contains($viewSource, "\$mode === 'merged'"), 'R398 layout options adapt to mode (Table/Chart/Cards vs Stacked/Grid)');
+$assert(str_contains($viewSource, 'builder_sources_unavailable_hint') && str_contains($viewSource, '$hasUnavailableSource'), 'R399 unavailable sources get an explanatory hint when present');
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

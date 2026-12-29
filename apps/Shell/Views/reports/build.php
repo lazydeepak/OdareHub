@@ -27,6 +27,13 @@ foreach ($selectedKeys as $selectedKey) {
         $selectedSources[] = $sourceByKey[(string)$selectedKey];
     }
 }
+$hasUnavailableSource = false;
+foreach ($builderSources as $sourceRow) {
+    if (empty($sourceRow['view_url'])) {
+        $hasUnavailableSource = true;
+        break;
+    }
+}
 $selectedSummary = $selectedSources === []
     ? $tt('reports.builder_sources_none')
     : implode(', ', array_map(static fn (array $s): string => (string)($s['title'] ?? $s['report_key'] ?? ''), $selectedSources));
@@ -99,6 +106,9 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           </label>
         <?php endforeach; ?>
         </div>
+        <?php if ($hasUnavailableSource): ?>
+          <p class="muted"><?= e($tt('reports.builder_sources_unavailable_hint')) ?></p>
+        <?php endif; ?>
       </details>
       <label>
         <?= e($tt('reports.builder_mode')) ?>
@@ -110,10 +120,14 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
       <label>
         <?= e($tt('reports.builder_view_type')) ?>
         <select name="layout">
-          <option value="stacked"<?= $layout === 'stacked' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_stacked')) ?></option>
-          <option value="grid"<?= $layout === 'grid' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_grid')) ?></option>
-          <option value="chart"<?= $layout === 'chart' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_chart')) ?></option>
-          <option value="cards"<?= $layout === 'cards' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_cards')) ?></option>
+          <?php if ($mode === 'merged'): ?>
+            <option value="stacked"<?= $layout === 'stacked' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_table')) ?></option>
+            <option value="chart"<?= $layout === 'chart' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_chart')) ?></option>
+            <option value="cards"<?= $layout === 'cards' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_cards')) ?></option>
+          <?php else: ?>
+            <option value="stacked"<?= $layout === 'stacked' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_stacked')) ?></option>
+            <option value="grid"<?= $layout === 'grid' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_grid')) ?></option>
+          <?php endif; ?>
         </select>
       </label>
       <button type="submit" class="btn"><?= e($tt('reports.builder_apply')) ?></button>
@@ -152,6 +166,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
             <p class="muted"><?= e($tt('reports.builder_merged_empty_sources')) ?>: <?= e(implode(', ', $mergedEmptyTitles)) ?></p>
           <?php endif; ?>
           <?php if ($layout === 'chart' && !empty($merged['chartSeries']) && is_array($merged['chartSeries'])): ?>
+            <?php $chartFmt = static fn (float $v): string => $v == floor($v) ? number_format($v, 0) : number_format($v, 2); ?>
             <?php foreach ($merged['chartSeries'] as $chartTitle => $chartPoints): ?>
               <?php $chartMax = 0.0;
                 foreach ((array)$chartPoints as $chartPoint) {
@@ -160,7 +175,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
               <section>
                 <h3><?= e((string)$chartTitle) ?></h3>
                 <?php if ($chartMax > 0): ?>
-                  <p class="muted"><?= e($tt('reports.builder_chart_max')) ?> <?= number_format($chartMax, 2) ?></p>
+                  <p class="muted"><?= e($tt('reports.builder_chart_max')) ?> <?= $chartFmt($chartMax) ?></p>
                 <?php endif; ?>
                 <?php if ($chartMax <= 0): ?>
                   <p class="muted"><?= e($tt('reports.builder_chart_all_zero')) ?></p>
@@ -169,8 +184,8 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
                   <?php $chartWidth = $chartMax > 0 ? round(((float)$chartPoint['value'] / $chartMax) * 100, 1) : 0.0; ?>
                   <div class="report-builder-chart-row">
                     <span class="report-builder-chart-label"><?= e((string)($chartPoint['label'] ?? '')) ?></span>
-                    <span class="report-builder-chart-track"><progress class="report-builder-chart-bar" value="<?= e((string)$chartWidth) ?>" max="100" aria-label="<?= e((string)($chartPoint['label'] ?? '')) ?>: <?= number_format((float)($chartPoint['value'] ?? 0), 2) ?>"><?= e((string)$chartWidth) ?>%</progress></span>
-                    <span><?= number_format((float)($chartPoint['value'] ?? 0), 2) ?></span>
+                    <span class="report-builder-chart-track"><progress class="report-builder-chart-bar" value="<?= e((string)$chartWidth) ?>" max="100" aria-label="<?= e((string)($chartPoint['label'] ?? '')) ?>: <?= $chartFmt((float)($chartPoint['value'] ?? 0)) ?>"><?= e((string)$chartWidth) ?>%</progress></span>
+                    <span><?= $chartFmt((float)($chartPoint['value'] ?? 0)) ?></span>
                   </div>
                 <?php endforeach; ?>
               </section>
@@ -317,7 +332,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
     try {
       var doc = frame.contentDocument;
       if (doc && doc.documentElement) {
-        frame.style.height = Math.max(320, doc.documentElement.scrollHeight) + 'px';
+        frame.style.height = Math.min(Math.max(320, doc.documentElement.scrollHeight), Math.max(320, Math.round(window.innerHeight * 0.85))) + 'px';
       }
     } catch (e) { /* cross-origin or detached frame: keep CSS height */ }
   }
@@ -326,7 +341,14 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
     resize(frame);
   });
   window.addEventListener('beforeprint', function () {
-    frames.forEach(resize);
+    frames.forEach(function (frame) {
+      try {
+        var doc = frame.contentDocument;
+        if (doc && doc.documentElement) {
+          frame.style.height = doc.documentElement.scrollHeight + 'px';
+        }
+      } catch (e) { /* keep screen height */ }
+    });
   });
   var selectAllButton = document.getElementById('reportBuilderSelectAll');
   if (selectAllButton) {

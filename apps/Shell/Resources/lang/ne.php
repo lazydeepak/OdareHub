@@ -382,6 +382,8 @@ return [
     'reports.builder_layout_grid' => 'ग्रिड',
     'reports.builder_layout_chart' => 'चार्ट',
     'reports.builder_layout_cards' => 'कार्डहरू',
+    'reports.builder_layout_table' => 'तालिका',
+    'reports.builder_sources_unavailable_hint' => 'खैरो देखिने स्रोतहरूको स्क्रिन दृश्य छैन र समावेश गर्न सकिँदैन।',
     'reports.builder_chart_all_zero' => 'हालको फिल्टरहरूका लागि यस चार्टका सबै मानहरू ० छन्।',
     'reports.column_material' => 'मटेरियल',
     'reports.column_status' => 'स्थिति',
