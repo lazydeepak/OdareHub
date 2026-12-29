@@ -10,16 +10,16 @@ $readOnlyAll = $isLocked || (!$canEditPlan && !$canEditAddedBy);
 $statusOptions = ['Draft', 'Planned', 'In Progress', 'Completed', 'On Hold', 'Cancelled'];
 $isAdmin = function_exists('base_is_admin_user') ? base_is_admin_user() : false;
 $statusLabelMap = [
-	'Draft' => t('module.production_plans.status.draft'),
-	'Planned' => t('module.production_plans.status.planned'),
-	'In Progress' => t('module.production_plans.status.in_progress'),
-	'Completed' => t('module.production_plans.status.completed'),
-	'On Hold' => t('module.production_plans.status.on_hold'),
-	'Cancelled' => t('module.production_plans.status.cancelled'),
+    'Draft' => t('module.production_plans.status.draft'),
+    'Planned' => t('module.production_plans.status.planned'),
+    'In Progress' => t('module.production_plans.status.in_progress'),
+    'Completed' => t('module.production_plans.status.completed'),
+    'On Hold' => t('module.production_plans.status.on_hold'),
+    'Cancelled' => t('module.production_plans.status.cancelled'),
 ];
 $editOld = is_array($edit_old ?? null) ? $edit_old : [];
 $fieldValue = static function (string $field, mixed $fallback) use ($editOld): string {
-	return array_key_exists($field, $editOld) ? (string)$editOld[$field] : (string)$fallback;
+    return array_key_exists($field, $editOld) ? (string)$editOld[$field] : (string)$fallback;
 };
 $selectedMachineId = (int)$fieldValue('machine_id', $row['machine_id'] ?? 0);
 $selectedProductId = (int)$fieldValue('product_id', $row['product_id'] ?? 0);
@@ -28,7 +28,8 @@ $selectedProductId = (int)$fieldValue('product_id', $row['product_id'] ?? 0);
 <?php if (!($pdf_ready ?? false)): ?><div class="card dsp-flash-err"><?= e(t('common.pdf_not_available')) ?></div><?php endif; ?>
 <?php $error = isset($error) ? (string)$error : ''; ?>
 <?php if ($error !== ''): ?><div class="card dsp-flash-err"><?= e($error) ?></div><?php endif; ?>
-<?php $ownership_title = t('module.production_plans.operational_ownership'); require APP_ROOT . '/public/views/partials/ownership_summary.php'; ?>
+<?php $ownership_title = t('module.production_plans.operational_ownership');
+require APP_ROOT . '/public/views/partials/ownership_summary.php'; ?>
 <?php
 $readiness = is_array($readiness_projection ?? null) ? $readiness_projection : ['state' => 'unavailable'];
 $readinessPlan = is_array($readiness['plan'] ?? null) ? $readiness['plan'] : [];
@@ -37,12 +38,12 @@ $readinessExecution = is_array($readiness['execution'] ?? null) ? $readiness['ex
 $readinessResources = is_array($readiness['resources'] ?? null) ? $readiness['resources'] : [];
 $readinessRelease = is_array($readiness['release'] ?? null) ? $readiness['release'] : [];
 $readinessState = static function (mixed $state): string {
-	$key = 'module.production_plans.readiness.state.' . strtolower((string)$state);
-	return e(t($key));
+    $key = 'module.production_plans.readiness.state.' . strtolower((string)$state);
+    return e(t($key));
 };
 $readinessValue = static function (mixed $value): string {
-	$text = trim((string)$value);
-	return $text === '' ? e(t('module.production_plans.readiness.unavailable')) : e($text);
+    $text = trim((string)$value);
+    return $text === '' ? e(t('module.production_plans.readiness.unavailable')) : e($text);
 };
 ?>
 <section class="card pp-readiness-packet" aria-labelledby="production-plan-readiness-title">
@@ -93,13 +94,13 @@ $readinessValue = static function (mixed $value): string {
 		</div>
 		<div class="pp-readiness-resource-grid">
 			<?php foreach ([
-				'machine_compatibility' => 'machine_compatibility',
-				'machine_availability' => 'machine_availability',
-				'mold_changeover' => 'mold_changeover',
-				'material_requirements' => 'material_requirements',
-				'inventory' => 'inventory',
-				'staffing' => 'staffing',
-			] as $resourceKey => $labelKey): ?>
+                'machine_compatibility' => 'machine_compatibility',
+                'machine_availability' => 'machine_availability',
+                'mold_changeover' => 'mold_changeover',
+                'material_requirements' => 'material_requirements',
+                'inventory' => 'inventory',
+                'staffing' => 'staffing',
+            ] as $resourceKey => $labelKey): ?>
 				<?php $resource = is_array($readinessResources[$resourceKey] ?? null) ? $readinessResources[$resourceKey] : []; ?>
 				<div class="pp-readiness-resource">
 					<strong><?= e(t('module.production_plans.readiness.resource.' . $labelKey)) ?></strong>
@@ -214,7 +215,10 @@ $readinessValue = static function (mixed $value): string {
 	<?php endif; ?>
 <form method="post" action="/apps/manufacturing/production-plans/edit" class="row"><input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>"><input type="hidden" name="id" value="<?= (int)$row['id'] ?>"><fieldset class="mfg-reset-contents" <?= $readOnlyAll ? 'disabled' : '' ?> >
 <div class="u-style-a17b2f9a1e"><label class="muted u-style-98847c28df"><?= e(t('module.production_plans.plan_date_required')) ?></label><input class="input" type="date" name="plan_date" required value="<?= e($fieldValue('plan_date', $row['plan_date'])) ?>"></div>
-<div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('common.machine')) ?> *</label><select class="u-style-81a7ab4e7d" name="machine_id" required><?php foreach ($machines as $m): ?><option value="<?= (int)$m['id'] ?>" <?= ($selectedMachineId === (int)$m['id']) ? 'selected' : '' ?>><?= e((string)$m['machine_no']) ?> - <?= e((string)$m['machine_name']) ?></option><?php endforeach; ?></select></div>
+<div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('common.machine')) ?> *</label><select class="u-style-81a7ab4e7d" name="machine_id"><?php foreach ($machines as $m): ?><option value="<?= (int)$m['id'] ?>" <?= ($selectedMachineId === (int)$m['id']) ? 'selected' : '' ?>><?= e((string)$m['machine_no']) ?> - <?= e((string)$m['machine_name']) ?></option><?php endforeach; ?></select></div>
+<div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('plans.stage_production')) ?></label><select class="u-style-81a7ab4e7d" name="production_by"><?php foreach (['' => 'plans.stage_inherit', 'in_house' => 'plans.stage_in_house', 'third_party' => 'plans.stage_third_party'] as $stageValue => $stageKey): ?><option value="<?= e($stageValue) ?>" <?= ((string)$fieldValue('production_by', $row['production_by'] ?? '') === $stageValue) ? 'selected' : '' ?>><?= e(t($stageKey)) ?></option><?php endforeach; ?></select></div>
+<div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('plans.stage_processing')) ?></label><select class="u-style-81a7ab4e7d" name="processing_by"><?php foreach (['' => 'plans.stage_inherit', 'in_house' => 'plans.stage_in_house', 'third_party' => 'plans.stage_third_party'] as $stageValue => $stageKey): ?><option value="<?= e($stageValue) ?>" <?= ((string)$fieldValue('processing_by', $row['processing_by'] ?? '') === $stageValue) ? 'selected' : '' ?>><?= e(t($stageKey)) ?></option><?php endforeach; ?></select></div>
+<div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('plans.stage_dispatch')) ?></label><select class="u-style-81a7ab4e7d" name="dispatch_by"><?php foreach (['' => 'plans.stage_inherit', 'in_house' => 'plans.stage_in_house', 'third_party' => 'plans.stage_third_party'] as $stageValue => $stageKey): ?><option value="<?= e($stageValue) ?>" <?= ((string)$fieldValue('dispatch_by', $row['dispatch_by'] ?? '') === $stageValue) ? 'selected' : '' ?>><?= e(t($stageKey)) ?></option><?php endforeach; ?></select></div>
 <div class="u-style-6c0d09d5fa"><label class="muted u-style-98847c28df"><?= e(t('common.part')) ?> *</label><select class="u-style-81a7ab4e7d" name="product_id" required><?php foreach ($products as $p): ?><option value="<?= (int)$p['id'] ?>" <?= ($selectedProductId === (int)$p['id']) ? 'selected' : '' ?>><?= e((string)$p['parts_name']) ?> (<?= e((string)$p['parts_number']) ?>)</option><?php endforeach; ?></select></div>
 <div class="u-style-aae0403196"><label class="muted u-style-98847c28df"><?= e(t('module.production_plans.planned_qty_required')) ?> *</label><input class="input" type="number" step="0.01" name="planned_qty" required value="<?= e($fieldValue('planned_qty', $row['planned_qty'])) ?>"></div>
 <div class="u-style-f09611ef0f"><label class="muted u-style-98847c28df"><?= e(t('common.sequence')) ?></label><input class="input" type="number" name="sequence_no" value="<?= e($fieldValue('sequence_no', $row['sequence_no'])) ?>"></div>
@@ -231,5 +235,8 @@ $readinessValue = static function (mixed $value): string {
 <div class="row u-style-0466783d98"><button class="btn ok" type="submit" <?= $readOnlyAll ? 'disabled' : '' ?>><?= e(t('module.production_plans.update')) ?></button><a class="btn" href="/apps/manufacturing/production-plans"><?= e(t('common.cancel')) ?></a></div>
 </fieldset></form></div>
 <?php if (!empty($approvalEvents)): ?><div class="card"><h3 class="u-style-d462248a40"><?= e(t('module.production_plans.governance_history')) ?></h3><div class="table-wrap"><table><thead><tr><th><?= e(t('module.production_plans.when')) ?></th><th><?= e(t('module.production_plans.action')) ?></th><th><?= e(t('module.production_plans.approval')) ?></th><th><?= e(t('module.production_plans.lock')) ?></th><th><?= e(t('common.reason')) ?></th><th><?= e(t('common.notes')) ?></th><th><?= e(t('module.production_plans.actor')) ?></th></tr></thead><tbody><?php foreach ($approvalEvents as $event): ?><tr><td><?= e((string)($event['acted_at'] ?? '')) ?></td><td><?= e((string)($event['action_name'] ?? '')) ?></td><td><?= e((string)($event['previous_approval_status'] ?? '-')) ?> -> <?= e((string)($event['new_approval_status'] ?? '-')) ?></td><td><?= ((int)($event['previous_locked_state'] ?? 0) === 1 ? e(t('module.production_plans.locked')) : e(t('module.production_plans.unlocked'))) ?> -> <?= ((int)($event['new_locked_state'] ?? 0) === 1 ? e(t('module.production_plans.locked')) : e(t('module.production_plans.unlocked'))) ?></td><td><?= e((string)($event['reason_text'] ?? '')) ?></td><td><?= e((string)($event['note_text'] ?? '')) ?></td><td><?= e((string)($event['actor_email'] ?? t('module.production_plans.system'))) ?></td></tr><?php endforeach; ?></tbody></table></div></div><?php endif; ?>
-<?php if (!empty($activityTimeline)): ?><div class="card"><h3 class="u-style-d462248a40"><?= e(t('module.production_plans.activity_timeline')) ?></h3><div class="table-wrap"><table><thead><tr><th><?= e(t('module.production_plans.when')) ?></th><th><?= e(t('module.production_plans.action')) ?></th><th><?= e(t('module.production_plans.type')) ?></th><th><?= e(t('module.production_plans.state')) ?></th><th><?= e(t('module.production_plans.reason_or_note')) ?></th><th><?= e(t('module.production_plans.changes')) ?></th><th><?= e(t('module.production_plans.actor')) ?></th></tr></thead><tbody><?php foreach ($activityTimeline as $event): ?><tr><td><?= e((string)($event['created_at'] ?? '')) ?></td><td><?= e((string)($event['action_name'] ?? '')) ?></td><td><?= e((string)($event['event_type'] ?? '')) ?></td><td><?= e((string)($event['old_state'] ?? '-')) ?> -> <?= e((string)($event['new_state'] ?? '-')) ?></td><td><?= e(trim((string)($event['reason_text'] ?? '')) !== '' ? (string)$event['reason_text'] : (string)($event['note_text'] ?? '')) ?></td><td><?php $diff = is_array($event['diff'] ?? null) ? $event['diff'] : []; ?><?php if (!empty($diff)): ?><?php $items = []; foreach ($diff as $d) { $items[] = (string)($d['field'] ?? '') . ': ' . (string)($d['old'] ?? '-') . ' -> ' . (string)($d['new'] ?? '-'); } ?><?= e(implode(' | ', $items)) ?><?php else: ?>-<?php endif; ?></td><td><?= e((string)($event['actor_label'] ?? t('module.production_plans.system'))) ?></td></tr><?php endforeach; ?></tbody></table></div></div><?php endif; ?>
+<?php if (!empty($activityTimeline)): ?><div class="card"><h3 class="u-style-d462248a40"><?= e(t('module.production_plans.activity_timeline')) ?></h3><div class="table-wrap"><table><thead><tr><th><?= e(t('module.production_plans.when')) ?></th><th><?= e(t('module.production_plans.action')) ?></th><th><?= e(t('module.production_plans.type')) ?></th><th><?= e(t('module.production_plans.state')) ?></th><th><?= e(t('module.production_plans.reason_or_note')) ?></th><th><?= e(t('module.production_plans.changes')) ?></th><th><?= e(t('module.production_plans.actor')) ?></th></tr></thead><tbody><?php foreach ($activityTimeline as $event): ?><tr><td><?= e((string)($event['created_at'] ?? '')) ?></td><td><?= e((string)($event['action_name'] ?? '')) ?></td><td><?= e((string)($event['event_type'] ?? '')) ?></td><td><?= e((string)($event['old_state'] ?? '-')) ?> -> <?= e((string)($event['new_state'] ?? '-')) ?></td><td><?= e(trim((string)($event['reason_text'] ?? '')) !== '' ? (string)$event['reason_text'] : (string)($event['note_text'] ?? '')) ?></td><td><?php $diff = is_array($event['diff'] ?? null) ? $event['diff'] : []; ?><?php if (!empty($diff)): ?><?php $items = [];
+    foreach ($diff as $d) {
+        $items[] = (string)($d['field'] ?? '') . ': ' . (string)($d['old'] ?? '-') . ' -> ' . (string)($d['new'] ?? '-');
+    } ?><?= e(implode(' | ', $items)) ?><?php else: ?>-<?php endif; ?></td><td><?= e((string)($event['actor_label'] ?? t('module.production_plans.system'))) ?></td></tr><?php endforeach; ?></tbody></table></div></div><?php endif; ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

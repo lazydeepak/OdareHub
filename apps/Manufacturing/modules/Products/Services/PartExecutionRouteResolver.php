@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Products\Services;
@@ -73,6 +74,90 @@ final class PartExecutionRouteResolver
         }
 
         return self::resolveInternalRoute($requiresAssembly, $requiresQc, $requiresProcessing, $dispatchAsIs);
+    }
+
+    /**
+     * Overlay per-plan stage sourcing on the product route (Pass 380).
+     *
+     * Plan fields production_by / processing_by / dispatch_by accept
+     * 'in_house' | 'third_party' | '' (inherit). Explicit values win per
+     * stage; empty values inherit product defaults: production from
+     * supply_mode (third_party product -> third_party, else in_house),
+     * processing from the base route's processing/assembly need
+     * (in_house, or none when the route needs neither), dispatch from
+     * the fulfillment family (direct supplier -> third_party, else
+     * in_house when the route dispatches internally, else none).
+     * The base product route (resolveRoute) is returned unchanged apart
+     * from the added stage_owners/plan_sourcing keys.
+     *
+     * @param array<string,mixed> $partProfile
+     * @param array<string,mixed> $planSourcing
+     * @return array<string,mixed>
+     */
+    public static function resolvePlanRoute(array $partProfile, array $planSourcing): array
+    {
+        $route = self::resolveRoute($partProfile);
+
+        $production = self::normalizeStageOwner((string)($planSourcing['production_by'] ?? ''));
+        if ($production === '') {
+            $supply = strtolower(trim((string)($partProfile['supply_mode'] ?? 'in_house')));
+            $production = $supply === 'third_party' ? 'third_party' : 'in_house';
+        }
+
+        $processing = self::normalizeStageOwner((string)($planSourcing['processing_by'] ?? ''));
+        if ($processing === '') {
+            $processing = (!empty($route['needs_processing']) || !empty($route['needs_assembly']))
+                ? 'in_house'
+                : 'none';
+        }
+
+        $dispatch = self::normalizeStageOwner((string)($planSourcing['dispatch_by'] ?? ''));
+        if ($dispatch === '') {
+            $dispatch = (($route['route_family'] ?? '') === self::ROUTE_THIRD_PARTY_DIRECT)
+                ? 'third_party'
+                : (!empty($route['needs_dispatch']) ? 'in_house' : 'none');
+        }
+
+        $route['stage_owners'] = [
+            'production' => $production,
+            'processing' => $processing,
+            'dispatch' => $dispatch,
+        ];
+        $route['plan_sourcing'] = [
+            'production_by' => self::normalizeStageOwner((string)($planSourcing['production_by'] ?? '')),
+            'processing_by' => self::normalizeStageOwner((string)($planSourcing['processing_by'] ?? '')),
+            'dispatch_by' => self::normalizeStageOwner((string)($planSourcing['dispatch_by'] ?? '')),
+        ];
+
+        return $route;
+    }
+
+    /**
+     * One-line stage summary for flashes/labels, e.g.
+     * "Stages: production=in-house, processing=third-party, dispatch=in-house."
+     *
+     * @param array<string,mixed> $resolvedRoute Route array from resolvePlanRoute().
+     */
+    public static function planStageSummary(array $resolvedRoute): string
+    {
+        $owners = is_array($resolvedRoute['stage_owners'] ?? null) ? $resolvedRoute['stage_owners'] : [];
+        $label = static fn (mixed $value): string => match ((string)$value) {
+            'in_house' => 'in-house',
+            'third_party' => 'third-party',
+            default => 'none',
+        };
+        return sprintf(
+            'Stages: production=%s, processing=%s, dispatch=%s.',
+            $label($owners['production'] ?? ''),
+            $label($owners['processing'] ?? ''),
+            $label($owners['dispatch'] ?? '')
+        );
+    }
+
+    private static function normalizeStageOwner(string $value): string
+    {
+        $normalized = strtolower(trim($value));
+        return in_array($normalized, ['in_house', 'third_party'], true) ? $normalized : '';
     }
 
     /**
@@ -157,7 +242,7 @@ final class PartExecutionRouteResolver
     /**
      * Resolve third-party production routes
      *
-     * Uses canonicalized fulfillment_mode field (company_to_destination, 
+     * Uses canonicalized fulfillment_mode field (company_to_destination,
      * third_party_to_company_to_destination, third_party_to_destination)
      */
     private static function resolveThirdPartyRoute(string $fulfillmentMode, bool $requiresQc, bool $requiresProcessing): array

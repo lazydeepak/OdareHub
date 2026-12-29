@@ -226,6 +226,10 @@ final class ProductionPlansController
             }
         }
 
+        if (!self::stageSourcingColumnsExist()) {
+            unset($data['production_by'], $data['processing_by'], $data['dispatch_by']);
+        }
+
         $context = EntityContext::fromUser(Auth::user());
         try {
             $recordId = ProductionPlanService::create($data, $context);
@@ -259,7 +263,7 @@ final class ProductionPlansController
         HandoffEngine::syncProductionPlan($recordId);
 
         unset($_SESSION['production_plans_old']);
-        self::flash('ok', 'Production plan created.' . self::materialAdvisoryMessage((int)($data['product_id'] ?? 0), (float)($data['planned_qty'] ?? 0), (string)($data['plan_date'] ?? '')) . ProductionPlanRecordAdmissionService::machineMappingAdvisory((int)($data['product_id'] ?? 0), (int)($data['machine_id'] ?? 0)));
+        self::flash('ok', 'Production plan created.' . self::materialAdvisoryMessage((int)($data['product_id'] ?? 0), (float)($data['planned_qty'] ?? 0), (string)($data['plan_date'] ?? '')) . ProductionPlanRecordAdmissionService::machineMappingAdvisory((int)($data['product_id'] ?? 0), (int)($data['machine_id'] ?? 0)) . self::planStageSummaryMessage($data));
     }
 
     public static function createDraft(array $input): void
@@ -584,7 +588,7 @@ final class ProductionPlansController
             }
         }
 
-        if ($canEditPlan && ($id <= 0 || $data['plan_date'] === '' || $data['machine_id'] <= 0 || $data['product_id'] <= 0 || $data['planned_qty'] <= 0)) {
+        if ($canEditPlan && ($id <= 0 || $data['plan_date'] === '' || (!self::resolvedProductionIsThirdParty($data, $existing) && $data['machine_id'] <= 0) || $data['product_id'] <= 0 || $data['planned_qty'] <= 0)) {
             self::flash('err', 'Invalid payload.');
             if ($id > 0) {
                 $_SESSION['production_plans_edit_old'] = [
@@ -650,13 +654,21 @@ final class ProductionPlansController
             exit;
         }
 
+        $stageSetSql = self::stageSourcingColumnsExist() ? ', production_by=?, processing_by=?, dispatch_by=?' : '';
+        $stageParams = self::stageSourcingColumnsExist()
+            ? [$data['production_by'], $data['processing_by'], $data['dispatch_by']]
+            : [];
         DB::query(
-            'UPDATE production_plans SET plan_date=?, machine_id=?, product_id=?, planned_qty=?, sequence_no=?, runtime=?, status=?, plan_type=?, reference_doctype=?, reference_name=?, coverage_pct=?, shortage_qty=?, auto_created=?, notes=?, added_by=?, updated_at=NOW() WHERE id=? AND organization_id <=> ?',
-            [
-                $data['plan_date'], $data['machine_id'], $writeProductId, $writePlannedQty, $data['sequence_no'],
-                $data['runtime'], $data['status'], $data['plan_type'], $data['reference_doctype'], $data['reference_name'],
-                $data['coverage_pct'], $data['shortage_qty'], $data['auto_created'], $data['notes'], $requestedAddedBy, $id, $persistedOrganizationId
-            ]
+            'UPDATE production_plans SET plan_date=?, machine_id=?, product_id=?, planned_qty=?, sequence_no=?, runtime=?, status=?, plan_type=?, reference_doctype=?, reference_name=?, coverage_pct=?, shortage_qty=?, auto_created=?, notes=?, added_by=?' . $stageSetSql . ', updated_at=NOW() WHERE id=? AND organization_id <=> ?',
+            array_merge(
+                [
+                    $data['plan_date'], $data['machine_id'], $writeProductId, $writePlannedQty, $data['sequence_no'],
+                    $data['runtime'], $data['status'], $data['plan_type'], $data['reference_doctype'], $data['reference_name'],
+                    $data['coverage_pct'], $data['shortage_qty'], $data['auto_created'], $data['notes'], $requestedAddedBy,
+                ],
+                $stageParams,
+                [$id, $persistedOrganizationId]
+            )
         );
 
         $after = DB::fetchOne('SELECT * FROM production_plans WHERE id=? LIMIT 1', [$id]) ?: [];
@@ -1152,7 +1164,7 @@ final class ProductionPlansController
     private static function requiredPlanFieldsValid(array $data): bool
     {
         return (string)($data['plan_date'] ?? '') !== ''
-            && (int)($data['machine_id'] ?? 0) > 0
+            && (self::resolvedProductionIsThirdParty($data) || (int)($data['machine_id'] ?? 0) > 0)
             && self::positiveInt($data['product_id'] ?? null) !== null
             && (float)($data['planned_qty'] ?? 0) > 0;
     }
@@ -1198,6 +1210,9 @@ final class ProductionPlansController
             'auto_created' => (int)((string)($input['auto_created'] ?? '0') === '1' ? 1 : 0),
             'notes' => trim((string)($input['notes'] ?? '')),
             'added_by' => trim((string)($input['added_by'] ?? '')),
+            'production_by' => in_array(strtolower(trim((string)($input['production_by'] ?? ''))), ['in_house', 'third_party'], true) ? strtolower(trim((string)$input['production_by'])) : '',
+            'processing_by' => in_array(strtolower(trim((string)($input['processing_by'] ?? ''))), ['in_house', 'third_party'], true) ? strtolower(trim((string)$input['processing_by'])) : '',
+            'dispatch_by' => in_array(strtolower(trim((string)($input['dispatch_by'] ?? ''))), ['in_house', 'third_party'], true) ? strtolower(trim((string)$input['dispatch_by'])) : '',
         ];
 
         // IPM-036 is explicitly opt-in. Do not synthesize these keys for
@@ -1431,6 +1446,72 @@ final class ProductionPlansController
             $parts[] = (int)$preview['storage_risk_count'] . ' material(s) over storage capacity';
         }
         return ' ' . implode(' ', $parts);
+    }
+
+
+    /**
+     * Whether the stage-sourcing columns exist on production_plans
+     * (Pass 380 migration 006). Cached per request; absent columns mean
+     * sourced values are validated/advised but not persisted.
+     */
+    private static function stageSourcingColumnsExist(): bool
+    {
+        static $exists = null;
+        if ($exists === null) {
+            try {
+                $exists = DB::fetchOne("SHOW COLUMNS FROM production_plans LIKE 'production_by'") !== null;
+            } catch (\Throwable) {
+                $exists = false;
+            }
+        }
+        return $exists;
+    }
+
+    /**
+     * Resolved production owner is third-party: explicit plan value wins,
+     * then the existing row (update path), then the product supply_mode.
+     */
+    private static function resolvedProductionIsThirdParty(array $data, ?array $existing = null): bool
+    {
+        $by = trim((string)($data['production_by'] ?? ''));
+        if ($by === '' && is_array($existing)) {
+            $by = trim((string)($existing['production_by'] ?? ''));
+        }
+        if ($by === 'third_party') {
+            return true;
+        }
+        if ($by === 'in_house') {
+            return false;
+        }
+        $productId = (int)($data['product_id'] ?? ($existing['product_id'] ?? 0));
+        return $productId > 0
+            && ProductionPlanRecordAdmissionService::productSupplyMode($productId) === 'third_party';
+    }
+
+    /**
+     * Resolved stage summary suffix for creation flashes (Pass 380).
+     * Empty when the caller supplied no explicit stage sourcing; never
+     * throws and never blocks the plan outcome.
+     */
+    private static function planStageSummaryMessage(array $data): string
+    {
+        if (($data['production_by'] ?? '') === '' && ($data['processing_by'] ?? '') === '' && ($data['dispatch_by'] ?? '') === '') {
+            return '';
+        }
+        $productId = (int)($data['product_id'] ?? 0);
+        if ($productId <= 0) {
+            return '';
+        }
+        try {
+            $product = DB::fetchOne('SELECT * FROM products WHERE id = ? LIMIT 1', [$productId]);
+            if (!is_array($product)) {
+                return '';
+            }
+            $resolved = \Plugins\Products\Services\PartExecutionRouteResolver::resolvePlanRoute($product, $data);
+            return ' ' . \Plugins\Products\Services\PartExecutionRouteResolver::planStageSummary($resolved);
+        } catch (\Throwable) {
+            return '';
+        }
     }
 
     private static function flash(string $key, string $msg): void

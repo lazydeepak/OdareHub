@@ -76,7 +76,7 @@ $materialIdFilter = (int)($materialIdFilter ?? 0);
           <th>Seq.</th>
           <th><?= e($tt('material_management.effective_from_column')) ?></th>
           <th><?= e($tt('material_management.type_column')) ?></th>
-          <th>Actions</th>
+          <th><?= e($tt('common.action')) ?></th>
         </tr>
       </thead>
       <tbody>

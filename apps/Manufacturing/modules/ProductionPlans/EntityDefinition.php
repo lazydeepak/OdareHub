@@ -12,8 +12,11 @@ function register_production_plan_entity(): void
         'fields' => [
             'id' => ['type' => 'int', 'primary' => true],
             'plan_date' => ['type' => 'date', 'required' => true],
-            'machine_id' => ['type' => 'int', 'required' => true],
+            'machine_id' => ['type' => 'int'],
             'product_id' => ['type' => 'int', 'required' => true],
+            'production_by' => ['type' => 'string', 'default' => ''],
+            'processing_by' => ['type' => 'string', 'default' => ''],
+            'dispatch_by' => ['type' => 'string', 'default' => ''],
             'organization_id' => ['type' => 'int'],
             'mold_revision_id' => ['type' => 'int'],
             'mold_id' => ['type' => 'int'],

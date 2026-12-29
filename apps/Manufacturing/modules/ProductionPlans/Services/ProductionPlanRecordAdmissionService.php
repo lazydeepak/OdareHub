@@ -281,6 +281,24 @@ final class ProductionPlanRecordAdmissionService
         return ' Machine advisory (non-blocking): selected machine is not in the active part-machine map for this part.';
     }
 
+    /**
+     * Product supply_mode for stage-sourcing resolution (Pass 380).
+     * Fail-open: unreadable/missing evidence returns '' (callers treat
+     * only an exact 'third_party' as third-party production).
+     */
+    public static function productSupplyMode(int $productId): string
+    {
+        if ($productId <= 0) {
+            return '';
+        }
+        try {
+            $row = \App\Core\DB::fetchOne('SELECT supply_mode FROM products WHERE id = ? LIMIT 1', [$productId]);
+        } catch (\Throwable) {
+            return '';
+        }
+        return is_array($row) ? strtolower(trim((string)($row['supply_mode'] ?? ''))) : '';
+    }
+
     private static function strictPositiveId(mixed $value): ?int
     {
         if (is_int($value)) {
