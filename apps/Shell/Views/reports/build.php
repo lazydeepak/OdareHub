@@ -92,7 +92,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
       <details class="report-builder-sources-panel">
         <summary>
           <strong><?= e($tt('reports.builder_sources')) ?></strong>
-          <span class="muted"><?= e($selectedSummary) ?></span>
+          <span class="muted">(<?= (int)count($selectedSources) ?>) <?= e($selectedSummary) ?></span>
         </summary>
         <div class="report-builder-sources-actions">
           <button type="button" class="btn" id="reportBuilderSelectAll"><?= e($tt('reports.builder_select_all')) ?></button>
@@ -284,10 +284,11 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
         </label>
         <p class="muted"><?= e($tt('reports.builder_forward_note')) ?></p>
 
+        <?php $filterGroupIndex = 0; ?>
         <?php foreach ($selectedSources as $source): ?>
           <?php $sourceKey = (string)$source['report_key'];
             $own = is_array($perSourceFilters[$sourceKey] ?? null) ? $perSourceFilters[$sourceKey] : []; ?>
-          <details class="report-builder-filter-group" open>
+          <details class="report-builder-filter-group"<?= $filterGroupIndex === 0 ? ' open' : '' ?>>
             <summary><?= e((string)($source['title'] ?? $sourceKey)) ?></summary>
             <label class="form-field">
               <span class="field-label"><?= e($tt('reports.builder_date_from')) ?></span>
@@ -306,6 +307,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
               <input type="text" name="f[<?= e($sourceKey) ?>][status]" value="<?= e((string)($own['status'] ?? '')) ?>">
             </label>
           </details>
+          <?php $filterGroupIndex++; ?>
         <?php endforeach; ?>
 
         <label class="form-field">
@@ -349,6 +351,19 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
         }
       } catch (e) { /* keep screen height */ }
     });
+  });
+  function pairDateInputs(fromInput, toInput) {
+    if (!fromInput || !toInput) { return; }
+    var syncMin = function () { if (fromInput.value) { toInput.min = fromInput.value; } };
+    fromInput.addEventListener('change', syncMin);
+    syncMin();
+  }
+  pairDateInputs(document.querySelector('input[name="date_from"]'), document.querySelector('input[name="date_to"]'));
+  document.querySelectorAll('.report-builder-filter-group').forEach(function (group) {
+    pairDateInputs(
+      group.querySelector('input[name$="[date_from]"]'),
+      group.querySelector('input[name$="[date_to]"]')
+    );
   });
   var selectAllButton = document.getElementById('reportBuilderSelectAll');
   if (selectAllButton) {

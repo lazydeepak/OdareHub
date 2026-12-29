@@ -246,5 +246,12 @@ $assert(str_contains($viewSource, '$chartFmt'), 'R397 chart values trim trailing
 $assert(str_contains($viewSource, 'builder_layout_table') && str_contains($viewSource, "\$mode === 'merged'"), 'R398 layout options adapt to mode (Table/Chart/Cards vs Stacked/Grid)');
 $assert(str_contains($viewSource, 'builder_sources_unavailable_hint') && str_contains($viewSource, '$hasUnavailableSource'), 'R399 unavailable sources get an explanatory hint when present');
 
+// ── Screenshot rounds R400-R404 (Pass 391 batch C) ──
+$assert(str_contains($viewSource, '$filterGroupIndex === 0'), 'R400 only the first per-source filter group starts open');
+$assert(str_contains($viewSource, 'pairDateInputs'), 'R401 date_from syncs date_to min per filter pair');
+$assert(str_contains($css, '.report-builder-sources-panel summary span'), 'R402 sources summary ellipsizes instead of wrapping tall');
+$assert(str_contains($viewSource, '(<?= (int)count($selectedSources) ?>)'), 'R403 sources summary shows selected count');
+$assert(str_contains($css, '.report-builder-merged-wrap caption'), 'R404 merged table caption is styled left/muted');
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);
