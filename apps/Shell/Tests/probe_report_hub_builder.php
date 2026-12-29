@@ -291,5 +291,28 @@ foreach (['attendance', 'leave', 'schedules', 'staff'] as $hrModule) {
     $assert(($hrRoutes['view'] ?? '') === '/apps/hr/' . $hrModule . '/report' && ($hrRoutes['export'] ?? '') === '/apps/hr/' . $hrModule . '/export', 'HR ' . $hrModule . ' hub routes resolve to owner destinations');
 }
 
+// ── Slice F (Pass 418): filter capabilities + validated deterministic sort ──
+$sortFixture = [
+    ['__source' => 'A', 'qty' => 5],
+    ['__source' => 'B', 'qty' => null],
+    ['__source' => 'C', 'qty' => 12],
+    ['__source' => 'D', 'qty' => 5],
+    ['__source' => 'E', 'qty' => ''],
+];
+$sortedAsc = \Apps\Shell\Services\ReportMergeService::sortRows($sortFixture, 'qty', 'asc', ['qty']);
+$assert(array_column($sortedAsc, '__source') === ['A', 'D', 'C', 'B', 'E'], 'sort asc: numeric order, stable tiebreak, nulls last');
+$sortedDesc = \Apps\Shell\Services\ReportMergeService::sortRows($sortFixture, 'qty', 'desc', ['qty']);
+$assert(array_column($sortedDesc, '__source') === ['C', 'A', 'D', 'B', 'E'], 'sort desc: reversed values, nulls still last');
+$assert(\Apps\Shell\Services\ReportMergeService::sortRows($sortFixture, 'not_allowed', 'asc', ['qty']) === $sortFixture, 'sort with unapproved field leaves provider order untouched');
+$assert(\Apps\Shell\Services\ReportMergeService::sortRows($sortFixture, '', 'asc', ['qty']) === $sortFixture, 'empty sort leaves provider order untouched (deterministic default)');
+$assert(!isset(\Apps\Shell\Services\ReportMergeService::sortOptionsFor(['manufacturing.products.overview'])['date']), 'parts expose no date sort (capability parity)');
+$assert(isset(\Apps\Shell\Services\ReportMergeService::sortOptionsFor(['manufacturing.material_management.overview'])['net_need']), 'materials expose validated sort fields');
+$assert(str_contains($mergeServiceSource, "'date' => false") && str_contains($viewSource, 'builder_unsupported_filters'), 'unsupported merged filters are disclosed, never silently ignored');
+$assert(str_contains($viewSource, 'builder_sort_unsupported') && str_contains($viewSource, 'name="sort"'), 'sort controls + unsupported-sort notice render in builder');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
+    $assert(str_contains($lang, "'reports.builder_sort'") && str_contains($lang, "'reports.builder_unsupported_filters'"), $locale . ' catalog carries Slice F strings');
+}
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

@@ -8637,6 +8637,12 @@ Status: Pass 416 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 417 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 418 — Slice F: filter/sort parity (2026-12-29)
+
+- Planner Relay 62e4b174 implemented under standing delegation: traced all 9 merged providers plus representative destinations (QC/PE/DailyOrders) to owning contracts. Fixes: FILTER_CAPABILITIES with localized unsupported-filter disclosure and strict exclude semantics (missing _date/status under active filter excludes; q over visible fields only); validated deterministic sorting (per-provider allowlists, pure sortRows nulls-last/stable, invalid field → provider order + notice); sections-mode forwarded-filter disclosure + production_date alias for shift destinations; screen/CSV/PDF share the single merged() computation. Verified: builder probe 144/144 (sort unit cases), hub 15/15, route-drift 69/69, bootstrap-loading 35/35, manufacturing-e2e-cycle PASS, gates PASS; live unsupported/invalid-sort/hint behaviors and CSV equivalence observed (demo quantities degenerate all-zero; ordering logic unit-proven). No Core/schema/permission/composition-semantics changes.
+
+Status: Pass 418 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

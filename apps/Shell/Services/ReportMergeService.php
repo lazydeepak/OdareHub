@@ -89,6 +89,113 @@ final class ReportMergeService
     ];
 
     /**
+     * Filter capabilities per merged provider (Slice F): which of the
+     * builder's generic filters the provider rows can actually honor.
+     * date = provider rows carry _date (real ranges applied in
+     * filterRows); status = rows carry a status key; q = text search
+     * over visible (non-underscore) row values. Unsupported active
+     * filters are disclosed via unsupportedFilters, never silently
+     * ignored.
+     *
+     * @var array<string,array<string,bool>>
+     */
+    private const FILTER_CAPABILITIES = [
+        'manufacturing.material_management.overview' => ['date' => true, 'status' => true, 'q' => true],
+        'manufacturing.daily_orders.overview' => ['date' => true, 'status' => true, 'q' => true],
+        'manufacturing.production_plans.next_two_weeks' => ['date' => true, 'status' => true, 'q' => true],
+        'manufacturing.production_queue.overview' => ['date' => true, 'status' => true, 'q' => true],
+        'manufacturing.qcentries.overview' => ['date' => true, 'status' => true, 'q' => true],
+        'manufacturing.production_entries.overview' => ['date' => true, 'status' => true, 'q' => true],
+        'manufacturing.products.overview' => ['date' => false, 'status' => false, 'q' => true],
+        'manufacturing.machines.overview' => ['date' => false, 'status' => true, 'q' => true],
+        'manufacturing.dispatch_entries.execution' => ['date' => true, 'status' => true, 'q' => true],
+    ];
+
+    /**
+     * Sortable row fields per merged provider (Slice F): validated
+     * allowlists so builder sorting can never invent fields the owning
+     * providers do not expose. Null/empty values always sort last.
+     *
+     * @var array<string,array<int,string>>
+     */
+    private const SORT_FIELDS = [
+        'manufacturing.material_management.overview' => ['net_need', 'on_hand', 'projected_available', 'date'],
+        'manufacturing.daily_orders.overview' => ['date', 'qty', 'shortage'],
+        'manufacturing.production_plans.next_two_weeks' => ['date', 'planned_qty'],
+        'manufacturing.production_queue.overview' => ['date', 'planned_qty', 'shortage', 'coverage_pct'],
+        'manufacturing.qcentries.overview' => ['date', 'checked_qty', 'pass_qty', 'fail_qty'],
+        'manufacturing.production_entries.overview' => ['date', 'planned_qty', 'posted_good'],
+        'manufacturing.products.overview' => [],
+        'manufacturing.machines.overview' => ['today_jobs', 'open_jobs'],
+        'manufacturing.dispatch_entries.execution' => ['date', 'qty'],
+    ];
+
+    /**
+     * Localized sort-field options for the selected provider keys (union).
+     *
+     * @param array<int,string> $selectedKeys
+     * @return array<string,string>
+     */
+    public static function sortOptionsFor(array $selectedKeys): array
+    {
+        $options = [];
+        foreach ($selectedKeys as $reportKey) {
+            foreach ((array)(self::SORT_FIELDS[(string)$reportKey] ?? []) as $field) {
+                if (!isset($options[$field])) {
+                    $langKey = self::COLUMN_LABEL_KEYS[$field] ?? null;
+                    $options[$field] = $langKey !== null ? self::label($langKey, $field) : $field;
+                }
+            }
+        }
+        return $options;
+    }
+
+    /**
+     * Deterministic validated sort over merged rows (pure): null/empty
+     * values last in both directions, numeric-aware comparison, stable
+     * original-index tiebreak. Unknown fields leave order untouched.
+     *
+     * @param array<int,array<string,mixed>> $rows
+     * @param array<int,string> $allowedFields
+     * @return array<int,array<string,mixed>>
+     */
+    public static function sortRows(array $rows, ?string $field, string $dir, array $allowedFields): array
+    {
+        $field = trim((string)$field);
+        if ($field === '' || !in_array($field, $allowedFields, true)) {
+            return $rows;
+        }
+        $desc = strtolower(trim($dir)) === 'desc';
+        $decorated = [];
+        foreach (array_values($rows) as $index => $row) {
+            $decorated[] = ['i' => $index, 'row' => $row];
+        }
+        usort($decorated, static function (array $a, array $b) use ($field, $desc): int {
+            $aValue = $a['row'][$field] ?? null;
+            $bValue = $b['row'][$field] ?? null;
+            $aEmpty = $aValue === null || $aValue === '';
+            $bEmpty = $bValue === null || $bValue === '';
+            if ($aEmpty && $bEmpty) {
+                return $a['i'] <=> $b['i'];
+            }
+            if ($aEmpty) {
+                return 1;
+            }
+            if ($bEmpty) {
+                return -1;
+            }
+            $cmp = is_numeric($aValue) && is_numeric($bValue)
+                ? ((float)$aValue <=> (float)$bValue)
+                : strnatcasecmp((string)$aValue, (string)$bValue);
+            if ($cmp === 0) {
+                return $a['i'] <=> $b['i'];
+            }
+            return $desc ? -$cmp : $cmp;
+        });
+        return array_map(static fn (array $entry): array => $entry['row'], $decorated);
+    }
+
+    /**
      * Localized label with English fallback when the catalog/helper is unavailable.
      */
     private static function label(string $key, string $fallback): string
@@ -121,13 +228,14 @@ final class ReportMergeService
      * @param array<string,mixed>|null $user Actor for org resolution.
      * @return array{columns:array<string,string>,rows:array<int,array<string,mixed>>,unmapped:array<int,string>,notices:array<int,string>,truncated:bool}
      */
-    public static function merged(array $selectedKeys, array $perSourceFilters, array $globalFilters, ?array $user = null, ?string $catalogAccessLevel = null): array
+    public static function merged(array $selectedKeys, array $perSourceFilters, array $globalFilters, ?array $user = null, ?string $catalogAccessLevel = null, ?string $sortField = null, string $sortDir = 'asc'): array
     {
         $orgIds = self::orgIdsForUser($user);
         $outputs = [];
         $unmapped = [];
         $notices = [];
         $emptySources = [];
+        $unsupportedFilters = [];
 
         foreach ($selectedKeys as $reportKey) {
             $reportKey = trim((string)$reportKey);
@@ -139,6 +247,11 @@ final class ReportMergeService
                 continue;
             }
             $filters = self::effectiveFilters($perSourceFilters[$reportKey] ?? [], $globalFilters);
+            foreach (['date' => (($filters['date_from'] ?? '') !== '' || ($filters['date_to'] ?? '') !== ''), 'status' => (($filters['status'] ?? '') !== ''), 'q' => (($filters['q'] ?? '') !== '')] as $filterField => $filterActive) {
+                if ($filterActive && !(self::FILTER_CAPABILITIES[$reportKey][$filterField] ?? false)) {
+                    $unsupportedFilters[] = ['key' => $reportKey, 'field' => $filterField];
+                }
+            }
             try {
                 $output = self::providerRows($reportKey, $orgIds, $user, $filters, $catalogAccessLevel ?? 'view');
             } catch (\Throwable) {
@@ -175,12 +288,25 @@ final class ReportMergeService
             $seriesLangKey = self::TITLE_LABEL_KEYS[$seriesTitle] ?? null;
             $chartSeries[$seriesLangKey !== null ? self::label($seriesLangKey, $seriesTitle) : $seriesTitle] = $points;
         }
+        $sortNotice = null;
+        $sortedRows = $localizedRows;
+        $requestedSort = trim((string)$sortField);
+        if ($requestedSort !== '') {
+            $allowedSortFields = array_keys(self::sortOptionsFor(array_keys($outputs)));
+            if (in_array($requestedSort, $allowedSortFields, true)) {
+                $sortedRows = self::sortRows($localizedRows, $requestedSort, $sortDir, $allowedSortFields);
+            } else {
+                $sortNotice = 'sort_unsupported:' . $requestedSort;
+            }
+        }
         return [
             'columns' => $localizedColumns,
-            'rows' => $localizedRows,
+            'rows' => $sortedRows,
             'chartSeries' => $chartSeries,
             'unmapped' => $unmapped,
             'emptySources' => $emptySources,
+            'unsupportedFilters' => $unsupportedFilters,
+            'sortNotice' => $sortNotice,
             'notices' => $notices,
             'truncated' => $aligned['truncated'],
         ];
@@ -407,22 +533,24 @@ final class ReportMergeService
             if (!is_array($row)) {
                 continue;
             }
-            if ($status !== '' && isset($row['status']) && strtolower(trim((string)$row['status'])) !== $status) {
+            if ($status !== '' && (!isset($row['status']) || strtolower(trim((string)$row['status'])) !== $status)) {
                 continue;
             }
             $date = trim((string)($row['_date'] ?? ''));
-            if ($date !== '') {
-                if ($from !== '' && $date < $from) {
-                    continue;
-                }
-                if ($to !== '' && $date > $to) {
-                    continue;
-                }
+            if (($from !== '' || $to !== '') && $date === '') {
+                continue;
+            }
+            if ($from !== '' && $date < $from) {
+                continue;
+            }
+            if ($to !== '' && $date > $to) {
+                continue;
             }
             if ($q !== '') {
+                $visibleRow = array_filter($row, static fn (mixed $value, mixed $key): bool => !(is_string($key) && str_starts_with($key, '_')), ARRAY_FILTER_USE_BOTH);
                 $haystack = strtolower(implode(' ', array_map(
                     static fn (mixed $value): string => is_scalar($value) ? (string)$value : '',
-                    array_values($row)
+                    array_values($visibleRow)
                 )));
                 if (!str_contains($haystack, $q)) {
                     continue;

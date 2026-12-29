@@ -163,7 +163,9 @@ $router->get('/apps/shell/reports/build', function () use ($view) {
             $state['perSourceFilters'],
             $state['globalFilters'],
             $userArr,
-            $catalogAccessLevel
+            $catalogAccessLevel,
+            $state['sort'] ?? null,
+            $state['sort_dir'] ?? 'asc'
         );
     }
     if (($_GET['format'] ?? '') === 'csv') {

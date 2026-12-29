@@ -11,6 +11,8 @@ $state = is_array($builderState ?? null) ? $builderState : [];
 $selectedKeys = is_array($state['selectedKeys'] ?? null) ? $state['selectedKeys'] : [];
 $mode = (string)($state['mode'] ?? 'sections');
 $layout = (string)($state['layout'] ?? 'stacked');
+$sort = (string)($state['sort'] ?? '');
+$sortDir = (string)($state['sort_dir'] ?? 'asc');
 $globalFilters = is_array($state['globalFilters'] ?? null) ? $state['globalFilters'] : [];
 $perSourceFilters = is_array($state['perSourceFilters'] ?? null) ? $state['perSourceFilters'] : [];
 $merged = is_array($merged ?? null) ? $merged : null;
@@ -37,6 +39,15 @@ foreach ($builderSources as $sourceRow) {
 $selectedSummary = $selectedSources === []
     ? $tt('reports.builder_sources_none')
     : implode(', ', array_map(static fn (array $s): string => (string)($s['title'] ?? $s['report_key'] ?? ''), $selectedSources));
+$anyFilterSet = false;
+foreach (array_merge([$globalFilters], array_values($perSourceFilters)) as $filterSetRow) {
+    foreach ((array)$filterSetRow as $filterValue) {
+        if (trim((string)$filterValue) !== '') {
+            $anyFilterSet = true;
+            break 2;
+        }
+    }
+}
 $effectiveFor = static function (string $key) use ($perSourceFilters, $globalFilters): array {
     $own = is_array($perSourceFilters[$key] ?? null) ? $perSourceFilters[$key] : [];
     $effective = [];
@@ -55,6 +66,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
     if (($effective['date_from'] ?? '') !== '') {
         $params['from'] = $effective['date_from'];
         $params['from_date'] = $effective['date_from'];
+        $params['production_date'] = $effective['date_from'];
     }
     if (($effective['date_to'] ?? '') !== '') {
         $params['to'] = $effective['date_to'];
@@ -130,6 +142,24 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           <?php endif; ?>
         </select>
       </label>
+      <?php if ($mode === 'merged'): ?>
+        <label>
+          <?= e($tt('reports.builder_sort')) ?>
+          <select name="sort">
+            <option value=""><?= e($tt('reports.builder_sort_none')) ?></option>
+            <?php foreach (\Apps\Shell\Services\ReportMergeService::sortOptionsFor($selectedKeys) as $sortField => $sortLabel): ?>
+              <option value="<?= e($sortField) ?>"<?= $sort === $sortField ? ' selected' : '' ?>><?= e($sortLabel) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <label>
+          <?= e($tt('reports.builder_sort_direction')) ?>
+          <select name="sort_dir">
+            <option value="asc"<?= $sortDir === 'asc' ? ' selected' : '' ?>><?= e($tt('reports.builder_sort_asc')) ?></option>
+            <option value="desc"<?= $sortDir === 'desc' ? ' selected' : '' ?>><?= e($tt('reports.builder_sort_desc')) ?></option>
+          </select>
+        </label>
+      <?php endif; ?>
       <button type="submit" class="btn"><?= e($tt('reports.builder_apply')) ?></button>
     </div>
 
@@ -164,6 +194,21 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
             } ?>
           <?php if ($mergedEmptyTitles !== []): ?>
             <p class="muted"><?= e($tt('reports.builder_merged_empty_sources')) ?>: <?= e(implode(', ', $mergedEmptyTitles)) ?></p>
+          <?php endif; ?>
+          <?php $unsupportedLabels = [];
+            foreach ((array)($merged['unsupportedFilters'] ?? []) as $unsupportedEntry) {
+                $unsupportedKey = (string)($unsupportedEntry['key'] ?? '');
+                $unsupportedField = (string)($unsupportedEntry['field'] ?? '');
+                $fieldLabel = $unsupportedField === 'date'
+                    ? $tt('reports.builder_filter_date')
+                    : ($unsupportedField === 'status' ? $tt('reports.builder_status') : $tt('reports.builder_search'));
+                $unsupportedLabels[] = (string)($sourceByKey[$unsupportedKey]['title'] ?? $unsupportedKey) . ' (' . $fieldLabel . ')';
+            } ?>
+          <?php if ($unsupportedLabels !== []): ?>
+            <p class="muted"><?= e($tt('reports.builder_unsupported_filters')) ?>: <?= e(implode(', ', $unsupportedLabels)) ?></p>
+          <?php endif; ?>
+          <?php if (!empty($merged['sortNotice'])): ?>
+            <p class="muted"><?= e($tt('reports.builder_sort_unsupported')) ?></p>
           <?php endif; ?>
           <?php if ($layout === 'chart' && !empty($merged['chartSeries']) && is_array($merged['chartSeries'])): ?>
             <?php $chartFmt = static fn (float $v): string => $v == floor($v) ? number_format($v, 0) : number_format($v, 2); ?>
@@ -248,6 +293,9 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
             <?php endif; ?>
           <?php endforeach; ?>
         <?php else: ?>
+          <?php if ($anyFilterSet): ?>
+            <p class="muted"><?= e($tt('reports.builder_sections_filter_note')) ?></p>
+          <?php endif; ?>
           <?php if ($selectedSources === []): ?>
             <p class="muted"><?= e($tt('reports.builder_empty')) ?></p>
             <p><a class="btn" href="/apps/shell/reports/build"><?= e($tt('reports.builder_empty_defaults')) ?></a></p>
@@ -453,7 +501,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
       if (query) {
         var params = new URLSearchParams(query);
         var kept = new URLSearchParams();
-        ['state_submitted', 'mode', 'layout', 'date_from', 'date_to', 'q', 'status'].forEach(function (key) {
+        ['state_submitted', 'mode', 'layout', 'sort', 'sort_dir', 'date_from', 'date_to', 'q', 'status'].forEach(function (key) {
           if (params.has(key) && params.get(key) !== '') { kept.set(key, params.get(key)); }
         });
         params.getAll('sources[]').forEach(function (value) { if (value !== '') { kept.append('sources[]', value); } });

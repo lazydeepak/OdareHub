@@ -155,10 +155,15 @@ final class ReportHubService
         }
 
         $mode = (($get['mode'] ?? '') === 'merged') ? 'merged' : 'sections';
+        $sortRaw = trim((string)($get['sort'] ?? ''));
+        $sort = preg_match('/^[a-z][a-z_]*$/', $sortRaw) === 1 ? $sortRaw : '';
+        $sortDir = (($get['sort_dir'] ?? '') === 'desc') ? 'desc' : 'asc';
         return [
             'sources' => $sources,
             'selectedKeys' => $selectedKeys,
             'mode' => $mode,
+            'sort' => $sort,
+            'sort_dir' => $sortDir,
             'layout' => ($mode === 'merged' && in_array((string)($get['layout'] ?? ''), ['chart', 'cards'], true))
                 ? (string)$get['layout']
                 : ((($get['layout'] ?? '') === 'grid') ? 'grid' : 'stacked'),
