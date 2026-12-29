@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Pass 418: Slice F done (filter capabilities disclosed per provider, strict filter semantics, validated deterministic sort; builder probe 144/144). Reporting queue A-F complete. Remaining decisions unchanged (deptrac environment limitation, served-demo mutation acceptance, sbaio_* rename authorization, trigger-based Accounting, realtime WS nginx proxy + supervision). Decision D unchanged. Resume on concrete roadmap requirement or demonstrated defect.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Reporting milestone closeout (Pass 419): Slices A-F technically complete with evidence; limitations preserved (9 merged sources, sections filters destination-dependent, live denied-account verification unconfirmed). Next eligible candidate under standing delegation: OH-DARKMODE-SMALL-VIEWPORT-AUDIT (audit-first; release condition = Planner assignment scoping surfaces/viewports, fixes only within delegation). Remaining decisions unchanged (deptrac environment limitation, served-demo mutation acceptance, sbaio_* rename authorization, trigger-based Accounting, realtime WS nginx proxy + supervision). Decision D unchanged.'
   provenance:
     derived_from: []
   extensions:

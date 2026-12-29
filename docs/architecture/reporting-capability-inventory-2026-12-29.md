@@ -104,3 +104,13 @@ Current behavior (verified, preserved until agreement): a saved definition store
 - **Option E1 — Explicit single-source (bounded, recommended first step).** Validator rejects definitions with more than one selected source (clear error at save time); Designer UI constrains selection to one source; runtime unchanged. Cost: small (validator + save UI). Effect: advertised behavior matches actual behavior; combined viewing remains the Shell Builder's job (temporary composition, distinct from durable saved definitions).
 - **Option E2 — Multi-section execution.** Runtime executes each declared source through its approved provider (per-source authorization/org/field validation), presents sections sequentially in run/print/CSV export, with per-source row bounds. Cost: medium-large (definition shape needs per-source fields/filters, run/library/export UI changes, provider coverage still only 3 sources until modules declare designer providers). Effect: saved combined reports become real, but overlap with Shell Builder sections mode grows and must be deduplicated by the §5 agreement (Builder = temporary, Designer = durable).
 - **Decision needed from Planner/Owner:** adopt E1 now (honest single-source saved reports), or invest in E2 multi-section execution. Until decided, runtime behavior is preserved and no saved definitions exist in this checkout to migrate either way (greenfield choice).
+
+## 10. Milestone closeout — Slices A–F technically complete (Pass 419)
+
+Technical completion of the reporting queue (A machines routes, B catalog parity, C procurement/HR discovery, D route-drift gate, E1 single-source saved definitions, F filter/sort parity) is recorded separately from Owner acceptance, which remains pending on the umbrella job. HEAD at closeout: 5634c0c5 (Slice F) or its records successor.
+
+Remaining limitations (explicit, preserved):
+- Merged Builder providers cover 9 sources; all other sources remain sections-only in merged mode (embedded destination screens + notice).
+- Sections-mode forwarded filters depend on destination capabilities; unsupported filters are disclosed in the builder but destinations may still ignore them.
+- Live denied-account verification remains unconfirmed: Slice B denied evidence rests on the predicate probe (9/9) and disposable suites (catalog-independence, procurement-report-acceptance, sbaio-independence), not on a live unauthorized account (no mutate-capable second account authorized on the served demo).
+- Three composition mechanisms intentionally not consolidated in this milestone (Shell Builder temporary composition, Studio saved single-source runtime, SBAIO aggregate page); semantic differences recorded in F3.
