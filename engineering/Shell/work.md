@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-29 — Pass 412 Reporting capability inventory (read-only, Relay a94fc9c9)
+
+- P1 reporting-coherence inventory completed read-only: `docs/architecture/reporting-capability-inventory-2026-12-29.md` maps module reports, Shell hub/builder, Studio Designer, legacy ReportBuilder manifest (replaced stub, no routes), Platform definitions/validation/snapshots (zero saved definitions in checkout), saved runtime (3 approved sources, single-source execution), plus Procurement/HR/SBAIO surfaces. Demonstrated: Machines hub View/CSV 404 (canonical paths exist only in hub map), builder Products provider bypasses Catalog destination gate, Procurement+HR reports absent from hub. Ranked findings F1–F9, proposed Reports/Builder/Designer agreement, ordered queue A–F; first eligible slice = Machines canonical aliases under standing delegation (not implemented in this read-only pass). No code/Core/schema/permission changes.
+
 ## 2026-12-29 — Pass 411 Reports Hub/Builder search discoverability
 
 - Owner screenshot: typing "report" in global search on the operator dashboard returned "No matching result found". Diagnosis: unscoped /api/search returned report pages but never the Shell Reports Hub/Builder (no Shell search provider/navigation candidates existed); the operator header uses a session-scoped index published with a /u/{username} path prefix, so /apps/* admin pages are excluded there by wrapper-confinement design. Fix at the owning boundary: new Apps\Shell\Services\Search\ShellReportSearchProvider registered via apps/Shell/search.php (Platform registry glob), returning hub+builder candidates gated by context pathAllowed() with localized labels. Admin-layer search (unscoped) now finds both; operator-scoped search remains workspace-only by design (platform_admin reaches admin territory via the existing admin entry).

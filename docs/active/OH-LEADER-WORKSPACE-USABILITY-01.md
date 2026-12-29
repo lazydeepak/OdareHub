@@ -8600,6 +8600,13 @@ Status: Pass 391–410 implemented and pushed directly on `main`. Class-gap/inde
 
 Status: Pass 411 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 412 — Reporting capability inventory (read-only) (2026-12-29)
+
+- Relay P1 assignment completed read-only: capability matrix (module reports, Shell hub/builder, Studio Designer, legacy ReportBuilder manifest, Platform definitions/snapshots, saved runtime, Procurement/HR/SBAIO), end-to-end traces (DailyOrders, QC, Plans, Machines, Products, Procurement, HR Attendance, SBAIO Payroll, Studio saved run), comparison across discovery/permissions/org scope/filters/sorting/limits/CSV/print/PDF. Findings F1–F9 ranked: F1 Machines hub links 404 live (canonical paths only in hub map, no registration), F2 builder Products provider bypasses Catalog destination gate, F3 three overlapping composition mechanisms (incl. Machines/Dispatch builder-vs-destination dataset divergence), F4 Procurement+HR absent from hub, F5 saved runtime single-source despite plural schema + zero saved definitions, F6 filter/sort inconsistency, F7 hub route map as second source of truth. Proposed Reports/Builder/Designer agreement + ordered queue A–F recorded; first eligible slice = Machines canonical aliases under standing delegation (authority identified, not implemented in this pass). No Core/schema/permission/code changes.
+- Evidence: `docs/architecture/reporting-capability-inventory-2026-12-29.md`; live destination checks (machines 404 reproduced; 23 other hub views + procurement/HR/studio-library 200, no fatals).
+
+Status: Pass 412 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

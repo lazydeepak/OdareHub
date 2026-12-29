@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-29 — Pass 412 Reporting inventory finding: Machines canonical report routes missing
+
+- Read-only reporting inventory (`docs/architecture/reporting-capability-inventory-2026-12-29.md`, F1) demonstrated: Shell hub links `/apps/manufacturing/machines/report|export` return the app 404 live, because Machines module registers only legacy `/machines/report|export` (`modules/Machines/routes.php`) while siblings register canonical + legacy redirect. Recommended first slice (not implemented in the read-only pass): register canonical aliases rendering the same handlers, following DailyOrders/QC/Dispatch precedent. No code change in this pass.
+
 ## 2026-12-29 — Pass 385 Conditional Machine required marker on plan forms
 
 - Plan add/edit twins (module + app-level views): the hard-coded Machine '*' is now a data-machine-required marker toggled by the production_by select — hidden for explicit third-party production (machine legitimately empty since Pass 380), shown for in-house/inherit. Server-rendered initial state derives from old/row production_by (app-level edit via fieldValue helper); a small inline script syncs on change and scopes the marker through sel.form (approval-action forms precede the edit form on edit pages). No validation ownership change: controllers already enforce machine conditionally server-side and the select remains not HTML-required. Residual: 'Product default' (inherit) keeps the marker because the view cannot resolve the product route without a lookup; explicit third-party is exact. Verified: builder probe twin assertions 4/4; `leader-plan-intake` + `manufacturing-e2e-cycle` PASS; php -l clean on all four twins; live add page marker toggles inline->none (third_party) ->inline (in_house/inherit) via DOM events with no submit; live edit page (id=1) renders marker + production_by select, no fatal.
