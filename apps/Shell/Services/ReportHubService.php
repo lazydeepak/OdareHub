@@ -7,10 +7,10 @@ namespace Apps\Shell\Services;
 /**
  * Responsibility: Unified report hub aggregation for the Shell admin
  * surface — merges the per-app ModuleReportRegistryService::activeReports()
- * lists (Manufacturing, Platform, SBAIO) into one grouped, permission-
- * filtered listing with per-report View / CSV / Print / PDF actions.
+ * lists (Manufacturing, Procurement, HR, Platform, SBAIO) into one grouped,
+ * permission-filtered listing with per-report View / CSV / Print / PDF actions.
  * Layer: Apps\Shell\Services (static, read-only).
- * Dependencies: the three app registries (loaded on demand); AclPolicy
+ * Dependencies: the five app registries (loaded on demand); AclPolicy
  * for declared-permission filtering.
  * Authorization: listing only — a group is shown when the actor is
  * assigned to that app (or is platform_admin). Declared per-report
@@ -59,6 +59,14 @@ final class ReportHubService
         'sbaio.sales.overview' => ['view' => '/apps/sbaio/sales/report', 'export' => '/apps/sbaio/sales/export'],
         'sbaio.tasks.overview' => ['view' => '/apps/sbaio/tasks/report', 'export' => '/apps/sbaio/tasks/export'],
         'sbaio.timecards.overview' => ['view' => '/apps/sbaio/timecards/report', 'export' => '/apps/sbaio/timecards/export'],
+        // Slice C: Procurement export requires a category parameter, so it
+        // is intentionally not a bare hub action (destination offers its
+        // own per-category CSV downloads behind its admission gates).
+        'procurement.report.overview' => ['view' => '/apps/procurement/report'],
+        'hr.attendance.overview' => ['view' => '/apps/hr/attendance/report', 'export' => '/apps/hr/attendance/export'],
+        'hr.leave.overview' => ['view' => '/apps/hr/leave/report', 'export' => '/apps/hr/leave/export'],
+        'hr.schedules.overview' => ['view' => '/apps/hr/schedules/report', 'export' => '/apps/hr/schedules/export'],
+        'hr.staff.overview' => ['view' => '/apps/hr/staff/report', 'export' => '/apps/hr/staff/export'],
     ];
 
     /**
@@ -191,6 +199,14 @@ final class ReportHubService
             'Manufacturing' => [
                 'file' => APP_ROOT . '/apps/Manufacturing/Services/ModuleReportRegistryService.php',
                 'class' => \Apps\Manufacturing\Services\ModuleReportRegistryService::class,
+            ],
+            'Procurement' => [
+                'file' => APP_ROOT . '/apps/Procurement/Services/ModuleReportRegistryService.php',
+                'class' => \Apps\Procurement\Services\ModuleReportRegistryService::class,
+            ],
+            'HR' => [
+                'file' => APP_ROOT . '/apps/Hr/Services/ModuleReportRegistryService.php',
+                'class' => \Apps\Hr\Services\ModuleReportRegistryService::class,
             ],
             'Platform' => [
                 'file' => APP_ROOT . '/apps/Platform/Services/ModuleReportRegistryService.php',

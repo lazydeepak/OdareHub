@@ -8619,6 +8619,12 @@ Status: Pass 413 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 414 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 415 — Slice C: Procurement + HR reports in Report Hub (2026-12-29)
+
+- Planner decision (Relay 11c34c8c) implemented under standing delegation (verified register line 1135): HR registry (manifest + installed_plugins activation) and Procurement registry (core_apps enabled gate, fail-safe empty) feed the hub as new groups; Procurement links View only (bare export requires category), HR links View/CSV to owner destinations with unchanged view/export gates. Builder gains both as sections sources (no merged providers → no authorization bypass). Existing groups unchanged (Manufacturing 16, Platform 2, SBAIO 7; hub now 30 rows). Verified: probes 133/133 + 15/15, procurement-report-acceptance + sbaio-independence PASS, bootstrap-loading 35/35, gates PASS; live destinations 200, anonymous denied. No Core/schema/permission changes; saved-definition semantics untouched.
+
+Status: Pass 415 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

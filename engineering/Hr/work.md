@@ -1,5 +1,9 @@
 # HR — Work
 
+## 2026-12-29 — Pass 415 Slice C: HR report registry for hub discovery
+
+- New `apps/Hr/Services/ModuleReportRegistryService.php`: declares the four HR module reports (attendance/leave/schedules/staff) from plugin.json manifests gated by installed_plugins activation (sibling registry pattern). Discovery only — `hr_require_access` view/export gates on destination routes unchanged (view does not confer export). Live-verified via Shell hub HR group (4 reports resolve).
+
 ## 2026-12-29 — Pass 357 Cross-App contract method docblocks
 
 - Documentation-only increment: why-focused docblocks for the 9 previously undocumented HR contract methods. Documents absent-punch null semantics in datetime combining, the always-false personnel widget privacy gate, salary-bearing CSV export bounds/authorization-at-caller and formula-injection cell neutralization, missing-punch/pending-leave count definitions (workday-like days only; draft weighs as pending; approval lifecycle stays SBAIO-owned), and fail-closed column/count degradation for absent HR storage. Re-scan: 0 undocumented methods across HR services excluding `HrWorkbookDemoSeedService` (demo seed orchestration, not a consumer contract; 48 methods remain undocumented there by scope decision). Verified: `sbaio-independence` PASS; `sbaio-submission-contracts` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); PHPStan/CS clean.

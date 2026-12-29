@@ -1,5 +1,9 @@
 # Procurement — Work
 
+## 2026-12-29 — Pass 415 Slice C: Procurement report registry for hub discovery
+
+- New `apps/Procurement/Services/ModuleReportRegistryService.php`: declares the app-owned report (procurement.report.overview) gated by core_apps enabled status, degrading to empty when missing/disabled/unreadable. Hub links View only (export requires category param, stays destination-operated behind admission gates). No business-logic duplication; ProcurementReportService/datasets unchanged. procurement-report-acceptance suite PASS.
+
 ## 2026-12-29 — Pass 358 Cross-App contract method docblocks
 
 - Documentation-only increment: why-focused docblocks for 24 previously undocumented Procurement contract methods (21 in overview/report/operator-surface services plus intake-descriptor construction/idempotency and organization-scope id parsing found on full Services-directory rescan). Documents creator-ownership-before-join operator reads, locked request/PO status writes (cancel/issue guards, audit-on-change), receipt transition lock ordering with PO-first locking, posted stock posting and posted->cancelled compensating-OUT reversal, PO status recomputation from posted quantities, strict status vocabularies vs creation defaults, intake idempotency-key source-only identity, and report filter/CSV exactness. Re-scan: **0 undocumented methods across all Procurement Services-directory files (105 methods)**. Diff is docblocks plus fixer blank-line normalization in two files. Verified: `procurement-read-contract` PASS; `procurement-receipt-stock` PASS; `procurement-report-acceptance` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); business-module + capability-ownership gates PASS; repo-layout PASS (2 documented warnings); PHPStan/CS clean.

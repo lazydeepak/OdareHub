@@ -279,5 +279,17 @@ $assert(str_contains($mergeServiceSource, "catalog_user_has_access(\$user, \$cat
 $builderRoutes = (string)file_get_contents(APP_ROOT . '/apps/Shell/routes.php');
 $assert(str_contains($builderRoutes, "['csv', 'pdf']") && str_contains($builderRoutes, '? \'export\' : \'view\''), 'builder CSV/PDF require Catalog export level, screen requires view');
 
+// ── Slice C (Pass 415): Procurement + HR hub discovery ──
+$hrRegistry = (string)file_get_contents(APP_ROOT . '/apps/Hr/Services/ModuleReportRegistryService.php');
+$procRegistry = (string)file_get_contents(APP_ROOT . '/apps/Procurement/Services/ModuleReportRegistryService.php');
+$assert(str_contains($hrRegistry, "glob(APP_ROOT . '/apps/Hr/modules/*/plugin.json')") && str_contains($hrRegistry, 'installed_plugins'), 'HR registry reuses manifest + activation contract');
+$assert(str_contains($procRegistry, "core_apps") && str_contains($procRegistry, "'enabled'"), 'Procurement registry gates on core_apps activation and degrades to empty');
+$procRoutes = \Apps\Shell\Services\ReportHubService::routesFor('procurement.report.overview');
+$assert(($procRoutes['view'] ?? '') === '/apps/procurement/report' && !isset($procRoutes['export']), 'procurement hub row links View only (export needs a category)');
+foreach (['attendance', 'leave', 'schedules', 'staff'] as $hrModule) {
+    $hrRoutes = \Apps\Shell\Services\ReportHubService::routesFor('hr.' . $hrModule . '.overview');
+    $assert(($hrRoutes['view'] ?? '') === '/apps/hr/' . $hrModule . '/report' && ($hrRoutes['export'] ?? '') === '/apps/hr/' . $hrModule . '/export', 'HR ' . $hrModule . ' hub routes resolve to owner destinations');
+}
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);
