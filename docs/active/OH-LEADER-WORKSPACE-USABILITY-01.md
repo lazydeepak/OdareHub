@@ -8586,6 +8586,13 @@ Status: Pass 389 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 390 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 391–410 — Screenshot-driven builder improvement rounds (2026-12-29)
+
+- Owner-directed screenshot->improve loop, 20 rounds in 5 batches, each committed/pushed: viewport discipline (sidebar internal scroll, sticky main-actions, capped merged-table viewport + sticky header + sticky Source column, iframe 85vh screen cap with print expansion); sources panel ergonomics (select-all/clear, count badge, one-line ellipsis summary, unavailable-source hint, explicit chip text color); mode-conditional layout options (merged Table/Chart/Cards vs sections Stacked/Grid) and chart value trimming; sidebar composure (first filter group open only, date-pair min sync, caption styling); hub upgrades (live search with group hiding, group counts); preset URL tidy, top-control overflow guards. Clean live screenshots captured for hub (search filtered), builder default (compact summary + right sidebar), and merged states; in-app capture compositor artifact on some merged captures noted (DOM evidence authoritative).
+- Verification: builder probe 118/118; hub probe 15/15; responsive-navigation 51/51; served-bootstrap-loading 35/35; `manufacturing-e2e-cycle` + `leader-plan-intake` PASS; PHPStan/CS clean; Studio/shell-CSS/core-lock/operator-confinement gates PASS; code index unchanged (undocumented=0); live final matrix overflow 0 + no fatal on hub/default/merged/cards.
+
+Status: Pass 391–410 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.
