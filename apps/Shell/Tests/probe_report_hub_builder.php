@@ -205,5 +205,12 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $assert(str_contains($lang, "'reports.hub_open_in_builder'") && str_contains($lang, "'reports.builder_csv_save'"), $locale . ' catalog carries R16/R17 strings');
 }
 
+// ── Production rounds R20-R23 (Pass 387): chart a11y, focus visibility, section links ──
+$assert(str_contains($viewSource, 'aria-label="<?= e((string)($chartPoint['), 'R20 chart progress bars carry label+value aria-labels');
+$assert(str_contains($css, ':focus-visible'), 'R21 builder controls have scoped focus-visible outlines');
+$sectionsOpenCount = substr_count($viewSource, "reports.action_view");
+$assert($sectionsOpenCount >= 2, 'R22 every embedded section links out to its source report');
+$assert(str_contains($css, 'report-builder-section-head'), 'R22 section heading row is styled in owning Shell CSS');
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

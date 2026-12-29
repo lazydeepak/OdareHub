@@ -160,7 +160,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
                   <?php $chartWidth = $chartMax > 0 ? round(((float)$chartPoint['value'] / $chartMax) * 100, 1) : 0.0; ?>
                   <div class="report-builder-chart-row">
                     <span class="report-builder-chart-label"><?= e((string)($chartPoint['label'] ?? '')) ?></span>
-                    <span class="report-builder-chart-track"><progress class="report-builder-chart-bar" value="<?= e((string)$chartWidth) ?>" max="100"><?= e((string)$chartWidth) ?>%</progress></span>
+                    <span class="report-builder-chart-track"><progress class="report-builder-chart-bar" value="<?= e((string)$chartWidth) ?>" max="100" aria-label="<?= e((string)($chartPoint['label'] ?? '')) ?>: <?= number_format((float)($chartPoint['value'] ?? 0), 2) ?>"><?= e((string)$chartWidth) ?>%</progress></span>
                     <span><?= number_format((float)($chartPoint['value'] ?? 0), 2) ?></span>
                   </div>
                 <?php endforeach; ?>
@@ -215,7 +215,10 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           <?php foreach ($selectedSources as $source): ?>
             <?php if (!in_array((string)$source['report_key'], \Apps\Shell\Services\ReportMergeService::providerKeys(), true)): ?>
               <section>
-                <h3><?= e((string)($source['title'] ?? $source['report_key'])) ?></h3>
+                <div class="report-builder-section-head">
+                  <h3><?= e((string)($source['title'] ?? $source['report_key'])) ?></h3>
+                  <a class="btn" href="<?= e($frameUrlFor($source)) ?>" target="_blank" rel="noopener"><?= e($tt('reports.action_view')) ?></a>
+                </div>
                 <iframe class="report-builder-frame" src="<?= e($frameUrlFor($source)) ?>" loading="lazy" title="<?= e((string)($source['title'] ?? $source['report_key'])) ?>"></iframe>
               </section>
             <?php endif; ?>
@@ -226,7 +229,10 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           <?php endif; ?>
           <?php foreach ($selectedSources as $source): ?>
             <section>
-              <h3><?= e((string)($source['title'] ?? $source['report_key'])) ?></h3>
+              <div class="report-builder-section-head">
+                <h3><?= e((string)($source['title'] ?? $source['report_key'])) ?></h3>
+                <a class="btn" href="<?= e($frameUrlFor($source)) ?>" target="_blank" rel="noopener"><?= e($tt('reports.action_view')) ?></a>
+              </div>
               <iframe class="report-builder-frame" src="<?= e($frameUrlFor($source)) ?>" loading="lazy" title="<?= e((string)($source['title'] ?? $source['report_key'])) ?>"></iframe>
             </section>
           <?php endforeach; ?>
