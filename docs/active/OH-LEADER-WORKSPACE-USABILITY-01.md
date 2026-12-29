@@ -8515,6 +8515,13 @@ Status: Pass 378 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 379 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 380 — Per-plan stage sourcing (2026-12-29)
+
+- New: production plans carry per-stage sourcing (production_by / processing_by / dispatch_by; '' inherits the product route). Covers all combos: full in-house; IH production + TP processing; TP production + IH processing/dispatch (via company); TP production + TP dispatch (direct); explicit per-stage overrides on any product. Additive migration 006 (column-guarded code, served-safe pre-migration), entity fields registered, conditional machine requirement (TP production may use machine 0), resolver overlay + stage summary on create flashes, admin add/edit selects (localized). Advisory only — no gates change. Also fixed Pass 379 mapping header localization regression.
+- Verification: stage-sourcing probe 12/12; `manufacturing-e2e-cycle` + `leader-plan-intake` + `materials-adapter-isolation` + `mfg-inventory-delegation` PASS; served-bootstrap-loading PASS (35/35); live add-plan page shows all three selects; PHPStan/CS clean.
+
+Status: Pass 380 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.
