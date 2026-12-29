@@ -8522,12 +8522,12 @@ Status: Pass 379 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 380 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
-## Pass 381 — Unified report hub (2026-12-29)
+## Pass 382 — Unified report hub (2026-12-29)
 
 - New: GET /apps/shell/reports — one interface listing every active report (Manufacturing/Platform/SBAIO registries aggregated by ReportHubService, app-assignment filtered since declared permission keys are mostly non-grant metadata) with View / CSV / Print / PDF actions where native endpoints exist (plans next-two-weeks print+PDF, QC entries print+PDF, QC plans PDF, shift-print). Per-entry PDFs deliberately unlinked at report level; destination gates unchanged.
 - Verification: report-hub probe 15/15; served-bootstrap-loading PASS (35/35); Studio boundary gate PASS; PHPStan/CS clean; live hub renders 25 rows / 3 groups with native PDF+print links, no fatal.
 
-Status: Pass 381 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+Status: Pass 382 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
