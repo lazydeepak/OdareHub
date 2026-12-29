@@ -1,7 +1,7 @@
 <?php declare(strict_types=1); ?>
 <?php
 $tt = static function (string $key): string {
-  return t($key);
+    return t($key);
 };
 ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
@@ -141,9 +141,9 @@ $statusTone = static function (string $status, bool $delayed): string {
           <?php foreach ($orderRows as $row): ?>
             <?php
             $remainingQty = (float)($row['remaining_qty'] ?? 0);
-            $delayed = !empty($row['has_delayed_inbound']) || !empty($row['late_incoming_risk']);
-            $status = (string)($row['status_label'] ?? $row['status'] ?? 'planned');
-            ?>
+              $delayed = !empty($row['has_delayed_inbound']) || !empty($row['late_incoming_risk']);
+              $status = (string)($row['status_label'] ?? $row['status'] ?? 'planned');
+              ?>
             <tr>
               <td>
                 <strong><?= e((string)($row['material_name'] ?? '-')) ?></strong>
@@ -168,6 +168,18 @@ $statusTone = static function (string $status, bool $delayed): string {
                     <a class="btn" href="/apps/manufacturing/materials/receipt?order_id=<?= (int)($row['id'] ?? 0) ?>&material_id=<?= (int)($row['material_id'] ?? 0) ?>&qty=<?= urlencode((string)$remainingQty) ?>">Receive</a>
                   <?php endif; ?>
                   <a class="btn" href="/apps/manufacturing/materials/stock?q=<?= urlencode((string)($row['material_name'] ?? '')) ?>">Stock</a>
+                  <?php if (!empty($canManage)): ?>
+                    <form method="post" action="/apps/manufacturing/materials/orders/status" class="u-mt-6">
+                      <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+                      <input type="hidden" name="id" value="<?= (int)($row['id'] ?? 0) ?>">
+                      <select name="status">
+                        <?php foreach ($orderStatuses as $statusOption): ?>
+                          <option value="<?= e((string)$statusOption) ?>"<?= ((string)($row['status'] ?? '') === (string)$statusOption) ? ' selected' : '' ?>><?= e(ucfirst((string)$statusOption)) ?></option>
+                        <?php endforeach; ?>
+                      </select>
+                      <button type="submit" class="btn">Update</button>
+                    </form>
+                  <?php endif; ?>
                 </div>
               </td>
             </tr>

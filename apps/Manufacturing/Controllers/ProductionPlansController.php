@@ -259,7 +259,7 @@ final class ProductionPlansController
         HandoffEngine::syncProductionPlan($recordId);
 
         unset($_SESSION['production_plans_old']);
-        self::flash('ok', 'Production plan created.' . self::materialAdvisoryMessage((int)($data['product_id'] ?? 0), (float)($data['planned_qty'] ?? 0), (string)($data['plan_date'] ?? '')));
+        self::flash('ok', 'Production plan created.' . self::materialAdvisoryMessage((int)($data['product_id'] ?? 0), (float)($data['planned_qty'] ?? 0), (string)($data['plan_date'] ?? '')) . ProductionPlanRecordAdmissionService::machineMappingAdvisory((int)($data['product_id'] ?? 0), (int)($data['machine_id'] ?? 0)));
     }
 
     public static function createDraft(array $input): void

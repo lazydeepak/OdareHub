@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 use App\Core\Auth;
@@ -43,6 +44,30 @@ $router->post('/apps/manufacturing/materials/mapping', function () {
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
     try {
         MaterialManagementController::createMapping($_POST);
+        header('Location: /apps/manufacturing/materials/mapping');
+        exit;
+    } catch (\Throwable $e) {
+        MaterialManagementController::fail($e, '/apps/manufacturing/materials/mapping');
+    }
+});
+
+$router->post('/apps/manufacturing/materials/mapping/update', function () {
+    MaterialAccessService::requireSection('mapping', '/apps/manufacturing/materials/mapping');
+    Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+    try {
+        MaterialManagementController::updateMapping($_POST);
+        header('Location: /apps/manufacturing/materials/mapping');
+        exit;
+    } catch (\Throwable $e) {
+        MaterialManagementController::fail($e, '/apps/manufacturing/materials/mapping');
+    }
+});
+
+$router->post('/apps/manufacturing/materials/mapping/status', function () {
+    MaterialAccessService::requireSection('mapping', '/apps/manufacturing/materials/mapping');
+    Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+    try {
+        MaterialManagementController::setMappingActive($_POST);
         header('Location: /apps/manufacturing/materials/mapping');
         exit;
     } catch (\Throwable $e) {
@@ -149,6 +174,18 @@ $router->post('/apps/manufacturing/materials/orders', function () {
     }
 });
 
+$router->post('/apps/manufacturing/materials/orders/status', function () {
+    MaterialAccessService::requireSection('orders', '/apps/manufacturing/materials/orders');
+    Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+    try {
+        MaterialManagementController::setOrderStatus($_POST);
+        header('Location: /apps/manufacturing/materials/orders');
+        exit;
+    } catch (\Throwable $e) {
+        MaterialManagementController::fail($e, '/apps/manufacturing/materials/orders');
+    }
+});
+
 $router->get('/apps/manufacturing/materials/capacity', function () use ($view) {
     MaterialAccessService::requireSection('capacity', '/apps/manufacturing/materials/capacity');
     MaterialManagementController::capacity($view);
@@ -173,7 +210,7 @@ $router->get('/apps/manufacturing/materials/cost', function () use ($view) {
     return null;
 });
 
-$router->get('/apps/manufacturing/materials/report', function() use ($view) {
+$router->get('/apps/manufacturing/materials/report', function () use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.material_management.overview');
@@ -186,7 +223,7 @@ $router->get('/apps/manufacturing/materials/report', function() use ($view) {
     return null;
 });
 
-$router->get('/apps/manufacturing/materials/export', function() use ($view) {
+$router->get('/apps/manufacturing/materials/export', function () use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.material_management.overview');
@@ -198,4 +235,3 @@ $router->get('/apps/manufacturing/materials/export', function() use ($view) {
     $view->render('MaterialManagement::export.php', ['report' => $report]);
     return null;
 });
-

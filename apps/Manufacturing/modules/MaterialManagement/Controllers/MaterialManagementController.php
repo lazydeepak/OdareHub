@@ -112,6 +112,7 @@ final class MaterialManagementController
                 'materialOptions' => MaterialManagementService::materialOptions(),
                 'orderRows' => MaterialManagementService::orderRows(),
                 'orderStatuses' => ['planned', 'ordered', 'partial', 'received', 'delayed', 'cancelled'],
+                'canManage' => MaterialAccessService::canManage(),
             ]
         ));
     }
@@ -232,6 +233,11 @@ final class MaterialManagementController
             default => 'material',
         };
 
+        $receiptToken = bin2hex(random_bytes(16));
+        $receiptTokens = is_array($_SESSION['material_receipt_tokens'] ?? null) ? $_SESSION['material_receipt_tokens'] : [];
+        $receiptTokens[$receiptToken] = time();
+        $_SESSION['material_receipt_tokens'] = array_slice($receiptTokens, -10, null, true);
+
         $view->render('MaterialManagement::materials/receipt.php', array_merge(
             self::chrome('receipt', 'Material Receipt', 'Canonical stock-in workflow for recording received material against open inbound supply.'),
             [
@@ -247,6 +253,7 @@ final class MaterialManagementController
                 'receivedItemClassDefault' => $receivedItemClassDefault,
                 'receivedUnitDefault' => $receivedUnitDefault,
                 'receivedConversionRateDefault' => $receivedConversionRateDefault,
+                'receiptToken' => $receiptToken,
             ]
         ));
     }
@@ -416,6 +423,30 @@ final class MaterialManagementController
         self::flash('ok', 'Part-material mapping saved.');
     }
 
+    public static function updateMapping(array $input): void
+    {
+        MaterialManagementService::updateMapping((int)($input['id'] ?? 0), $input);
+        self::flash('ok', 'Part-material mapping updated.');
+    }
+
+    public static function setMappingActive(array $input): void
+    {
+        MaterialManagementService::setMappingActive(
+            (int)($input['id'] ?? 0),
+            (string)($input['is_active'] ?? '') === '1'
+        );
+        self::flash('ok', 'Part-material mapping status updated.');
+    }
+
+    public static function setOrderStatus(array $input): void
+    {
+        MaterialManagementService::setOrderStatus(
+            (int)($input['id'] ?? 0),
+            (string)($input['status'] ?? '')
+        );
+        self::flash('ok', 'Material order status updated.');
+    }
+
     public static function postStockAdjustment(array $input): void
     {
         MaterialManagementService::postLedgerAdjustment($input, (int)(Auth::user()['id'] ?? 0));
@@ -424,6 +455,17 @@ final class MaterialManagementController
 
     public static function recordReceipt(array $input): void
     {
+        // Single-use form token (Pass 379): duplicate submit/retry must not
+        // double-post stock. Consumed before posting; failures re-render
+        // the form with a fresh token via the fail redirect.
+        $receiptToken = trim((string)($input['receipt_token'] ?? ''));
+        $receiptTokens = is_array($_SESSION['material_receipt_tokens'] ?? null) ? $_SESSION['material_receipt_tokens'] : [];
+        if ($receiptToken === '' || !isset($receiptTokens[$receiptToken])) {
+            throw new \RuntimeException('This receipt was already submitted or the form expired. Reload the receipt page and try again.');
+        }
+        unset($receiptTokens[$receiptToken]);
+        $_SESSION['material_receipt_tokens'] = $receiptTokens;
+
         MaterialManagementService::recordReceipt($input, (int)(Auth::user()['id'] ?? 0));
         self::flash('ok', 'Material receipt recorded.');
     }

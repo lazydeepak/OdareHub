@@ -971,6 +971,79 @@ final class MaterialManagementService
      *
      * @param array<string,mixed> $input
      */
+    /**
+     * Update editable fields of an existing part-material mapping (Pass 379).
+     *
+     * The product+material pair is the mapping identity and is immutable
+     * here — re-pairing is deactivate + create. Validation mirrors
+     * createMapping (positive qty, non-negative scrap, ordered window).
+     *
+     * @param array<string,mixed> $input
+     */
+    public static function updateMapping(int $mappingId, array $input): void
+    {
+        MaterialSchemaService::ensureSchema();
+
+        if ($mappingId <= 0) {
+            throw new \RuntimeException('Part-material mapping is required.');
+        }
+        $existing = DB::fetchOne('SELECT id FROM part_material_map WHERE id = ? LIMIT 1', [$mappingId]);
+        if (!is_array($existing)) {
+            throw new \RuntimeException('Part-material mapping not found.');
+        }
+
+        $qtyPerPart = (float)($input['qty_per_part'] ?? $input['usage_qty'] ?? 0);
+        if ($qtyPerPart <= 0) {
+            throw new \RuntimeException('Quantity per part must be greater than zero.');
+        }
+        $scrapPct = MaterialCoverageCalculationService::nonNegativeFloat($input['scrap_pct'] ?? 0, 'Scrap percentage');
+        $effectiveFrom = MaterialCoverageCalculationService::normalizeNullableDate($input['effective_from'] ?? null);
+        $effectiveTo = MaterialCoverageCalculationService::normalizeNullableDate($input['effective_to'] ?? null);
+        if ($effectiveFrom !== null && $effectiveTo !== null && $effectiveFrom > $effectiveTo) {
+            throw new \RuntimeException('Effective-to date must be on or after effective-from date.');
+        }
+        $uom = trim((string)($input['uom'] ?? $input['usage_unit'] ?? '')) ?: 'kg';
+
+        DB::query(
+            "UPDATE part_material_map
+             SET qty_per_part = ?, usage_qty = ?, uom = ?, usage_unit = ?, scrap_pct = ?,
+                 is_primary = ?, notes = ?, effective_from = ?, effective_to = ?, sequence_no = ?
+             WHERE id = ? LIMIT 1",
+            [
+                $qtyPerPart,
+                $qtyPerPart,
+                $uom,
+                $uom,
+                $scrapPct,
+                (int)((string)($input['is_primary'] ?? '1') === '0' ? 0 : 1),
+                trim((string)($input['notes'] ?? '')) ?: null,
+                $effectiveFrom,
+                $effectiveTo,
+                max(1, (int)($input['sequence_no'] ?? 1)),
+                $mappingId,
+            ]
+        );
+    }
+
+    /**
+     * Activate/deactivate a part-material mapping (Pass 379). Deactivated
+     * mappings drop out of coverage demand lines, plan previews, and the
+     * mapping read seam (all filter is_active); history rows remain.
+     */
+    public static function setMappingActive(int $mappingId, bool $active): void
+    {
+        MaterialSchemaService::ensureSchema();
+
+        if ($mappingId <= 0) {
+            throw new \RuntimeException('Part-material mapping is required.');
+        }
+        $existing = DB::fetchOne('SELECT id FROM part_material_map WHERE id = ? LIMIT 1', [$mappingId]);
+        if (!is_array($existing)) {
+            throw new \RuntimeException('Part-material mapping not found.');
+        }
+        DB::query('UPDATE part_material_map SET is_active = ? WHERE id = ? LIMIT 1', [$active ? 1 : 0, $mappingId]);
+    }
+
     public static function postLedgerAdjustment(array $input, int $userId): void
     {
         MaterialSchemaService::ensureSchema();
@@ -1369,6 +1442,57 @@ final class MaterialManagementService
      *
      * @param array<string,mixed> $input
      */
+    /**
+     * Update a material order's lifecycle status (Pass 379).
+     *
+     * Guards mirror createOrder's received-qty consistency rules so a
+     * status can never contradict recorded receipts; timestamps follow
+     * the create convention (ordered/confirmed stamped once when entering
+     * an active inbound status, cancelled_at stamped/cleared with the
+     * cancelled state).
+     */
+    public static function setOrderStatus(int $orderId, string $status): void
+    {
+        MaterialSchemaService::ensureSchema();
+
+        if ($orderId <= 0) {
+            throw new \RuntimeException('Material order is required.');
+        }
+        $status = strtolower(trim($status));
+        if (!in_array($status, self::ORDER_STATUSES, true)) {
+            throw new \RuntimeException('Order status is not supported.');
+        }
+
+        $row = DB::fetchOne('SELECT planned_qty, received_qty, status, ordered_at, confirmed_at, cancelled_at FROM material_orders WHERE id = ? LIMIT 1', [$orderId]);
+        if (!is_array($row)) {
+            throw new \RuntimeException('Material order not found.');
+        }
+        $plannedQty = (float)($row['planned_qty'] ?? 0);
+        $receivedQty = (float)($row['received_qty'] ?? 0);
+        if ($status === 'received' && $receivedQty < $plannedQty - 0.0001) {
+            throw new \RuntimeException('Use partial status until the full quantity is received.');
+        }
+        if (in_array($status, ['planned', 'ordered', 'delayed', 'cancelled'], true) && $receivedQty > 0.0001) {
+            throw new \RuntimeException('Received quantity requires partial or received status.');
+        }
+        if ($status === 'partial' && $receivedQty <= 0.0001) {
+            throw new \RuntimeException('Partial orders must include received quantity.');
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $activeInbound = in_array($status, ['ordered', 'partial', 'received', 'delayed'], true);
+        $orderedAt = (string)($row['ordered_at'] ?? '') !== '' ? (string)$row['ordered_at'] : ($activeInbound ? $now : null);
+        $confirmedAt = (string)($row['confirmed_at'] ?? '') !== '' ? (string)$row['confirmed_at'] : ($activeInbound ? $now : null);
+        $cancelledAt = $status === 'cancelled'
+            ? ((string)($row['cancelled_at'] ?? '') !== '' ? (string)$row['cancelled_at'] : $now)
+            : null;
+
+        DB::query(
+            'UPDATE material_orders SET status = ?, ordered_at = ?, confirmed_at = ?, cancelled_at = ? WHERE id = ? LIMIT 1',
+            [$status, $orderedAt, $confirmedAt, $cancelledAt, $orderId]
+        );
+    }
+
     public static function createCapacity(array $input): void
     {
         MaterialSchemaService::ensureSchema();

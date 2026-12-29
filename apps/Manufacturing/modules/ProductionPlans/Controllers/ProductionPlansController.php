@@ -213,7 +213,7 @@ final class ProductionPlansController
         self::recalculateCoverage([$data['product_id']]);
 
         unset($_SESSION['production_plans_old']);
-        self::flash('ok', 'Production plan created.' . self::materialAdvisoryMessage((int)$data['product_id'], (float)$data['planned_qty'], (string)$data['plan_date']));
+        self::flash('ok', 'Production plan created.' . self::materialAdvisoryMessage((int)$data['product_id'], (float)$data['planned_qty'], (string)$data['plan_date']) . ProductionPlanRecordAdmissionService::machineMappingAdvisory((int)$data['product_id'], (int)$data['machine_id']));
     }
 
     public static function createDraft(array $input): void

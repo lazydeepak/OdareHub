@@ -1,7 +1,7 @@
 <?php declare(strict_types=1); ?>
 <?php
 $tt = static function (string $key): string {
-  return t($key);
+    return t($key);
 };
 ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
@@ -76,11 +76,12 @@ $materialIdFilter = (int)($materialIdFilter ?? 0);
           <th>Seq.</th>
           <th><?= e($tt('material_management.effective_from_column')) ?></th>
           <th><?= e($tt('material_management.type_column')) ?></th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
         <?php if ($mappingRows === []): ?>
-          <tr><td colspan="8"><div class="muted">No mappings found. Add the first part–material link below.</div></td></tr>
+          <tr><td colspan="9"><div class="muted">No mappings found. Add the first part–material link below.</div></td></tr>
         <?php else: ?>
           <?php foreach ($mappingRows as $row): ?>
             <tr>
@@ -100,6 +101,25 @@ $materialIdFilter = (int)($materialIdFilter ?? 0);
               <td><?= (int)($row['sequence_no'] ?? 0) ?></td>
               <td><?= !empty($row['effective_from']) ? e((string)$row['effective_from']) : '<span class="muted">—</span>' ?></td>
               <td><?= !empty($row['mapping_type']) ? e((string)$row['mapping_type']) : '<span class="muted">—</span>' ?></td>
+              <td>
+                <?php if ($canManage): ?>
+                  <form method="post" action="/apps/manufacturing/materials/mapping/update" class="u-mt-6">
+                    <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+                    <input type="hidden" name="id" value="<?= (int)($row['id'] ?? 0) ?>">
+                    <label class="muted">Qty</label>
+                    <input type="number" step="any" min="0" name="qty_per_part" value="<?= e((string)($row['qty_per_part'] ?? $row['usage_qty'] ?? '')) ?>">
+                    <label class="muted">Scrap %</label>
+                    <input type="number" step="any" min="0" name="scrap_pct" value="<?= e((string)($row['scrap_rate_pct'] ?? $row['scrap_pct'] ?? '')) ?>">
+                    <button type="submit" class="btn">Save</button>
+                  </form>
+                  <form method="post" action="/apps/manufacturing/materials/mapping/status" class="u-mt-6">
+                    <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+                    <input type="hidden" name="id" value="<?= (int)($row['id'] ?? 0) ?>">
+                    <input type="hidden" name="is_active" value="<?= !empty($row['is_active']) ? 0 : 1 ?>">
+                    <button type="submit" class="btn"><?= !empty($row['is_active']) ? 'Deactivate' : 'Reactivate' ?></button>
+                  </form>
+                <?php endif; ?>
+              </td>
             </tr>
           <?php endforeach; ?>
         <?php endif; ?>

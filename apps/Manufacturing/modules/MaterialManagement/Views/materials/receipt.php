@@ -1,7 +1,7 @@
 <?php declare(strict_types=1); ?>
 <?php
 $tt = static function (string $key): string {
-  return t($key);
+    return t($key);
 };
 ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
@@ -19,11 +19,11 @@ $receiptModeLabel = is_string($receiptModeLabel ?? null) ? (string)$receiptModeL
 $receivedItemClassDefault = is_string($receivedItemClassDefault ?? null) ? (string)$receivedItemClassDefault : 'material';
 $receivedUnitDefault = trim((string)($receivedUnitDefault ?? 'kg'));
 if ($receivedUnitDefault === '') {
-  $receivedUnitDefault = 'kg';
+    $receivedUnitDefault = 'kg';
 }
 $receivedConversionRateDefault = abs((float)($receivedConversionRateDefault ?? 1));
 if ($receivedConversionRateDefault <= 0.0001) {
-  $receivedConversionRateDefault = 1.0;
+    $receivedConversionRateDefault = 1.0;
 }
 ?>
 
@@ -42,6 +42,7 @@ if ($receivedConversionRateDefault <= 0.0001) {
     </div>
     <form method="post" action="/apps/manufacturing/materials/receipt" class="form-grid u-mt-10">
       <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
+      <input type="hidden" name="receipt_token" value="<?= e((string)($receiptToken ?? '')) ?>">
       <input type="hidden" name="receipt_mode" value="<?= e($receiptMode) ?>">
       <label class="form-field">
         <span class="field-label">Material</span>

@@ -8508,6 +8508,13 @@ Status: Pass 377 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 378 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 379 — Material linkage gap fixes (2026-12-29)
+
+- Linkage audit fixes: part-material mapping update + activate/deactivate (service/routes/controller/per-row forms; pair identity immutable); single-use receipt form tokens (duplicate submit can no longer double-post stock); material order status updates with create-mirroring guards; non-blocking machine-compat advisory on plan creation (module + app-level). No gates change.
+- Verification: probe 17/17; `materials-adapter-isolation` + `mfg-inventory-delegation` + `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); live GETs (mapping forms 6+6, receipt token field present, orders empty-state correct); PHPStan/CS clean.
+
+Status: Pass 379 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

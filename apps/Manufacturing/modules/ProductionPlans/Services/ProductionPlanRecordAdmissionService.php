@@ -248,6 +248,39 @@ final class ProductionPlanRecordAdmissionService
         ];
     }
 
+    /**
+     * Non-blocking machine-compatibility advisory for plan creation (Pass 379).
+     *
+     * Empty string means no advisory: invalid ids, unreadable mapping
+     * evidence (fail-open), no active part-machine mappings for the
+     * product (unmapped = unrestricted), or the selected machine is among
+     * the active mapped machines. Otherwise returns a warning suffix for
+     * the creation flash — plans are never blocked by machine mapping.
+     */
+    public static function machineMappingAdvisory(int $productId, int $machineId): string
+    {
+        if ($productId <= 0 || $machineId <= 0) {
+            return '';
+        }
+        try {
+            $rows = \App\Core\DB::fetchAll(
+                'SELECT machine_id FROM part_machine_map WHERE product_id = ? AND COALESCE(is_active, 1) = 1',
+                [$productId]
+            ) ?: [];
+        } catch (\Throwable) {
+            return '';
+        }
+        if ($rows === []) {
+            return '';
+        }
+        foreach ($rows as $row) {
+            if ((int)($row['machine_id'] ?? 0) === $machineId) {
+                return '';
+            }
+        }
+        return ' Machine advisory (non-blocking): selected machine is not in the active part-machine map for this part.';
+    }
+
     private static function strictPositiveId(mixed $value): ?int
     {
         if (is_int($value)) {
