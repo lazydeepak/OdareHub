@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Procurement\Services;
@@ -13,6 +14,12 @@ namespace Apps\Procurement\Services;
  */
 final class ProcurementIntakeDescriptor
 {
+    /**
+     * Private: instances are created only via fromArray() normalization/validation.
+     *
+     * Immutable value object (readonly promoted fields) carrying evidence
+     * only — no reads, auth, writes, or persistence uniqueness (class contract).
+     */
     private function __construct(
         private readonly string $sourceApp,
         private readonly string $sourceEntity,
@@ -64,6 +71,13 @@ final class ProcurementIntakeDescriptor
         ];
     }
 
+    /**
+     * Stable sha256 idempotency key over source identity + revision only.
+     *
+     * Actor/scopes/capability are deliberately excluded: retries of the
+     * same source revision collide by design, while a new revision mints
+     * a new key. Unit-separator (\x1f) joining prevents boundary ambiguity.
+     */
     public function idempotencyKey(): string
     {
         return hash('sha256', implode("\x1f", [

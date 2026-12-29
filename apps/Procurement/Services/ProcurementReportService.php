@@ -88,6 +88,12 @@ final class ProcurementReportService
         ];
     }
 
+    /**
+     * Validate a report date filter as a strict calendar date.
+     *
+     * Null/empty use the caller's default; malformed or non-calendar
+     * values throw `invalid_filters` instead of being coerced.
+     */
     private static function filterDate(mixed $value, ?string $default): ?string
     {
         if ($value === null || $value === '') {
@@ -104,6 +110,15 @@ final class ProcurementReportService
         return $value;
     }
 
+    /**
+     * Validate a report status filter against a fixed vocabulary.
+     *
+     * Null/empty/blank mean unfiltered (''); non-strings and
+     * out-of-vocabulary values throw `invalid_filters` instead of
+     * silently widening the report.
+     *
+     * @param array<int,string> $vocabulary
+     */
     private static function filterStatus(mixed $value, array $vocabulary): string
     {
         if ($value === null || $value === '') {
@@ -1069,6 +1084,7 @@ final class ProcurementReportService
         return $cents <= $maxCents ? $cents : null;
     }
 
+    /** Format integer cents as a signed two-decimal string without float rounding. */
     public static function centsToText(int $cents): string
     {
         $sign = $cents < 0 ? '-' : '';
@@ -1095,6 +1111,12 @@ final class ProcurementReportService
         return $text;
     }
 
+    /**
+     * Render a quantity for CSV as canonical cents text when parseable.
+     *
+     * Unparseable scalars fall back to spreadsheet-safe text; non-scalars
+     * and empty values render empty rather than leaking raw structures.
+     */
     private static function csvNumericText(mixed $value): string
     {
         $cents = self::decimalCents($value);
@@ -1105,6 +1127,7 @@ final class ProcurementReportService
         return is_scalar($value) && (string)$value !== '' ? self::csvSafeText($value) : '';
     }
 
+    /** Required-positive-id parse returning null for malformed values, so callers classify membership/evidence state instead of throwing. */
     private static function strictPositiveId(mixed $value): ?int
     {
         if (is_int($value)) {

@@ -83,6 +83,7 @@ final class OperatorSurfaceContributionService
         return in_array('procurement.view', $permissions, true);
     }
 
+    /** Translate via t() when available and meaningful; otherwise the caller-supplied fallback label. */
     private static function tr(string $key, string $fallback): string
     {
         if (function_exists('t')) {

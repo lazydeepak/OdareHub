@@ -449,6 +449,7 @@ final class ProcurementOverviewService
         return $authorizedCount > 1 ? 'multiple' : 'exact';
     }
 
+    /** Strict positive-id parse (canonical decimal strings only); malformed/zero/negative/out-of-range are null for caller classification. */
     private static function canonicalPositiveId(mixed $value): ?int
     {
         if (is_int($value)) {
@@ -666,6 +667,19 @@ final class ProcurementOverviewService
         return ['disclosure_authorized' => true, 'available' => true, 'by_demand' => $byDemand];
     }
 
+    /**
+     * Creator-owned operator request list for one authenticated actor + organization.
+     *
+     * Ownership (created_by actor email) and organization are resolved
+     * before any PO/receipt join, so related lifecycle data can never
+     * become a lookup path around ownership. Missing actor/org or
+     * unavailable storage returns available=false; invalid filters return
+     * rows=[] with invalid_filters so bad input is disclosed instead of
+     * silently widening the query. Limit is clamped to 1..50.
+     *
+     * @param array<string,mixed> $filters
+     * @return array<string,mixed>
+     */
     public static function ownedOperatorRequests(string $actorEmail, int $limit = 40, array $filters = [], ?int $organizationId = null): array
     {
         $actorEmail = trim($actorEmail);
@@ -1400,6 +1414,16 @@ final class ProcurementOverviewService
         }
     }
 
+    /**
+     * Update one supplier master row and audit the change.
+     *
+     * Validates id/name and existence before writing; blank optional
+     * fields become NULL (status defaults back to active). Authorization
+     * and CSRF remain the controller's responsibility; this service owns
+     * persistence + audit.
+     *
+     * @param array<string,mixed> $input
+     */
     public static function updateSupplier(int $id, array $input, string $actor): void
     {
         $id = (int)$id;
@@ -1984,6 +2008,12 @@ final class ProcurementOverviewService
         );
     }
 
+    /**
+     * Product id for a PO line (0 when the line/id is invalid or missing).
+     *
+     * Receipt stock posting resolves the Catalog product through the PO
+     * line here; callers treat 0 as "post/reverse nothing".
+     */
     private static function receiptLineProductId(int $poLineId): int
     {
         if ($poLineId <= 0) {
@@ -2081,6 +2111,13 @@ final class ProcurementOverviewService
         self::setRequestStatusWithinTransaction($id, self::normalizeRequestStatus($status), $actor, $note);
     }
 
+    /**
+     * Locked request-status write inside the caller's transaction.
+     *
+     * Locks the request row first, refuses cancelling a request that
+     * already has a PO, updates status, and audits only on an actual
+     * state change (approved uses ACTION_APPROVED).
+     */
     private static function setRequestStatusWithinTransaction(int $id, string $status, string $actor, string $note): void
     {
         $before = DB::fetchOne('SELECT request_status FROM procurement_requests WHERE id=? LIMIT 1 FOR UPDATE', [$id]);
@@ -2167,6 +2204,13 @@ final class ProcurementOverviewService
         self::setOrderStatusWithinTransaction($id, self::normalizeOrderStatus($status), $actor, $note);
     }
 
+    /**
+     * Locked PO-status write inside the caller's transaction.
+     *
+     * Locks the PO row first; cancelling is refused with posted receipts
+     * and issuing requires positive total ordered quantity. Audits only
+     * on actual change. Caller owns transaction and lock ordering.
+     */
     private static function setOrderStatusWithinTransaction(int $id, string $status, string $actor, string $note): void
     {
         $before = DB::fetchOne('SELECT po_status FROM procurement_purchase_orders WHERE id=? LIMIT 1 FOR UPDATE', [$id]);
@@ -2212,6 +2256,16 @@ final class ProcurementOverviewService
         }
     }
 
+    /**
+     * Receipt status transition with stock posting/reversal and PO recomputation.
+     *
+     * Audit schema is ensured before the transaction (its DDL would
+     * implicitly commit), the PO is discovered pre-transaction then locked
+     * first (matching createReceipt lock order), and receipt identity/PO
+     * ownership are revalidated under lock. Entering posted posts stock;
+     * posted -> cancelled reverses via a compensating OUT entry; PO
+     * status recomputes from posted receipts before commit.
+     */
     public static function setReceiptStatus(int $id, string $status, string $actor, string $note = ''): void
     {
         $id = (int)$id;
@@ -2312,6 +2366,14 @@ final class ProcurementOverviewService
         }
     }
 
+    /**
+     * Derive PO status from posted receipt quantity vs ordered quantity.
+     *
+     * Missing/cancelled POs are untouched and zero ordered quantity leaves
+     * status unchanged; otherwise 0 posted -> issued, partially posted ->
+     * partial, fully posted -> closed (epsilon-tolerant), applied via
+     * setOrderStatus() inside the caller's transaction.
+     */
     private static function recomputeOrderStatusFromReceipts(int $poId, string $actor): void
     {
         $po = DB::fetchOne('SELECT id, po_status FROM procurement_purchase_orders WHERE id=? LIMIT 1', [$poId]);
@@ -2446,6 +2508,7 @@ final class ProcurementOverviewService
         );
     }
 
+    /** COUNT(*) for a service-owned table name, or 0 when the table is absent (absent storage degrades to zero). */
     private static function safeCount(string $table): int
     {
         if (!self::tableExists($table)) {
@@ -2455,6 +2518,7 @@ final class ProcurementOverviewService
         return (int)(DB::fetchOne("SELECT COUNT(*) AS c FROM {$table}")['c'] ?? 0);
     }
 
+    /** COUNT(*) with a service-owned WHERE fragment, or 0 when the table is absent; $where is never user input. */
     private static function safeCountWhere(string $table, string $where): int
     {
         if (!self::tableExists($table)) {
@@ -2464,6 +2528,7 @@ final class ProcurementOverviewService
         return (int)(DB::fetchOne("SELECT COUNT(*) AS c FROM {$table} WHERE {$where}")['c'] ?? 0);
     }
 
+    /** information_schema table probe with identifier sanitization; empty sanitized names are false. */
     private static function tableExists(string $table): bool
     {
         $safe = preg_replace('/[^a-zA-Z0-9_]/', '', $table) ?? '';
@@ -2523,6 +2588,7 @@ final class ProcurementOverviewService
         return (int)($row['c'] ?? 0) === count($safeColumns) ? 'ready' : 'incompatible';
     }
 
+    /** Trimmed value, or null when blank (distinguishes clear/unset from a stored empty string). */
     private static function nullIfBlank(string $value): ?string
     {
         $trimmed = trim($value);
@@ -2564,6 +2630,7 @@ final class ProcurementOverviewService
         return $status;
     }
 
+    /** Strict PO status vocabulary for transitions (draft/approved/issued/partial/closed/cancelled); unknown throws. Creation defaults live in normalizeOrderCreationStatus(). */
     private static function normalizeOrderStatus(string $status): string
     {
         $status = strtolower(trim($status));
@@ -2594,6 +2661,7 @@ final class ProcurementOverviewService
         return self::normalizeOrderStatus($value);
     }
 
+    /** Strict request status vocabulary for transitions (draft/approved/closed/cancelled); unknown throws. Creation defaults live in normalizeRequestCreationStatus(). */
     private static function normalizeRequestStatus(string $status): string
     {
         $status = strtolower(trim($status));
@@ -2659,6 +2727,7 @@ final class ProcurementOverviewService
         throw new \InvalidArgumentException('Purchase order reference is required.');
     }
 
+    /** Human reference generator: PREFIX-YYYYMMDD-HHMMSS-XXXX (2 random bytes, hex) — time+entropy uniqueness, not a sequence guarantee. */
     private static function nextRef(string $prefix): string
     {
         return strtoupper($prefix) . '-' . date('Ymd-His') . '-' . strtoupper(substr(bin2hex(random_bytes(2)), 0, 4));

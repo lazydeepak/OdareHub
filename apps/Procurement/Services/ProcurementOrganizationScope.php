@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Procurement\Services;
@@ -41,6 +42,7 @@ final class ProcurementOrganizationScope
         }
     }
 
+    /** Strict positive-id parse for membership evidence; malformed/zero/negative/out-of-range are null (classified by the caller, never coerced). */
     private static function positiveId(mixed $value): ?int
     {
         if (is_int($value)) {
