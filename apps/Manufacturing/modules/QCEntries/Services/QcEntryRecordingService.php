@@ -410,11 +410,21 @@ final class QcEntryRecordingService
         return ($result['posted'] ?? false) || ($result['replayed'] ?? false);
     }
 
+    /** Whether the stock ledger table exists (balance recalculation degrades to no-op when absent). */
     public static function hasLedgerTable(): bool
     {
         return DB::fetchOne("SHOW TABLES LIKE 'stock_ledger_entries'") !== null;
     }
 
+    /**
+     * Fetch this product's ledger rows for balance recalculation.
+     *
+     * The inline rationale below is load-bearing: plain snapshot reads can
+     * miss concurrently rebuilt rows, while product-index range reads can
+     * gap-lock/deadlock, so rows are fetched by primary key with NOWAIT,
+     * snapshot/range union, stability rounds, and bounded retry. The caller
+     * must hold the product lock.
+     */
     private static function fetchLedgerRowsForRecalc(int $productId): array
     {
         // Current-read fetch without product-index gap locks. Plain reads
@@ -479,6 +489,13 @@ final class QcEntryRecordingService
         throw $lastError;
     }
 
+    /**
+     * Replay qty_delta in created_at/id order and repair balance_after drift.
+     *
+     * No-op when the ledger table is absent or the product id is invalid.
+     * Updates are written only when the recomputed cent balance differs,
+     * avoiding noisy writes on already-consistent ledgers.
+     */
     private static function recalculateBalancesForProduct(int $productId): void
     {
         if (!self::hasLedgerTable() || $productId <= 0) {

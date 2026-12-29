@@ -21,6 +21,16 @@ final class QcTraceabilityService
 {
     private const MAX_LIMIT = 200;
 
+    /**
+     * Parse an optional identifier without lossy coercion.
+     *
+     * Null/empty mean "absent" (0); positive ints and canonical decimal
+     * strings are accepted, while floats, signed/zero-padded strings, and
+     * out-of-range values throw so callers fail closed instead of silently
+     * treating a malformed reference as no reference.
+     *
+     * @throws \InvalidArgumentException When a present value is not a positive integer identifier.
+     */
     public static function optionalPositiveId(mixed $value): int
     {
         if ($value === null || $value === '') {
@@ -228,6 +238,14 @@ final class QcTraceabilityService
         return strcasecmp($legacy, 'Approved') === 0 ? 'approved' : 'not_final';
     }
 
+    /**
+     * Canonicalize a raw quantity to DECIMAL(14,2) text without float drift.
+     *
+     * Accepted inputs are bounded ints, finite floats formatted to cents,
+     * or canonical decimal strings with at most two fraction digits. Missing
+     * optional values are the established unclassified zero (`0.00`); all
+     * malformed, negative, non-finite, or >12-digit whole parts fail closed.
+     */
     private static function exactDecimalText(mixed $value, bool $required): string
     {
         if ($value === null || $value === '') {
@@ -274,6 +292,12 @@ final class QcTraceabilityService
         throw new \InvalidArgumentException('Exact inspection quantity is malformed.');
     }
 
+    /**
+     * Convert canonical DECIMAL(14,2) text to integer cents for exact comparisons.
+     *
+     * Callers must pass canonical text from exactDecimalText(); this helper
+     * deliberately avoids float arithmetic for pass/fail <= checked checks.
+     */
     private static function exactCents(string $canonicalText): int
     {
         [$whole, $fraction] = array_pad(explode('.', $canonicalText, 2), 2, '0');

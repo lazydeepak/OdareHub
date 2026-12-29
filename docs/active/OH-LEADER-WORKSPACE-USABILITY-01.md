@@ -8307,6 +8307,14 @@ Status: Pass 351 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 352 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 353 — QC traceability/reporting significant-method docblocks (2026-12-29)
+
+- Documentation-only: 18 previously undocumented QCEntries methods documented (exact identifiers/quantities/cents, ledger recalculation fetch/replay under product lock, token purpose/shape guards, dashboard/report/PDF/widget helpers); QCEntries services now scan 0 undocumented methods (69 total). Plus fixer whitespace normalization in QcReportService; no behavior/routes/schema/loading changes.
+- Verification: `qc-authorization-route` PASS; `qc-plan-linkage` PASS; `ipm040-qc-traceability` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); PHPStan/CS clean.
+- Next: material/inventory transaction method docblocks.
+
+Status: Pass 353 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

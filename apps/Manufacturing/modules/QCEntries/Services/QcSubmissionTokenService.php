@@ -95,6 +95,12 @@ final class QcSubmissionTokenService
         return $tokens;
     }
 
+    /**
+     * Restrict token issuance/validation to known submission purposes.
+     *
+     * Unknown purposes throw so a token minted for one surface cannot be
+     * quietly reinterpreted as another surface's single-use token.
+     */
     private static function requirePurpose(string $purpose): string
     {
         if (!in_array($purpose, [self::PURPOSE_INSPECTION, self::PURPOSE_WORK_ENTRY_DEFECT, self::PURPOSE_COVERAGE_DRAFT, self::PURPOSE_WORK_ENTRY_MATERIAL, self::PURPOSE_WORK_ENTRY_RECEIPT, self::PURPOSE_WORK_ENTRY_PRODUCTION, self::PURPOSE_WORK_ENTRY_WASTE], true)) {
@@ -104,6 +110,7 @@ final class QcSubmissionTokenService
         return $purpose;
     }
 
+    /** Only 32 lowercase hex characters are well-formed; session normalization drops anything else. */
     private static function isWellFormed(string $token): bool
     {
         return preg_match('/^[a-f0-9]{32}$/', $token) === 1;

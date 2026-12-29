@@ -105,6 +105,12 @@ final class QcLeaderDashboardService
         ];
     }
 
+    /**
+     * Accept only strict Y-m-d calendar dates (round-trip formatted).
+     *
+     * Empty/malformed values fall back so dashboard filters never query
+     * with a partially parsed date.
+     */
     private static function normalizeDate(string $date, string $fallback): string
     {
         if ($date === '') {
@@ -482,6 +488,13 @@ final class QcLeaderDashboardService
         return ' AND (' . $orgColumn . " IN ({$placeholders}) OR {$orgColumn} IS NULL)";
     }
 
+    /**
+     * Append a parameterized part-id predicate, or no predicate when unrestricted.
+     *
+     * Empty $partIds intentionally means "no part restriction" for this
+     * dashboard scope; callers must not use this helper to encode a deny.
+     * Parameters are appended by reference.
+     */
     private static function partScopeSql(string $column, array $partIds, array &$params): string
     {
         if (empty($partIds)) {

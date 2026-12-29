@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\QCEntries\Services;
@@ -98,6 +99,12 @@ final class QcReportService
         ];
     }
 
+    /**
+     * Validate a report date filter as a strict calendar date.
+     *
+     * Null/empty use the caller's default; malformed or non-calendar
+     * values throw `invalid_filters` instead of being coerced.
+     */
     private static function filterDate(mixed $value, ?string $default): ?string
     {
         if ($value === null || $value === '') {
@@ -222,7 +229,7 @@ final class QcReportService
                 }
                 $taskTypes[] = strtolower(trim((string)$taskType));
             }
-            $taskTypes = array_values(array_filter($taskTypes, static fn(string $v): bool => $v !== ''));
+            $taskTypes = array_values(array_filter($taskTypes, static fn (string $v): bool => $v !== ''));
             if ($taskTypes !== [] && array_intersect(['qc', 'qc_check', 'quality'], $taskTypes) === []) {
                 return null;
             }
@@ -295,7 +302,7 @@ final class QcReportService
         try {
             $context = platform_user_context_contract()->resolveUserContext($user);
             $apps = array_map(
-                static fn($value): string => strtolower(trim((string)$value)),
+                static fn ($value): string => strtolower(trim((string)$value)),
                 (array)($context['active_assigned_apps'] ?? $context['assigned_apps'] ?? [])
             );
             $policy = platform_user_access_policy_contract();
@@ -308,6 +315,13 @@ final class QcReportService
         }
     }
 
+    /**
+     * Parse a required positive id, returning null for malformed values.
+     *
+     * Unlike QcTraceabilityService::optionalPositiveId, absence/malformed
+     * here is classified by the caller (e.g. membership state) rather than
+     * throwing.
+     */
     private static function strictPositiveId(mixed $value): ?int
     {
         if (is_int($value)) {
@@ -362,7 +376,7 @@ final class QcReportService
             $conditions[] = 'q.production_entry_id = ?';
             $params[] = (int)$filters['production_entry_id'];
         }
-        $allowedProductIds = array_values(array_unique(array_filter(array_map('intval', $allowedProductIds), static fn(int $id): bool => $id > 0)));
+        $allowedProductIds = array_values(array_unique(array_filter(array_map('intval', $allowedProductIds), static fn (int $id): bool => $id > 0)));
         if ($allowedProductIds !== []) {
             $conditions[] = 'q.product_id IN (' . implode(',', array_fill(0, count($allowedProductIds), '?')) . ')';
             array_push($params, ...$allowedProductIds);
@@ -646,6 +660,7 @@ final class QcReportService
         return $cents <= $maxCents ? $cents : null;
     }
 
+    /** Format integer cents as a signed two-decimal string without float rounding. */
     public static function centsToText(int $cents): string
     {
         $sign = $cents < 0 ? '-' : '';
@@ -730,6 +745,12 @@ final class QcReportService
         return $text;
     }
 
+    /**
+     * Render a quantity for CSV as canonical cents text when parseable.
+     *
+     * Unparseable scalars fall back to spreadsheet-safe text; non-scalars
+     * and empty values render empty rather than leaking raw structures.
+     */
     private static function csvNumericText(mixed $value): string
     {
         $cents = self::decimalCents($value);

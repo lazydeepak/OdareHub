@@ -125,6 +125,12 @@ final class QCEntryWidgetRegistry
         return $cache[$key];
     }
 
+    /**
+     * Count non-terminal QC entries for widget summaries.
+     *
+     * Returns 0 when qc_entries is absent so widget rendering degrades
+     * instead of failing on unmigrated databases.
+     */
     private static function openEntryCount(): int
     {
         if (!self::tableExists('qc_entries')) {
@@ -140,6 +146,7 @@ final class QCEntryWidgetRegistry
         return (int)($row['total'] ?? 0);
     }
 
+    /** Fail-closed schema probe: any lookup error is treated as "table absent". */
     private static function tableExists(string $table): bool
     {
         try {

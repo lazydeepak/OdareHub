@@ -41,11 +41,18 @@ final class QcReportPdfService
         0x20AC, // euro
     ];
 
+    /** Whether a report row count exceeds the bounded PDF row contract. */
     public static function exceedsRowLimit(int $rowCount): bool
     {
         return $rowCount > self::MAX_ROWS;
     }
 
+    /**
+     * Whether one Unicode character is in the PDF font's supported set.
+     *
+     * Malformed UTF-8 (mb_ord === false) is unsupported so callers can
+     * surface it instead of emitting replacement glyphs silently.
+     */
     public static function isSupportedCharacter(string $char): bool
     {
         $codepoint = mb_ord($char, 'UTF-8');
