@@ -422,6 +422,7 @@ return [
     'reports.builder_print_generated' => 'उत्पादन मिति',
     'reports.builder_merged_failed_sources' => 'लोड गर्न सकिएन',
     'reports.builder_merged_empty_sources' => 'हालको फिल्टरहरूमा पङ्क्ति छैन',
+    'reports.builder_merged_no_rows' => 'मर्ज दृश्यका लागि हालको फिल्टरहरूसँग कुनै पङ्क्ति मिल्दैन।',
     'reports.builder_apply' => 'लागू गर्नुहोस्',
     'reports.builder_pdf_save' => 'PDF / सेभ',
     'reports.builder_global_filters' => 'सबै स्रोतहरू',

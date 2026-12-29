@@ -422,6 +422,7 @@ return [
     'reports.builder_print_generated' => 'Generated',
     'reports.builder_merged_failed_sources' => 'Could not load',
     'reports.builder_merged_empty_sources' => 'No rows in current filters for',
+    'reports.builder_merged_no_rows' => 'No rows match the current filters for the merged view.',
     'reports.builder_apply' => 'Apply',
     'reports.builder_pdf_save' => 'PDF / Save',
     'reports.builder_global_filters' => 'All sources',

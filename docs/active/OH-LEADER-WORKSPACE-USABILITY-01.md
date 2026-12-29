@@ -8565,6 +8565,13 @@ Status: Pass 386 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 387 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 388 — Builder check-round fixes (2026-12-29)
+
+- Owner-requested live check of every builder mode: hub, sections, merged multi-source, filtered-empty, chart, cards all render fatal-free with overflow 0; interactions verified (preset save/apply round-trip with sanitized URL, copy-link, PDF 200 application/pdf, CSV 200 text/csv, per-source empty notice, chart all-zero notice, 14 cards). Console: only pre-existing realtime WebSocket errors (documented endpoint gap, unrelated) plus two builder defects found and fixed: clipboard write rejection now falls back to textarea execCommand with no console error (verified 0 new messages), and merged zero-rows-after-filter shows its own localized message instead of the generic no-source text. Builder probe 92/92; served-bootstrap-loading PASS.
+- Screenshot note: in-app capture still intermittently fails to paint merged-page tiles (DOM/AX geometry authoritative; hub captures clean).
+
+Status: Pass 388 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

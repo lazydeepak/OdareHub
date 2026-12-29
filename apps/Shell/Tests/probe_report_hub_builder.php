@@ -212,5 +212,13 @@ $sectionsOpenCount = substr_count($viewSource, "reports.action_view");
 $assert($sectionsOpenCount >= 2, 'R22 every embedded section links out to its source report');
 $assert(str_contains($css, 'report-builder-section-head'), 'R22 section heading row is styled in owning Shell CSS');
 
+// ── Check-round fixes (Pass 388): clipboard fallback + filtered-empty message ──
+$assert(str_contains($viewSource, "document.execCommand('copy')"), 'copy-link falls back when clipboard write is denied');
+$assert(str_contains($viewSource, 'builder_merged_no_rows'), 'merged zero-row state uses its own message, not the no-source text');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
+    $assert(str_contains($lang, "'reports.builder_merged_no_rows'"), $locale . ' catalog carries merged no-rows string');
+}
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

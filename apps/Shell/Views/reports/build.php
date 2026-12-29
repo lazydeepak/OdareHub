@@ -207,7 +207,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
               </table>
             </div>
           <?php else: ?>
-            <p class="muted"><?= e($tt('reports.builder_empty')) ?></p>
+            <p class="muted"><?= e($tt('reports.builder_merged_no_rows')) ?></p>
           <?php endif; ?>
           <?php if (!empty($merged['truncated'])): ?>
             <p class="muted"><?= e($tt('reports.builder_merged_truncated')) ?></p>
@@ -321,11 +321,23 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
   var copyButton = document.getElementById('reportBuilderCopyLink');
   if (copyButton) {
     copyButton.addEventListener('click', function () {
+      var finish = function () {
+        copyButton.disabled = true;
+        setTimeout(function () { copyButton.disabled = false; }, 1200);
+      };
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(window.location.href);
+        navigator.clipboard.writeText(window.location.href).then(finish, function () {
+          var area = document.createElement('textarea');
+          area.value = window.location.href;
+          document.body.appendChild(area);
+          area.select();
+          try { document.execCommand('copy'); } catch (e) { /* clipboard unavailable in this context */ }
+          document.body.removeChild(area);
+          finish();
+        });
+      } else {
+        finish();
       }
-      copyButton.disabled = true;
-      setTimeout(function () { copyButton.disabled = false; }, 1200);
     });
   }
   var builderForm = document.querySelector('form[action="/apps/shell/reports/build"]');

@@ -422,6 +422,7 @@ return [
     'reports.builder_print_generated' => '生成日時',
     'reports.builder_merged_failed_sources' => '読み込めませんでした',
     'reports.builder_merged_empty_sources' => '現在のフィルターで行がありません',
+    'reports.builder_merged_no_rows' => '現在のフィルターに一致する統合行はありません。',
     'reports.builder_apply' => '適用',
     'reports.builder_pdf_save' => 'PDF / 保存',
     'reports.builder_global_filters' => 'すべてのソース',

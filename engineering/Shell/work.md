@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-29 — Pass 388 Builder check-round fixes (clipboard fallback, filtered-empty message)
+
+- Live check of every builder mode found two defects: copy-link used navigator.clipboard.writeText without rejection handling (NotAllowedError in console when denied, no fallback); merged zero-rows-after-filter showed the generic no-source text alongside the correct per-source empty notice. Fixes: clipboard promise .then/.catch with textarea execCommand fallback (rejection swallowed, button feedback preserved); dedicated localized builder_merged_no_rows message for the merged zero-row branch. Verified by probe extension + live re-check below.
+
 ## 2026-12-29 — Pass 387 Builder production rounds R1–R25 complete
 
 - Owner-directed 25-round production-readiness program for the report builder page (each round: implement + probe + live/gate verification; batches committed/pushed incrementally). R1 provider i18n, R2 merged-table a11y, R3 cards heading order, R4 PDF filters section. Remaining rounds tracked in batch entries below.
