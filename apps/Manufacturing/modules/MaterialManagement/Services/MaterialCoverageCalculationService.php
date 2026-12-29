@@ -73,11 +73,18 @@ final class MaterialCoverageCalculationService
         'overflow_attention_pct' => 25.0,
     ];
 
+    /** Set the request-scoped static flag that suppresses schema DDL during host-summary reads. */
     public static function setReadOnlySummaryMode(bool $readOnly): void
     {
         self::$readOnlySummaryMode = $readOnly;
     }
 
+    /**
+     * Ensure material schema only outside read-only summary mode.
+     *
+     * Host-surface summaries must never trigger DDL; operational paths
+     * delegate to MaterialSchemaService::ensureSchema().
+     */
     private static function ensureSchemaForCurrentOperation(): void
     {
         if (self::$readOnlySummaryMode) {
@@ -87,6 +94,7 @@ final class MaterialCoverageCalculationService
         MaterialSchemaService::ensureSchema();
     }
 
+    /** Fail-closed table probe; lookup errors are treated as "absent". */
     private static function tableExists(string $table): bool
     {
         try {
@@ -126,11 +134,22 @@ final class MaterialCoverageCalculationService
         return $columns;
     }
 
+    /** Case-insensitive column-presence check over the cached table column list. */
     private static function hasColumn(string $table, string $column): bool
     {
         return in_array(strtolower($column), self::columnsForTable($table), true);
     }
 
+    /**
+     * Material masters with canonical/legacy alias columns coalesced.
+     *
+     * Effective reorder point treats stored 0 as unconfigured and falls
+     * back reorder -> safety -> minimum -> 0 (Pass 344 contract); number,
+     * unit, vendor, maximum, capacity, and cost aliases fall back to their
+     * legacy counterparts so both column generations read consistently.
+     *
+     * @return array<int,array<string,mixed>>
+     */
     public static function materials(): array
     {
         self::ensureSchemaForCurrentOperation();
@@ -944,6 +963,12 @@ final class MaterialCoverageCalculationService
         ];
     }
 
+    /**
+     * Net-available coverage percentage, clamped to 0..999.
+     *
+     * Zero (epsilon) demand is defined as 100% covered rather than
+     * undefined/infinite; the clamp keeps display ratios bounded.
+     */
     private static function coveragePct(float $netAvailableQty, float $demandQty): float
     {
         if ($demandQty <= 0.0001) {
@@ -953,6 +978,14 @@ final class MaterialCoverageCalculationService
         return round(max(0.0, min(999.0, ($netAvailableQty / $demandQty) * 100)), 2);
     }
 
+    /**
+     * Coverage status by documented precedence.
+     *
+     * Overflow with at least overflow_attention_pct coverage wins first
+     * (so surplus, not shortage, is the story), then Critical (<80% with
+     * shortage), Low (shortage or <100%), remaining Overflow, then High
+     * (near-full >=85% capacity, or >=150% coverage), else Balanced.
+     */
     private static function normalizedCoverageStatus(float $coveragePct, float $shortageQty, float $projectedPhysicalQty, float $storageCapacityQty): string
     {
         if ($storageCapacityQty > 0 && $projectedPhysicalQty > $storageCapacityQty && $coveragePct >= self::COVERAGE_THRESHOLDS['overflow_attention_pct']) {
@@ -1047,6 +1080,13 @@ final class MaterialCoverageCalculationService
         ];
     }
 
+    /**
+     * Projected coverage status from absolute quantities (not percentages).
+     *
+     * Forced overflow or either physical projection above capacity wins;
+     * then negative projected available is Critical, below safety is Low,
+     * >=85% planned capacity or >2.5x safety is High, else Balanced.
+     */
     public static function classifyCoverageStatus(float $projectedAvailable, float $safetyStock, float $capacity, float $projectedPhysicalConfirmed, float $projectedPhysicalPlanned, bool $forceOverflow = false): string
     {
         if ($forceOverflow || ($capacity > 0 && max($projectedPhysicalConfirmed, $projectedPhysicalPlanned) > $capacity)) {
@@ -1067,6 +1107,10 @@ final class MaterialCoverageCalculationService
         return 'Balanced';
     }
 
+    /**
+     * Storage-only status: No Limit without capacity, Overflow above
+     * capacity, High at >=85% of capacity, else Balanced.
+     */
     public static function classifyStorageStatus(float $projectedQty, float $capacity): string
     {
         if ($capacity <= 0) {
@@ -1081,6 +1125,12 @@ final class MaterialCoverageCalculationService
         return 'Balanced';
     }
 
+    /**
+     * Canonicalize a ledger movement type through the alias map.
+     *
+     * Empty means `adjust`; unknown types throw so a misspelled movement
+     * can never post with an invented sign or meaning.
+     */
     public static function normalizeMovementType(string $movementType): string
     {
         $normalized = strtolower(trim($movementType));
@@ -1095,6 +1145,7 @@ final class MaterialCoverageCalculationService
         return self::MOVEMENT_ALIASES[$normalized];
     }
 
+    /** Receipt descriptive class whitelist; unknown values fall back to `material` (labeling only, never stock logic). */
     public static function normalizeReceiptItemClass(string $value): string
     {
         $normalized = strtolower(trim($value));
@@ -1105,6 +1156,7 @@ final class MaterialCoverageCalculationService
         return 'material';
     }
 
+    /** Human label for a normalized receipt item class; unknown classes read as Material. */
     public static function receiptItemClassLabel(string $value): string
     {
         return match ($value) {
@@ -1118,6 +1170,14 @@ final class MaterialCoverageCalculationService
         };
     }
 
+    /**
+     * Derive the signed on-hand delta from the movement type.
+     *
+     * Sign comes from the movement (opening/receipt/return/adjustment_plus
+     * are +, issues/adjustment_minus are -) applied to the absolute input;
+     * reservation movements return 0 here because they move reserved_delta
+     * instead of on-hand quantity.
+     */
     public static function normalizeQtyDeltaForMovement(string $movementType, float $qtyInput): float
     {
         $qty = abs($qtyInput);
@@ -1189,6 +1249,14 @@ final class MaterialCoverageCalculationService
         );
     }
 
+    /**
+     * Insert an active reservation row (fulfilled starts at 0).
+     *
+     * Callers must already hold the material lock and availability
+     * snapshot check (see postLedgerAdjustment); this helper only persists.
+     *
+     * @param array<string,mixed> $input
+     */
     public static function createReservationRecord(int $materialId, float $reservedQty, array $input, int $userId): void
     {
         DB::query(
@@ -1210,6 +1278,17 @@ final class MaterialCoverageCalculationService
         );
     }
 
+    /**
+     * Release active/partial reservations FIFO and return the released qty.
+     *
+     * Rows are consumed earliest required_by/id first among reservations
+     * matching the material and any supplied reservation-reference or
+     * demand-source filter. Release reduces reserved_qty (unlike
+     * fulfillment, which raises fulfilled_qty) and marks rows
+     * released/partial; 0 means nothing matched, which callers treat as an error.
+     *
+     * @param array<string,mixed> $input
+     */
     public static function releaseReservationQty(int $materialId, float $releaseQty, array $input, int $userId): float
     {
         $referenceType = trim((string)($input['reference_type'] ?? ''));
@@ -1264,6 +1343,13 @@ final class MaterialCoverageCalculationService
         return round($released, 4);
     }
 
+    /**
+     * Fulfill reservations for one exact demand source, FIFO by required date.
+     *
+     * Raises fulfilled_qty on active/partial rows for the exact
+     * material+source and marks them fulfilled/partial. Any issue quantity
+     * beyond outstanding reservations is intentionally unapplied residue.
+     */
     public static function fulfillReservationsForSource(int $materialId, float $issueQty, string $referenceType, int $referenceId): void
     {
         $rows = DB::fetchAll(
@@ -1302,6 +1388,7 @@ final class MaterialCoverageCalculationService
         }
     }
 
+    /** Cast to float and reject negatives with a labeled exception (form/input guard). */
     public static function nonNegativeFloat(mixed $value, string $label): float
     {
         $float = (float)$value;
@@ -1311,6 +1398,10 @@ final class MaterialCoverageCalculationService
         return $float;
     }
 
+    /**
+     * Nullable variant: empty/whitespace means unconfigured (null), which
+     * is distinct from an explicit entered 0.
+     */
     public static function nullableNonNegativeFloat(mixed $value, string $label): ?float
     {
         $raw = trim((string)$value);
@@ -1321,6 +1412,12 @@ final class MaterialCoverageCalculationService
         return self::nonNegativeFloat($value, $label);
     }
 
+    /**
+     * Normalize a nullable date to Y-m-d, or null when empty.
+     *
+     * Unparseable values (including the strtotime epoch fallback for
+     * non-epoch input) throw instead of silently becoming 1970-01-01.
+     */
     public static function normalizeNullableDate(mixed $value): ?string
     {
         $date = trim((string)$value);
@@ -1336,6 +1433,7 @@ final class MaterialCoverageCalculationService
         return $normalized;
     }
 
+    /** Whether a material master row exists (existence only; no authorization implied). */
     public static function materialExists(int $materialId): bool
     {
         return DB::fetchOne("SELECT id FROM materials WHERE id = ? LIMIT 1", [$materialId]) !== null;
@@ -1362,6 +1460,14 @@ final class MaterialCoverageCalculationService
         ];
     }
 
+    /**
+     * Resolve the received-unit -> base-unit conversion rate.
+     *
+     * Same-unit receipts are always 1.0 (supplied rate ignored). Differing
+     * units require a positive rate, except `pack` receipts default to the
+     * material's pack size when known; otherwise the receipt fails closed
+     * rather than posting in the wrong unit.
+     */
     public static function normalizeReceiptConversionRate(mixed $value, string $receivedUnit, string $materialUnit, float $materialPackSize): float
     {
         if (strcasecmp($receivedUnit, $materialUnit) === 0) {
@@ -1384,6 +1490,14 @@ final class MaterialCoverageCalculationService
         return $rate;
     }
 
+    /**
+     * Canonicalize a measurement unit (aliases, sanitize, length cap).
+     *
+     * Empty falls back (then `kg`); known spellings map to canonical codes
+     * (kilograms->kg, pieces->pcs, packs->pack, ...); anything else is
+     * restricted to [a-z0-9._/-] and truncated to 20 chars so units cannot
+     * smuggle markup into labels/exports.
+     */
     public static function normalizeMeasurementUnit(string $value, string $fallback = 'kg'): string
     {
         $normalized = strtolower(trim($value));
@@ -1426,6 +1540,7 @@ final class MaterialCoverageCalculationService
         return substr($sanitized, 0, 20);
     }
 
+    /** Whether a product row exists; false when the products table itself is absent (fail-closed). */
     public static function productExists(int $productId): bool
     {
         if (!self::tableExists('products')) {
@@ -1455,6 +1570,13 @@ final class MaterialCoverageCalculationService
         return $best;
     }
 
+    /**
+     * Planning action from coverage status, precedence-ordered.
+     *
+     * Overflow/High means delay inbound; Critical, late-incoming risk, or
+     * positive net need means buy/plan now (late risk upgrades even Low or
+     * Balanced rows); Low alone is Monitor; otherwise no action.
+     */
     public static function recommendedAction(string $status, float $netNeedQty, bool $lateIncomingRisk): string
     {
         if ($status === 'Overflow Risk' || $status === 'High') {
@@ -1477,16 +1599,19 @@ final class MaterialCoverageCalculationService
         return max(0.0, (float)($row['planned_qty'] ?? 0) - (float)($row['received_qty'] ?? 0));
     }
 
+    /** Confirmed open-inbound statuses only (ordered/partial/delayed); planned, received, and cancelled are not confirmed inbound. */
     public static function isConfirmedOrderStatus(string $status): bool
     {
         return in_array($status, ['ordered', 'partial', 'delayed'], true);
     }
 
+    /** Exact normalized `delayed` status check (callers pass normalized order statuses). */
     private static function isExplicitDelayedOrderStatus(string $status): bool
     {
         return $status === 'delayed';
     }
 
+    /** Display label for an order status; unknown statuses are capitalized as-is. */
     public static function orderStatusLabel(string $status): string
     {
         return match ($status) {
@@ -1500,6 +1625,13 @@ final class MaterialCoverageCalculationService
         };
     }
 
+    /**
+     * Per-order delayed-inbound explanation.
+     *
+     * An explicit delayed order status is the authoritative reason;
+     * otherwise the material-level reason (or the default post-shortage
+     * arrival explanation) is used.
+     */
     public static function delayedInboundReasonForOrder(string $status, string $materialReason): string
     {
         if (self::isExplicitDelayedOrderStatus($status)) {

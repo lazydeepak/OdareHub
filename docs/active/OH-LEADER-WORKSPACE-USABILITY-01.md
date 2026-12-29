@@ -8323,6 +8323,14 @@ Status: Pass 353 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 354 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 355 — Material coverage calculation docblocks (2026-12-29)
+
+- Documentation-only: 28 previously undocumented MaterialCoverageCalculationService methods documented (classification thresholds/precedence, movement-sign and receipt-unit normalization, FIFO reservation release/fulfillment, effective reorder semantics, no-DDL read-only guards); file now scans 0 undocumented methods (51 total). No behavior/routes/schema/loading changes.
+- Verification: `materials-adapter-isolation` PASS; `mfg-inventory-schema` PASS; `mfg-inventory-delegation` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); PHPStan/CS clean.
+- Next: authorization/organization-filtering docblocks (MaterialAccessService and related scope/schema readiness helpers).
+
+Status: Pass 355 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.
