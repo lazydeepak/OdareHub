@@ -260,5 +260,11 @@ $hubViewSource = (string)file_get_contents(APP_ROOT . '/apps/Shell/Views/reports
 $assert(str_contains($hubViewSource, 'count((array)$rows)') && str_contains($hubViewSource, 'reportHubSearch'), 'R407/R408 hub shows group counts and live search');
 $assert(str_contains($css, '.report-builder-top select{max-width:100%'), 'R409 top controls cannot overflow narrow panes');
 
+// ── Search discoverability (Pass 411, owner screenshot: "report" found nothing) ──
+$providerSource = (string)file_get_contents(APP_ROOT . '/apps/Shell/Services/Search/ShellReportSearchProvider.php');
+$searchRegistration = (string)file_get_contents(APP_ROOT . '/apps/Shell/search.php');
+$assert(str_contains($providerSource, 'implements SearchProviderInterface') && str_contains($searchRegistration, 'ShellReportSearchProvider'), 'Shell reports surfaces are registered as search candidates');
+$assert(str_contains($providerSource, "pathAllowed('/apps/shell/reports')") && str_contains($providerSource, "pathAllowed('/apps/shell/reports/build')"), 'report search candidates are route-authority gated');
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

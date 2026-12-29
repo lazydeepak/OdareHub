@@ -8593,6 +8593,13 @@ Status: Pass 390 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 391–410 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 411 — Reports Hub/Builder search discoverability (2026-12-29)
+
+- Owner screenshot: “report” in global search on the operator dashboard returned “No matching result found”. Diagnosis: the Shell hub/builder were never registered as search candidates (unscoped /api/search returned 13 report pages, hub absent); operator header search additionally uses a session index published with a /u/{username} path prefix, which excludes /apps/* admin pages by wrapper-confinement design. Fix at the owning boundary: Apps\Shell\Services\Search\ShellReportSearchProvider via apps/Shell/search.php (Platform registry), candidates gated by context pathAllowed() with localized labels. Admin-layer search (unscoped topbar) now returns Reports Hub + Report Builder (verified API hits and UI dropdown); operator-scoped search remains workspace-only by design.
+- Verification: builder probe 120/120; unified-search-contract probe 45/45; served-bootstrap-loading 35/35; PHPStan no findings on new files; live API (15 items incl. both) + admin dropdown verified.
+
+Status: Pass 411 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

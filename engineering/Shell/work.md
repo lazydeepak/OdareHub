@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-29 — Pass 411 Reports Hub/Builder search discoverability
+
+- Owner screenshot: typing "report" in global search on the operator dashboard returned "No matching result found". Diagnosis: unscoped /api/search returned report pages but never the Shell Reports Hub/Builder (no Shell search provider/navigation candidates existed); the operator header uses a session-scoped index published with a /u/{username} path prefix, so /apps/* admin pages are excluded there by wrapper-confinement design. Fix at the owning boundary: new Apps\Shell\Services\Search\ShellReportSearchProvider registered via apps/Shell/search.php (Platform registry glob), returning hub+builder candidates gated by context pathAllowed() with localized labels. Admin-layer search (unscoped) now finds both; operator-scoped search remains workspace-only by design (platform_admin reaches admin territory via the existing admin entry).
+
 ## 2026-12-29 — Pass 391–410 Screenshot-driven builder improvement rounds complete
 
 - Owner-directed: screenshot, improve, repeat for 20 rounds. R391 sidebar internal scroll, R392 sources select-all/clear, R393 sticky main-actions, R394 merged table viewport + sticky header, R395 sticky Source column, R396 iframe screen-height cap (print expands), R397 chart value formatting, R398 mode-conditional layout options, R399 disabled-source hint, R400 first-open filter groups, R401 date-pair min sync, R402 summary ellipsis, R403 summary count, R404 caption styling, R405 preset URL tidy, R406 chip text color, R407 hub group counts, R408 hub live search, R409 top-control overflow guards, R410 regression + live matrix + records. Batches committed incrementally.
