@@ -127,6 +127,7 @@ final class ReportMergeService
         $outputs = [];
         $unmapped = [];
         $notices = [];
+        $emptySources = [];
 
         foreach ($selectedKeys as $reportKey) {
             $reportKey = trim((string)$reportKey);
@@ -148,6 +149,9 @@ final class ReportMergeService
                 continue;
             }
             $output['rows'] = self::filterRows($output['rows'], $filters);
+            if (($output['rows'] ?? []) === []) {
+                $emptySources[] = $reportKey;
+            }
             $outputs[$reportKey] = $output;
         }
 
@@ -176,6 +180,7 @@ final class ReportMergeService
             'rows' => $localizedRows,
             'chartSeries' => $chartSeries,
             'unmapped' => $unmapped,
+            'emptySources' => $emptySources,
             'notices' => $notices,
             'truncated' => $aligned['truncated'],
         ];

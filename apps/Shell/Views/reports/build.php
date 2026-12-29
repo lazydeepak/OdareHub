@@ -116,6 +116,23 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           <?php if (!empty($merged['notices']) || !empty($merged['unmapped'])): ?>
             <p class="muted"><?= e($tt('reports.builder_merged_notice_partial')) ?></p>
           <?php endif; ?>
+          <?php $mergedFailedTitles = [];
+            foreach ((array)($merged['notices'] ?? []) as $mergedNotice) {
+                if (str_starts_with((string)$mergedNotice, 'provider_failed:')) {
+                    $failedKey = substr((string)$mergedNotice, strlen('provider_failed:'));
+                    $mergedFailedTitles[] = (string)($sourceByKey[$failedKey]['title'] ?? $failedKey);
+                }
+            } ?>
+          <?php if ($mergedFailedTitles !== []): ?>
+            <p class="muted"><?= e($tt('reports.builder_merged_failed_sources')) ?>: <?= e(implode(', ', $mergedFailedTitles)) ?></p>
+          <?php endif; ?>
+          <?php $mergedEmptyTitles = [];
+            foreach ((array)($merged['emptySources'] ?? []) as $emptyKey) {
+                $mergedEmptyTitles[] = (string)($sourceByKey[(string)$emptyKey]['title'] ?? $emptyKey);
+            } ?>
+          <?php if ($mergedEmptyTitles !== []): ?>
+            <p class="muted"><?= e($tt('reports.builder_merged_empty_sources')) ?>: <?= e(implode(', ', $mergedEmptyTitles)) ?></p>
+          <?php endif; ?>
           <?php if ($layout === 'chart' && !empty($merged['chartSeries']) && is_array($merged['chartSeries'])): ?>
             <?php foreach ($merged['chartSeries'] as $chartTitle => $chartPoints): ?>
               <?php $chartMax = 0.0;
@@ -259,6 +276,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
         </label>
         <button type="button" class="btn" id="reportPresetApply"><?= e($tt('reports.builder_preset_apply')) ?></button>
         <button type="button" class="btn" id="reportBuilderPrint"><?= e($tt('reports.builder_print_save')) ?></button>
+        <button type="button" class="btn" id="reportBuilderCopyLink"><?= e($tt('reports.builder_copy_link')) ?></button>
       </aside>
     </div>
   </form>
@@ -282,6 +300,24 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
   window.addEventListener('beforeprint', function () {
     frames.forEach(resize);
   });
+  var copyButton = document.getElementById('reportBuilderCopyLink');
+  if (copyButton) {
+    copyButton.addEventListener('click', function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(window.location.href);
+      }
+      copyButton.disabled = true;
+      setTimeout(function () { copyButton.disabled = false; }, 1200);
+    });
+  }
+  var builderForm = document.querySelector('form[action="/apps/shell/reports/build"]');
+  if (builderForm) {
+    builderForm.addEventListener('submit', function () {
+      var mainArea = document.querySelector('.report-builder-main');
+      if (mainArea) { mainArea.setAttribute('aria-busy', 'true'); }
+      builderForm.querySelectorAll('button[type="submit"]').forEach(function (button) { button.disabled = true; });
+    });
+  }
   ['reportBuilderPrint', 'reportBuilderPrintMain'].forEach(function (id) {
     var printButton = document.getElementById(id);
     if (printButton) {
@@ -307,9 +343,13 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
   if (saveButton) {
     saveButton.addEventListener('click', function () {
       var nameInput = document.getElementById('reportPresetName');
-      var name = nameInput ? nameInput.value.trim() : '';
+      var name = nameInput ? nameInput.value.trim().slice(0, 60) : '';
       if (!name) { return; }
       var presets = loadPresets();
+      if (!Object.prototype.hasOwnProperty.call(presets, name)) {
+        var presetNames = Object.keys(presets);
+        while (presetNames.length >= 20) { delete presets[presetNames.shift()]; }
+      }
       presets[name] = window.location.search.replace(/^\?/, '');
       try { localStorage.setItem(presetKey, JSON.stringify(presets)); } catch (e) {}
       renderPresetList();
@@ -322,7 +362,16 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
       var presets = loadPresets();
       var query = select ? presets[select.value] : null;
       if (query) {
-        window.location.href = '/apps/shell/reports/build?' + query;
+        var params = new URLSearchParams(query);
+        var kept = new URLSearchParams();
+        ['state_submitted', 'mode', 'layout', 'date_from', 'date_to', 'q', 'status'].forEach(function (key) {
+          if (params.has(key)) { kept.set(key, params.get(key)); }
+        });
+        params.getAll('sources[]').forEach(function (value) { kept.append('sources[]', value); });
+        params.forEach(function (value, key) {
+          if (/^f\[[^\]]+\]\[(date_from|date_to|q|status)\]$/.test(key)) { kept.set(key, value); }
+        });
+        window.location.href = '/apps/shell/reports/build?' + kept.toString();
       }
     });
   }

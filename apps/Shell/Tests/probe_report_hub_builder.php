@@ -183,5 +183,15 @@ $assert(str_contains($viewSource, "['from']") && str_contains($viewSource, "['fr
 $assert(in_array('manufacturing.machines.overview', \Apps\Shell\Services\ReportMergeService::providerKeys(), true), 'R8 machines provider registered');
 $assert(in_array('manufacturing.dispatch_entries.execution', \Apps\Shell\Services\ReportMergeService::providerKeys(), true), 'R8 dispatch provider registered');
 
+// ── Production rounds R10-R14 (Pass 387): copy link, preset hardening, notices, busy ──
+$assert(str_contains($viewSource, 'reportBuilderCopyLink') && str_contains($viewSource, 'navigator.clipboard'), 'R10 builder link copy action exists');
+$assert(str_contains($viewSource, 'URLSearchParams') && str_contains($viewSource, 'presetNames.length >= 20'), 'R11 presets sanitize on apply and cap at 20');
+$assert(str_contains($mergeServiceSource, "'emptySources'") && str_contains($viewSource, 'builder_merged_empty_sources'), 'R13 per-source empty/failed notices surface in merged view');
+$assert(str_contains($viewSource, 'aria-busy'), 'R14 form submit marks main area busy and disables submit');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
+    $assert(str_contains($lang, "'reports.builder_copy_link'") && str_contains($lang, "'reports.builder_merged_empty_sources'"), $locale . ' catalog carries R10/R13 strings');
+}
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);
