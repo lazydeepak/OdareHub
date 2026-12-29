@@ -25,6 +25,16 @@ final class GuiStudioApplyExecutionService
 
     private const APPSTUDIO_STORAGE_ROOT = 'storage/appstudio';
 
+    /**
+     * Load the generated-apps registry (storage/appstudio/apps_registry.json).
+     *
+     * Tolerates both {apps:{...}} and bare-map shapes; keys/modules are
+     * sanitized via StudioMetadataService::generatedKey (empty/`tmp` apps
+     * skipped) and unknown statuses collapse to disabled. Missing/corrupt
+     * storage returns [] (unavailable, never throws).
+     *
+     * @return array<string,array<string,mixed>>
+     */
     public static function loadGeneratedAppRegistry(): array
     {
         $path = self::generatedAppsRegistryPath();
@@ -76,6 +86,15 @@ final class GuiStudioApplyExecutionService
         return $registry;
     }
 
+    /**
+     * Load a generated app's live manifest.json under a safe live path.
+     *
+     * Unsafe paths (per GuiStudioGeneratedApplyPlanService) and any
+     * missing/corrupt manifest return [] so verification simply fails its
+     * presence checks instead of reading outside generated roots.
+     *
+     * @return array<string,mixed>
+     */
     public static function loadGeneratedLiveManifest(string $liveRelativePath): array
     {
         if (!GuiStudioGeneratedApplyPlanService::isSafeGeneratedLivePath($liveRelativePath)) {
@@ -90,11 +109,18 @@ final class GuiStudioApplyExecutionService
         return is_array($manifest) ? $manifest : [];
     }
 
+    /** Absolute path of the generated-apps registry file. */
     public static function generatedAppsRegistryPath(): string
     {
         return GuiStudioSnapshotPersistenceService::storageAbsolutePath(self::APPSTUDIO_STORAGE_ROOT . '/apps_registry.json');
     }
 
+    /**
+     * Storage-relative compile-keyed snapshot path (snapshots/<compile>.json).
+     *
+     * Empty sanitized ids fall back to compile_unknown so the path is
+     * always well-formed; callers join it via storageAbsolutePath().
+     */
     public static function snapshotPathForCompileId(string $compileId): string
     {
         $safeCompileId = self::safeStorageId($compileId);
@@ -104,12 +130,21 @@ final class GuiStudioApplyExecutionService
         return self::APPSTUDIO_STORAGE_ROOT . '/snapshots/' . $safeCompileId . '.json';
     }
 
+    /** Sanitize a storage id/filename stem ([A-Za-z0-9_-] kept, rest -> '_', edge _/- trimmed; may return ''). */
     public static function safeStorageId(string $value): string
     {
         $safe = preg_replace('/[^a-zA-Z0-9_\\-]/', '_', $value) ?? '';
         return trim($safe, '_-');
     }
 
+    /**
+     * Load the compile-keyed generated snapshot record ([] on miss/corrupt).
+     *
+     * Distinct from snapshot_id-keyed persistence reads: generated applies
+     * store by compile id (see snapshotPathForCompileId).
+     *
+     * @return array<string,mixed>
+     */
     public static function loadGeneratedSnapshotByCompileId(string $compileId): array
     {
         $targetFile = GuiStudioSnapshotPersistenceService::storageAbsolutePath(self::snapshotPathForCompileId($compileId));
@@ -121,6 +156,22 @@ final class GuiStudioApplyExecutionService
         return is_array($record) ? $record : [];
     }
 
+    /**
+     * Governed snapshot apply: preconditions -> idempotency -> lock -> recorded steps -> verify -> persist.
+     *
+     * Preconditions (approval valid + approved + zero blocked + recomputed
+     * hash_equals snapshot_hash + publish-gate) fail as a FAILED record with
+     * stable precondition_failures and no persistence. Already-applied
+     * snapshots (APPLIED history) and a held per-snapshot lock likewise fail
+     * before any step. The rollback plan (with pre-write backups) is built
+     * upfront, steps execute stop-on-first-failure as recorded outcomes,
+     * the binding is attached, post-publish verification runs only on
+     * APPLIED, and the apply record + history event persist under the lock
+     * (always released in finally).
+     *
+     * @param array<string,mixed> $snapshot
+     * @return array<string,mixed>
+     */
     public static function applyWithTransaction(array $snapshot): array
     {
         $applyId = GuiStudioApprovalSnapshotService::previewUuid('apply:' . (string)($snapshot['snapshot_id'] ?? '') . ':' . gmdate('c'));
@@ -282,6 +333,19 @@ final class GuiStudioApplyExecutionService
         return $apply;
     }
 
+    /**
+     * Gate + record one apply step (no direct file mutation in this helper).
+     *
+     * Blocks core artifacts (/app/* targets or owning_app=core), BLOCKED
+     * risk, unsafe ownership scopes (unknown/external/unmanaged), and paths
+     * outside rollback-service safe zones — each as a failed step. Passing
+     * artifacts map create->create, update/conflict->update, else skip, and
+     * record the determined rollback action/reversibility; generated-app
+     * file staging/writes are owned by GuiStudioGeneratedApplyService.
+     *
+     * @param array<string,mixed> $artifact
+     * @return array<string,mixed>
+     */
     public static function executeArtifactSafely(array $artifact): array
     {
         $artifactId = (string)($artifact['artifact_id'] ?? '');
@@ -358,6 +422,7 @@ final class GuiStudioApplyExecutionService
         ];
     }
 
+    /** Per-snapshot apply-lock file path (sanitized snapshot id under storage/appstudio). */
     public static function applyLockPath(string $snapshotId): string
     {
         $safeSid = preg_replace('/[^a-zA-Z0-9\-_]/', '_', $snapshotId);
@@ -365,6 +430,22 @@ final class GuiStudioApplyExecutionService
             . '/storage/appstudio/.apply_lock_' . $safeSid . '.lock';
     }
 
+    /**
+     * Post-publish verification checks (VERIFIED only when every check passes).
+     *
+     * Scope is generated when $context is non-empty or the apply carries
+     * generated_module, else generic. Generated scope cross-checks live
+     * manifest compile/snapshot ids, stored compile-keyed snapshot hash +
+     * publish decision, and registry version + publish decision. Generic
+     * scope checks the stored snapshot (by snapshot_id) hash and that all
+     * recorded results applied (empty results pass vacuously). Both scopes
+     * require APPLIED status and a governance publish-decision record.
+     *
+     * @param array<string,mixed> $snapshot
+     * @param array<string,mixed> $apply
+     * @param array<string,mixed> $context
+     * @return array<string,mixed>
+     */
     public static function verifyPostPublishState(array $snapshot, array $apply, array $context = []): array
     {
         $checks = [];
@@ -463,6 +544,7 @@ final class GuiStudioApplyExecutionService
         ];
     }
 
+    /** One verification check record (name/pass/detail) for verifyPostPublishState(). */
     public static function verificationCheck(string $name, bool $pass, string $detail = ''): array
     {
         return [
@@ -472,6 +554,13 @@ final class GuiStudioApplyExecutionService
         ];
     }
 
+    /**
+     * Acquire the per-snapshot apply lock via atomic O_EXCL create.
+     *
+     * A lock file older than 300s is treated as stale and unlinked first
+     * (crashed-holder recovery); the holder pid is written for diagnostics.
+     * Returns false when a live lock already exists.
+     */
     public static function acquireApplyLock(string $snapshotId): bool
     {
         $lockFile = self::applyLockPath($snapshotId);
@@ -496,6 +585,7 @@ final class GuiStudioApplyExecutionService
         return true;
     }
 
+    /** Release the per-snapshot apply lock by unlinking its path (no ownership token — path-based, legacy semantics). */
     public static function releaseApplyLock(string $snapshotId): void
     {
         $lockFile = self::applyLockPath($snapshotId);

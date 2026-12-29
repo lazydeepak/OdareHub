@@ -17,6 +17,13 @@ namespace Apps\Studio\Services;
  */
 final class GuiStudioRollbackService
 {
+    /**
+     * Prefix allowlist for rollback/apply confinement.
+     *
+     * Only apps/, plugins/, and storage/appstudio/ targets (optional
+     * leading slash) are safe. This is a prefix check only — no `..`
+     * canonicalization — so callers must pass governed relative paths.
+     */
     public static function isSafePath(string $path): bool
     {
         return (
@@ -29,6 +36,16 @@ final class GuiStudioRollbackService
         );
     }
 
+    /**
+     * Attach a prebuilt rollback plan to an apply record as bound_not_executed.
+     *
+     * Copies rollback_id/snapshot_id/artifacts/summary verbatim so later
+     * rollback execution consumes the exact plan captured before writes.
+     *
+     * @param array<string,mixed> $apply
+     * @param array<string,mixed> $rollbackPlan
+     * @return array<string,mixed>
+     */
     public static function bindRollbackToApply(array $apply, array $rollbackPlan): array
     {
         $apply['rollback_binding'] = [
@@ -42,6 +59,20 @@ final class GuiStudioRollbackService
         return $apply;
     }
 
+    /**
+     * Execute a bound rollback plan in reverse order, stop-on-first-failure.
+     *
+     * Preflight failures (missing apply_id, no rollback_binding, or any
+     * non-empty unsafe target_path in the binding) return FAILED with no
+     * steps and no history event. Otherwise steps run reversed (undo
+     * newest first) and stop at the first failed step; a history event is
+     * recorded for the executed outcome. Step-level skips report
+     * result=done (message distinguishes), so summary.skipped stays 0 in
+     * current step semantics.
+     *
+     * @param array<string,mixed> $applyRecord
+     * @return array<string,mixed>
+     */
     public static function executeRollback(array $applyRecord): array
     {
         $rollbackId = GuiStudioApprovalSnapshotService::previewUuid('rollback_exec:' . (string)($applyRecord['apply_id'] ?? ''));
@@ -151,6 +182,16 @@ final class GuiStudioRollbackService
         return $result;
     }
 
+    /**
+     * Execute one rollback step; only real delete/restore failures fail.
+     *
+     * Non-reversible, noop, unknown-action, and restore-without-backup
+     * steps are skipped as done (never failed). delete unlinks via
+     * deleteFileSafe(); restore writes backup content via restoreFileSafe().
+     *
+     * @param array<string,mixed> $step
+     * @return array<string,mixed>
+     */
     public static function executeRollbackStep(array $step): array
     {
         $artifact = (string)($step['artifact'] ?? '');
@@ -223,6 +264,11 @@ final class GuiStudioRollbackService
         ];
     }
 
+    /**
+     * Delete one regular file under a safe prefix (never recursive directories).
+     *
+     * Empty/unsafe paths and non-files return false without touching disk.
+     */
     public static function deleteFileSafe(string $path): bool
     {
         if ($path === '' || !self::isSafePath($path)) {
@@ -236,6 +282,14 @@ final class GuiStudioRollbackService
         return unlink($absPath);
     }
 
+    /**
+     * Restore a backup's content atomically (temp file + rename in target dir).
+     *
+     * Requires a safe path, non-empty string content, and an existing
+     * parent directory (directories are never created here).
+     *
+     * @param array<string,mixed> $backup
+     */
     public static function restoreFileSafe(array $backup): bool
     {
         $path = (string)($backup['path'] ?? '');
@@ -256,6 +310,17 @@ final class GuiStudioRollbackService
         return rename($tmpFile, $absPath);
     }
 
+    /**
+     * Build the rollback plan for a snapshot before any apply writes.
+     *
+     * Per artifact, determineRollbackAction() decides delete/restore/noop;
+     * restore steps capture the current file content as backup only when
+     * the target is a safe path and a readable regular file (missing
+     * targets simply get no backup). rollback_id is a random preview UUID.
+     *
+     * @param array<string,mixed> $snapshot
+     * @return array<string,mixed>
+     */
     public static function buildRollbackPlan(array $snapshot): array
     {
         $snapshotId = (string)($snapshot['snapshot_id'] ?? '');
@@ -303,6 +368,16 @@ final class GuiStudioRollbackService
         ];
     }
 
+    /**
+     * Map a planned action to its rollback inverse.
+     *
+     * create->delete, update/conflict->restore, else noop. Non-reversible
+     * when ownership is unmanaged/external or the planned action is
+     * unknown (note: unknown ownership alone stays reversible).
+     *
+     * @param array<string,mixed> $artifact
+     * @return array{rollback_action:string,reversible:bool}
+     */
     public static function determineRollbackAction(array $artifact): array
     {
         $plannedAction = strtolower((string)($artifact['planned_action'] ?? $artifact['change_type'] ?? 'unknown'));
@@ -323,6 +398,7 @@ final class GuiStudioRollbackService
         ];
     }
 
+    /** Count plan artifacts by reversible flag (total/reversible/non_reversible). */
     public static function summarizeRollback(array $plan): array
     {
         $artifacts = is_array($plan['artifacts'] ?? null) ? $plan['artifacts'] : [];
