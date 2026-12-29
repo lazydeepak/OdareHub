@@ -1611,7 +1611,41 @@ final class ProcessingOperationService
             }
         }
 
-        return array_slice(array_map(static function (array $row) use ($planOptionsByProduct): array {
+        // Current production-plan link per assembly plan (latest
+        // non-cancelled entry wins), so the form can preselect/show the
+        // immutable recorded link instead of always starting blank.
+        $currentLinkByPlan = [];
+        if ($productIds !== [] && \Apps\Manufacturing\Modules\AssemblyPlans\AssemblyPlanService::productionPlanLinkColumnAvailable()) {
+            try {
+                $rowIds = [];
+                foreach ($rows as $row) {
+                    $rid = (int)($row['id'] ?? 0);
+                    if ($rid > 0) {
+                        $rowIds[$rid] = true;
+                    }
+                }
+                if ($rowIds !== []) {
+                    $rph = implode(',', array_fill(0, count($rowIds), '?'));
+                    $linkRows = DB::fetchAll(
+                        "SELECT assembly_plan_id, production_plan_id FROM mfg_assembly_entries
+                         WHERE assembly_plan_id IN ({$rph}) AND production_plan_id IS NOT NULL
+                           AND LOWER(COALESCE(status, '')) <> 'cancelled'
+                         ORDER BY id DESC",
+                        array_keys($rowIds)
+                    ) ?: [];
+                    foreach ($linkRows as $linkRow) {
+                        $linkPlanKey = (int)($linkRow['assembly_plan_id'] ?? 0);
+                        if ($linkPlanKey > 0 && !isset($currentLinkByPlan[$linkPlanKey])) {
+                            $currentLinkByPlan[$linkPlanKey] = (int)($linkRow['production_plan_id'] ?? 0);
+                        }
+                    }
+                }
+            } catch (\Throwable) {
+                $currentLinkByPlan = [];
+            }
+        }
+
+        return array_slice(array_map(static function (array $row) use ($planOptionsByProduct, $currentLinkByPlan): array {
             return [
                 'id' => (int)($row['id'] ?? 0),
                 'product_id' => (int)($row['product_id'] ?? 0),
@@ -1622,6 +1656,7 @@ final class ProcessingOperationService
                 'remaining_qty' => round((float)($row['remaining_qty'] ?? 0), 2),
                 'status' => (string)($row['execution_status'] ?? 'draft'),
                 'detail_url' => '/apps/manufacturing/assembly-plans/detail?id=' . (int)($row['id'] ?? 0),
+                'production_plan_id' => $currentLinkByPlan[(int)($row['id'] ?? 0)] ?? 0,
                 'production_plan_options' => $planOptionsByProduct[(int)($row['product_id'] ?? 0)] ?? [],
             ];
         }, $rows), 0, 16);

@@ -108,12 +108,19 @@ foreach (['001_production_entries.sql', '002_ipm037_plan_references_and_actuals.
 }
 $migration->runMigrations('manufacturing.production_entries', 'qualification', $entriesFixture);
 $migration->runMigrations('manufacturing.qc_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/QCEntries/migrations');
+$migration->runMigrations('manufacturing.dispatch_entries', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/migrations');
 DB::query("CREATE TABLE IF NOT EXISTS daily_orders (id INT AUTO_INCREMENT PRIMARY KEY, organization_id INT NULL, product_id INT NOT NULL, qty DECIMAL(14,2) NOT NULL DEFAULT 0, coverage_pct DECIMAL(8,2) NULL, coverage_status VARCHAR(40) NULL, usable_stock_qty DECIMAL(14,2) NULL, shortage_qty DECIMAL(14,2) NULL, planned_supply_qty DECIMAL(14,2) NULL, status VARCHAR(40) NULL, order_date DATE NULL, required_date DATE NULL, customer_name VARCHAR(190) NULL, dispatch_deadline DATETIME NULL, notes TEXT NULL)");
 DB::query("CREATE TABLE IF NOT EXISTS part_molds (id INT AUTO_INCREMENT PRIMARY KEY, product_id INT NOT NULL, mold_code VARCHAR(90) NOT NULL DEFAULT '', mold_name VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL)");
 $migration->runMigrations('manufacturing.injection_molding', 'qualification', APP_ROOT . '/apps/Manufacturing/modules/InjectionMolding/migrations');
 MaterialSchemaService::ensureSchema();
 
 DB::query("CREATE TABLE IF NOT EXISTS products (id INT AUTO_INCREMENT PRIMARY KEY, parts_name VARCHAR(190) NOT NULL DEFAULT '', parts_number VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1, item_ref VARCHAR(120) NULL)");
+DB::query("ALTER TABLE products ADD COLUMN supply_mode VARCHAR(40) NULL");
+DB::query("ALTER TABLE products ADD COLUMN requires_ipm_qc TINYINT(1) NOT NULL DEFAULT 1");
+DB::query("ALTER TABLE products ADD COLUMN requires_assembly TINYINT(1) NOT NULL DEFAULT 0");
+DB::query("ALTER TABLE products ADD COLUMN dispatch_as_is TINYINT(1) NOT NULL DEFAULT 0");
+DB::query("ALTER TABLE products ADD COLUMN fulfillment_mode VARCHAR(40) NULL");
+DB::query("ALTER TABLE products ADD COLUMN activity_type VARCHAR(40) NULL");
 DB::query("CREATE TABLE IF NOT EXISTS machines (id INT AUTO_INCREMENT PRIMARY KEY, machine_no VARCHAR(90) NOT NULL DEFAULT '', machine_name VARCHAR(190) NOT NULL DEFAULT '', organization_id INT NULL, is_active TINYINT(1) NOT NULL DEFAULT 1, status VARCHAR(50) NULL, operational_state VARCHAR(40) NULL, operational_state_updated_at DATETIME NULL, operational_state_updated_by INT NULL)");
 
 $suffix = bin2hex(random_bytes(4));
@@ -344,7 +351,7 @@ $productionImportResult = $applyProductionImport->invoke(null, [[
 ]]);
 $importedEntryRow = DB::fetchOne("SELECT produced_qty, rejected_qty, good_qty, status, notes FROM production_entries WHERE notes = 'import:data_exchange' ORDER BY id DESC LIMIT 1");
 $check(($productionImportResult['inserted_rows'] ?? 0) === 1 && (float)($importedEntryRow['good_qty'] ?? -1) === 8.0 && ($importedEntryRow['status'] ?? '') === 'Draft', 'production-daily import delegates to owning entry service (Pass 316)', json_encode([$productionImportResult, $importedEntryRow]));
-DB::query("CREATE TABLE IF NOT EXISTS dispatch_entries (id INT AUTO_INCREMENT PRIMARY KEY, product_id INT NULL)");
+
 $dispatchManifestPath = APP_ROOT . '/storage/e2e-dispatch-manifest-' . $suffix . '.csv';
 file_put_contents($dispatchManifestPath, "dispatch_date,route_code,part_number,dispatch_qty,truck_no,driver_name,status\n" . date('Y-m-d') . ",R1,E2EP-" . $suffix . ",5,T1,Driver One,Dispatched\n");
 $dispatchImportResult = \Apps\Shell\Services\DataExchangeService::executeImportFromFile([
@@ -364,6 +371,16 @@ ProcessingOperationService::updateAssemblyProgress([
 ], $assemblyLeader);
 $assemblyRow = DB::fetchOne("SELECT * FROM mfg_assembly_entries WHERE assembly_plan_id = ? AND source_type = 'processing_operation' ORDER BY id DESC LIMIT 1", [$demandId]);
 $check(is_array($assemblyRow) && (int)($assemblyRow['production_plan_id'] ?? 0) === $planId && abs((float)$assemblyRow['completed_qty'] - 30.0) < 0.001 && ($assemblyRow['status'] ?? '') === 'in_progress', 'assembly progress recorded with explicit plan link', json_encode($assemblyRow));
+$assemblyPlansMethod = new ReflectionMethod(ProcessingOperationService::class, 'assemblyPlans');
+$assemblyFocusRows = $assemblyPlansMethod->invoke(null, date('Y-m-d'), [$productId], null);
+$assemblyFocusLink = null;
+foreach ((array)$assemblyFocusRows as $assemblyFocusRow) {
+    if ((int)($assemblyFocusRow['id'] ?? 0) === $demandId) {
+        $assemblyFocusLink = (int)($assemblyFocusRow['production_plan_id'] ?? 0);
+        break;
+    }
+}
+$check($assemblyFocusLink === $planId, 'processing focus payload carries current assembly production-plan link (Pass 349)', (string)$assemblyFocusLink);
 
 // 6) Operator writes handover; shift leader acknowledges (same-org visibility).
 $note = ShiftHandoffService::createNote([

@@ -15,28 +15,28 @@ $error = isset($error) ? (string)$error : '';
 $viewer = \App\Core\Auth::user();
 $viewerCtx = [];
 if (class_exists('\\Plugins\\Base\\Services\\UserDashboardAssignmentService')) {
-  $viewerCtx = \Plugins\Base\Services\UserDashboardAssignmentService::resolveUserContext(is_array($viewer) ? $viewer : []);
+    $viewerCtx = \Plugins\Base\Services\UserDashboardAssignmentService::resolveUserContext(is_array($viewer) ? $viewer : []);
 }
 $viewerTokens = array_values(array_filter(array_map(
-  static fn($token): string => strtolower(trim((string)$token)),
-  array_merge((array)($viewerCtx['access_profiles'] ?? []), (array)($viewerCtx['duty_codes'] ?? []))
-), static fn(string $token): bool => $token !== ''));
+    static fn ($token): string => strtolower(trim((string)$token)),
+    array_merge((array)($viewerCtx['access_profiles'] ?? []), (array)($viewerCtx['duty_codes'] ?? []))
+), static fn (string $token): bool => $token !== ''));
 $isReadOnlyView = in_array('read_only', $viewerTokens, true) || in_array('display', $viewerTokens, true);
 
 $routePolicy = function_exists('platform_user_access_policy_contract') ? platform_user_access_policy_contract() : null;
 $canOpen = static function (string $url) use ($routePolicy, $viewer): bool {
-  $path = trim((string)parse_url($url, PHP_URL_PATH));
-  if ($path === '' || !is_object($routePolicy)) {
-    return true;
-  }
-  $decision = $routePolicy->routeAccessDecision(is_array($viewer) ? $viewer : null, $path, 'GET');
-  return (bool)($decision['allowed'] ?? false);
+    $path = trim((string)parse_url($url, PHP_URL_PATH));
+    if ($path === '' || !is_object($routePolicy)) {
+        return true;
+    }
+    $decision = $routePolicy->routeAccessDecision(is_array($viewer) ? $viewer : null, $path, 'GET');
+    return (bool)($decision['allowed'] ?? false);
 };
-$quickLinks = array_values(array_filter($quickLinks, static fn(array $link): bool => $canOpen((string)($link['url'] ?? ''))));
+$quickLinks = array_values(array_filter($quickLinks, static fn (array $link): bool => $canOpen((string)($link['url'] ?? ''))));
 
 $currentPriority = $coverageRows[0] ?? null;
 $nextPriority = $coverageRows[1] ?? null;
-$fmt = static fn(float $v): string => number_format($v, 2, '.', ',');
+$fmt = static fn (float $v): string => number_format($v, 2, '.', ',');
 ?>
 
 <div class="card">
@@ -144,10 +144,10 @@ $fmt = static fn(float $v): string => number_format($v, 2, '.', ',');
                 <input type="hidden" name="assembly_plan_id" value="<?= (int)($row['id'] ?? 0) ?>">
                 <?php if (!empty($row['production_plan_options'] ?? [])): ?>
                 <label>Production Plan
-                  <select name="production_plan_id">
+                  <select name="production_plan_id"<?= (int)($row['production_plan_id'] ?? 0) > 0 ? ' disabled' : '' ?>>
                     <option value="">—</option>
                     <?php foreach ((array)$row['production_plan_options'] as $planOption): ?>
-                      <option value="<?= (int)$planOption['id'] ?>"><?= e((string)$planOption['label']) ?></option>
+                      <option value="<?= (int)$planOption['id'] ?>"<?= (int)$planOption['id'] === (int)($row['production_plan_id'] ?? 0) ? ' selected' : '' ?>><?= e((string)$planOption['label']) ?></option>
                     <?php endforeach; ?>
                   </select>
                 </label>

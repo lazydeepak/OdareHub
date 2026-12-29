@@ -8271,6 +8271,13 @@ Status: Passes 344–345 implemented and pushed directly on `main`. Umbrella tec
 
 Status: Pass 346 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 349 — Assembly form current-link preselection (2026-12-28)
+
+- Next Manufacturing capability increment: the assembly progress form now preselects and locks the already-recorded production-plan link (payload carries current link per plan; service immutability unchanged). E2E fixture hardened (real dispatch migrations; products columns for build path).
+- Verification: `manufacturing-e2e-cycle` PASS incl. payload-link assertion; served-bootstrap-loading PASS (35/35); served processing-operation page renders; PHPStan OK; CS clean.
+
+Status: Pass 349 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 347 — Track 2 docblocks: Procurement batch; Track 2 COMPLETE (2026-12-28)
 
 - Documentation-only: contract headers for the final 4 Procurement classes. Re-scan: 0 undocumented Service/Controller classes across Manufacturing, SBAIO, Hospitality, Shell, Platform, Catalog, and Procurement — Track 2 class-coverage criteria met. Remaining queue retains only recorded decisions/environment gates.
