@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-29 — Pass 389 Screenshot-driven builder fixes (sidebar breakpoint, duplicate PDF, empty state)
+
+- Owner screenshot of the live builder showed three issues: (1) filter sidebar stacked below main at the common ~925px pane width (1100px breakpoint) instead of staying on the right per the original vision; (2) PDF/Save appeared twice (top bar + main-area actions); (3) the empty-selection state was a bare message in a void, and the shared tab had been left on that empty URL by a test navigation. Fixes: stack breakpoint 1100px -> 860px (right sidebar retained at normal pane widths; merged table scrolls internally as designed); top-bar PDF link removed (main-area Print/PDF/CSV trio is the single save affordance); empty state gains a Load-defaults button back to first-visit defaults. Tab restored to the default builder URL after verification.
+
 ## 2026-12-29 — Pass 388 Builder check-round fixes (clipboard fallback, filtered-empty message)
 
 - Live check of every builder mode found two defects: copy-link used navigator.clipboard.writeText without rejection handling (NotAllowedError in console when denied, no fallback); merged zero-rows-after-filter showed the generic no-source text alongside the correct per-source empty notice. Fixes: clipboard promise .then/.catch with textarea execCommand fallback (rejection swallowed, button feedback preserved); dedicated localized builder_merged_no_rows message for the merged zero-row branch. Verified by probe extension + live re-check below.

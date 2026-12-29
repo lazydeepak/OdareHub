@@ -432,6 +432,7 @@ return [
     'reports.builder_status' => 'ステータス',
     'reports.builder_forward_note' => 'ソースごとの値はそのレポートの共通フィルターより優先されます。',
     'reports.builder_empty' => 'ビューを構築するにはソースを1つ以上選択してください。',
+    'reports.builder_empty_defaults' => 'デフォルトのソースを読み込む（マテリアルと計画）',
     'reports.builder_print_save' => '印刷 / PDF保存',
     'reports.builder_pdf_unavailable' => 'この環境ではサーバーPDFを利用できません。上記の印刷からブラウザのPDF保存をお選びください。',
     'reports.builder_merged_notice_partial' => '一部のレポートには統合テーブル用のプロバイダーがまだないため、下部に埋め込みセクションとして表示されます。',

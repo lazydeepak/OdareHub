@@ -432,6 +432,7 @@ return [
     'reports.builder_status' => 'स्थिति',
     'reports.builder_forward_note' => 'प्रति-स्रोत मानहरूले त्यो रिपोर्टका लागि विश्वव्यापी फिल्टरहरूलाई ओभरराइड गर्छन्।',
     'reports.builder_empty' => 'दृश्य बनाउन कम्तीमा एउटा स्रोत छान्नुहोस्।',
+    'reports.builder_empty_defaults' => 'पूर्वनिर्धारित स्रोतहरू लोड गर्नुहोस् (सामग्री र योजना)',
     'reports.builder_print_save' => 'प्रिन्ट / PDF सेभ',
     'reports.builder_pdf_unavailable' => 'यस वातावरणमा सर्भर PDF उपलब्ध छैन — माथिको प्रिन्ट प्रयोग गरी ब्राउजर संवादमा PDF को रूपमा सेभ गर्नुहोस्।',
     'reports.builder_merged_notice_partial' => 'केही छानिएका रिपोर्टहरूमा अझै मर्ज-तालिका प्रदायक छैन, तल इम्बेड सेक्सनका रूपमा देखाइएको छ।',

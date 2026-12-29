@@ -105,9 +105,6 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
         </select>
       </label>
       <button type="submit" class="btn"><?= e($tt('reports.builder_apply')) ?></button>
-      <?php if ($pdfUrl !== ''): ?>
-        <a class="btn" href="<?= e($pdfUrl) ?>" target="_blank" rel="noopener"><?= e($tt('reports.builder_pdf_save')) ?></a>
-      <?php endif; ?>
     </div>
 
     <div class="report-builder-body">
@@ -226,6 +223,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
         <?php else: ?>
           <?php if ($selectedSources === []): ?>
             <p class="muted"><?= e($tt('reports.builder_empty')) ?></p>
+            <p><a class="btn" href="/apps/shell/reports/build"><?= e($tt('reports.builder_empty_defaults')) ?></a></p>
           <?php endif; ?>
           <?php foreach ($selectedSources as $source): ?>
             <section>

@@ -432,6 +432,7 @@ return [
     'reports.builder_status' => 'Status',
     'reports.builder_forward_note' => 'Per-source values override the global filters for that report.',
     'reports.builder_empty' => 'Select at least one source to build the view.',
+    'reports.builder_empty_defaults' => 'Load default sources (Materials & Plans)',
     'reports.builder_print_save' => 'Print / Save PDF',
     'reports.builder_pdf_unavailable' => 'Server PDF is unavailable in this environment — use Print above and choose Save as PDF in the browser dialog.',
     'reports.builder_merged_notice_partial' => 'Some selected reports have no merged-table provider yet and are shown as embedded sections below.',

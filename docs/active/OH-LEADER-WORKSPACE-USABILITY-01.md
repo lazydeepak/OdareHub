@@ -8572,6 +8572,13 @@ Status: Pass 387 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 388 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 389 — Screenshot-driven builder fixes (2026-12-29)
+
+- Owner screenshot review found: filter sidebar stacked below main at ~925px pane width (Pass 385 1100px breakpoint overrode the right-sidebar vision at normal widths); duplicate PDF/Save buttons (top bar + main-area actions); bare empty-selection state — and the shared tab left on the empty test URL. Fixes: stack breakpoint 1100px -> 860px (sidebar right at normal panes; merged table scrolls internally by design); top-bar PDF link removed so main-area Print/PDF/CSV is the single save affordance; empty state gains Load-defaults button. Tab restored to the default builder view after verification.
+- Verification: builder probe 95/95; served-bootstrap-loading PASS; shell-CSS gate PASS; live geometry (aside right of main at 925px pane in both merged and default views, exactly one PDF link in main actions, empty-state defaults link present, no fatal).
+
+Status: Pass 389 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

@@ -220,5 +220,10 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $assert(str_contains($lang, "'reports.builder_merged_no_rows'"), $locale . ' catalog carries merged no-rows string');
 }
 
+// ── Screenshot fixes (Pass 389): sidebar breakpoint, single PDF affordance, empty-state recovery ──
+$assert(str_contains($css, '@media (max-width:860px)'), 'filter sidebar stays right at normal pane widths (860px stack breakpoint)');
+$assert(substr_count($viewSource, 'builder_pdf_save') === 1, 'PDF/Save affordance exists exactly once (main-area actions)');
+$assert(str_contains($viewSource, 'builder_empty_defaults'), 'empty state offers one-click return to default sources');
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);
