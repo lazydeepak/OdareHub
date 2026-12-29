@@ -42,6 +42,12 @@
   .report-builder-filters{position:static}
   .report-builder-main--grid{grid-template-columns:1fr}
 }
+@media (max-width:560px){
+  .report-builder-sources{grid-template-columns:1fr}
+  .report-builder-cards{grid-template-columns:1fr}
+  .report-builder-chart-row{grid-template-columns:1fr}
+  .report-builder-top>label{flex:1 1 auto}
+}
 @media print{
   .report-builder-top,.report-builder-filters,.section-head{display:none !important}
   .report-builder-body{display:block}
@@ -69,6 +75,7 @@
 .report-builder-merged-wrap td:first-child{white-space:normal;overflow-wrap:anywhere}
 /* Report builder main-area actions + cards view (Pass 386). */
 .report-builder-main-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.report-builder-print-head{display:none}
 .report-builder-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .report-builder-card{border:1px solid var(--style-border-soft);border-radius:10px;padding:10px;min-width:0}
 .report-builder-card h3{margin:0 0 8px;font-size:15px}
@@ -78,6 +85,7 @@
 .report-builder-card dd{margin:0;text-align:right;overflow-wrap:anywhere}
 @media print{
   .report-builder-main-actions{display:none !important}
+  .report-builder-print-head{display:block;margin-bottom:12px}
   .report-builder-cards{grid-template-columns:1fr 1fr}
   .report-builder-card{break-inside:avoid}
 }

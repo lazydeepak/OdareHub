@@ -15,6 +15,7 @@ $globalFilters = is_array($state['globalFilters'] ?? null) ? $state['globalFilte
 $perSourceFilters = is_array($state['perSourceFilters'] ?? null) ? $state['perSourceFilters'] : [];
 $merged = is_array($merged ?? null) ? $merged : null;
 $pdfUrl = (string)($pdfUrl ?? '');
+$csvUrl = (string)($csvUrl ?? '');
 $pdfUnavailable = !empty($pdfUnavailable);
 $sourceByKey = [];
 foreach ($builderSources as $sourceRow) {
@@ -66,6 +67,11 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
     </div>
   </div>
 
+  <div class="report-builder-print-head">
+    <h2><?= e($tt('reports.builder_title')) ?></h2>
+    <p><?= e($tt('reports.builder_print_generated')) ?> <?= e(date('Y-m-d H:i')) ?> — <?= e(implode(', ', array_map(static fn (array $s): string => (string)($s['title'] ?? $s['report_key'] ?? ''), $selectedSources))) ?></p>
+  </div>
+
   <?php if ($pdfUnavailable): ?>
     <p class="muted"><?= e($tt('reports.builder_pdf_unavailable')) ?></p>
   <?php endif; ?>
@@ -111,6 +117,9 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           <?php if ($pdfUrl !== ''): ?>
             <a class="btn" href="<?= e($pdfUrl) ?>" target="_blank" rel="noopener"><?= e($tt('reports.builder_pdf_save')) ?></a>
           <?php endif; ?>
+          <?php if ($csvUrl !== ''): ?>
+            <a class="btn" href="<?= e($csvUrl) ?>"><?= e($tt('reports.builder_csv_save')) ?></a>
+          <?php endif; ?>
         </div>
         <?php if ($mode === 'merged' && is_array($merged)): ?>
           <?php if (!empty($merged['notices']) || !empty($merged['unmapped'])): ?>
@@ -141,6 +150,9 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
                 } ?>
               <section>
                 <h3><?= e((string)$chartTitle) ?></h3>
+                <?php if ($chartMax > 0): ?>
+                  <p class="muted"><?= e($tt('reports.builder_chart_max')) ?> <?= number_format($chartMax, 2) ?></p>
+                <?php endif; ?>
                 <?php if ($chartMax <= 0): ?>
                   <p class="muted"><?= e($tt('reports.builder_chart_all_zero')) ?></p>
                 <?php endif; ?>

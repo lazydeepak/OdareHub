@@ -193,5 +193,17 @@ foreach (['en', 'ja', 'ne'] as $locale) {
     $assert(str_contains($lang, "'reports.builder_copy_link'") && str_contains($lang, "'reports.builder_merged_empty_sources'"), $locale . ' catalog carries R10/R13 strings');
 }
 
+// ── Production rounds R15-R19 (Pass 387): responsive, hub links, CSV, chart max, print head ──
+$hubSource = (string)file_get_contents(APP_ROOT . '/apps/Shell/Views/reports/hub.php');
+$assert(str_contains($hubSource, 'hub_open_in_builder') && str_contains($hubSource, 'mode=merged'), 'R16 hub rows preselect the source in the builder');
+$routesSource2 = (string)file_get_contents(APP_ROOT . '/apps/Shell/routes.php');
+$assert(str_contains($routesSource2, "format'] ?? '') === 'csv'") && str_contains($routesSource2, 'text/csv'), 'R17 merged CSV download endpoint exists');
+$assert(str_contains($css, '@media (max-width:560px)'), 'R15 narrow-pane responsive rules exist');
+$assert(str_contains($viewSource, 'builder_chart_max') && str_contains($viewSource, 'report-builder-print-head'), 'R18 chart maximum caption + R19 print-only header render');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
+    $assert(str_contains($lang, "'reports.hub_open_in_builder'") && str_contains($lang, "'reports.builder_csv_save'"), $locale . ' catalog carries R16/R17 strings');
+}
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);
