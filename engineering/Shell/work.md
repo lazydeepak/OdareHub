@@ -1,6 +1,6 @@
 # Shell — Work
 
-## 2026-12-29 — Pass 381 Unified report hub
+## 2026-12-29 — Pass 382 Unified report hub
 
 - New single-interface report hub at GET /apps/shell/reports: ReportHubService aggregates activeReports() from the Manufacturing/Platform/SBAIO registries into app groups and maps discovered routes per report_key — View (screen), CSV (export), native Print (production-plans next-two-weeks, QC entries print, production-entries shift-print) and native PDF (plans next-two-weeks PDF, QC entries print-pdf, QC plans print-pdf) where those endpoints exist. Per-entry PDFs (single plan/dispatch entry) are deliberately not linked at report level; reports without mapped routes render title-only. Visibility filtering is by app assignment (active_assigned_apps or platform_admin via UserAssignmentContext), NOT by declared permission keys: live verification showed most declared keys have no ACL-matrix grant (they are route metadata), so permission filtering hid 23 of 25 reports for the demo platform admin — destination routes still enforce their own route + declared-permission gates, so the hub grants nothing. Localized en/ja/ne (reports.hub_* in Shell catalogs). Verified: report-hub probe 15/15 (route/capability map + structural wiring); served-bootstrap-loading PASS (35/35); Studio boundary gate PASS; PHPStan/CS clean; live /apps/shell/reports renders 25 rows across Manufacturing/Platform/SBAIO groups with 3 native PDF and 7 print/pdf-containing links, no fatal.
 
