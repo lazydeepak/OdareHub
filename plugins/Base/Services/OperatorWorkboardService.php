@@ -1,10 +1,25 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: Operator workboard model — scoped
+ * production/assembly/QC/dispatch queues, handoffs, quick actions, and
+ * alerts for the resolved operator user.
+ * Layer: Plugins\Base\Services (static build()).
+ * Dependencies: UserDashboardAssignmentService (context, scope, enabled
+ * modules), DB.
+ * Authorization: scope-first — queues fetch only for enabled modules and
+ * within resolved machine/part/department/branch scope; out-of-scope
+ * work is excluded by construction. Presentation of admitted work only,
+ * never mutation authority.
+ * Key Side Effects: UserDashboardAssignmentService::ensureSchema() on
+ * build; otherwise read-only queue/alert fetches.
+ */
 final class OperatorWorkboardService
 {
     /**
@@ -560,7 +575,7 @@ final class OperatorWorkboardService
      */
     private static function rowMatchesScope(array $row, array $scope): bool
     {
-        $parts = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn(int $v): bool => $v > 0));
+        $parts = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn (int $v): bool => $v > 0));
         if (empty($parts)) {
             return true;
         }

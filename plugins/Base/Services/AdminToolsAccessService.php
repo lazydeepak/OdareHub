@@ -1,10 +1,22 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Services;
 
 use App\Core\Auth;
 
+/**
+ * Responsibility: Base-plugin gate for AdminTools surfaces — authenticated
+ * owner with admin.tools.access (ACL), legacy admin/owner fallback.
+ * Layer: Plugins\Base\Services (static HTTP-boundary gate).
+ * Dependencies: App\Core\Auth; acl_require() when available.
+ * Authorization: fail-closed — anonymous redirects to /login with the
+ * intended URL remembered; non-owner or unauthorized users get 403 exit.
+ * canAccessAdminTools prefers the ACL permission check (a throw means
+ * deny) and only falls back to role names when acl_require is unavailable.
+ * Key Side Effects: session boot + redirect/exit on denial; no data writes.
+ */
 final class AdminToolsAccessService
 {
     /**

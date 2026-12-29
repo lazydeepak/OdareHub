@@ -1,8 +1,22 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Services;
 
+/**
+ * Responsibility: Static suite/module permission template catalogs (suite
+ * roles, module permissions, default role bundles, access profiles, role
+ * packs by app) used to seed/shape access assignments.
+ * Layer: Plugins\Base\Services (static, data-only).
+ * Dependencies: none.
+ * Authorization: templates are proposals/defaults for assignment
+ * workflows — they grant nothing by themselves; ACL /
+ * UserDashboardAssignment remains the enforcement authority when templates
+ * are applied.
+ * Key Side Effects: none (pure arrays; splitTemplateKeys/labels are pure
+ * projections).
+ */
 final class SuitePermissionTemplateService
 {
     /**

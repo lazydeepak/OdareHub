@@ -1,10 +1,25 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Services;
 
 use Apps\Manufacturing\Services\HandoffTrackingContributionService;
 
+/**
+ * Responsibility: Base-plugin facade for Manufacturing handoff-tracking
+ * syncs (production/QC/dispatch entries and daily-order risk by product).
+ * Layer: Plugins\Base\Services (static delegate; stage constants mirror
+ * the Manufacturing contribution stages).
+ * Dependencies: Apps\Manufacturing\Services\HandoffTrackingContributionService
+ * (only when present).
+ * Authorization: none inside — sync entry points are internal consistency
+ * writes invoked by owning workflows; this facade adds no authority and
+ * exposes no HTTP surface.
+ * Key Side Effects: delegates to the Manufacturing contribution when its
+ * class exists; a missing contribution is a silent no-op (Base must
+ * remain removable without Manufacturing).
+ */
 final class HandoffTrackingService
 {
     public const STAGE_PROD_TO_QC = 'production_to_qc';

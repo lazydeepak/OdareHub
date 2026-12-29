@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Services;
@@ -6,6 +7,22 @@ namespace Plugins\Base\Services;
 use App\Core\DB;
 use App\Core\Auth;
 
+/**
+ * Responsibility: Role-based leader inbox over Manufacturing handoff
+ * tracking (Machine/QC/Dispatch leader lanes, SLA warn/breach buckets,
+ * newly-ready window, urgency-ranked items).
+ * Layer: Plugins\Base\Services (static build(); host-surface contribution
+ * via HostSurfaceRegistryService).
+ * Dependencies: DB tracking tables; platform user runtime facade
+ * (scope/context) when available.
+ * Authorization: role+scope filtered visibility (selected role resolved
+ * from input/user context; items built only for the selected lane within
+ * scope). Manufacturing-disabled degradation returns the empty
+ * KPI/item shape, never unscoped rows. Read model only — handoff
+ * execution stays with owning workflows.
+ * Key Side Effects: ensureTrackingTable() schema guard on build;
+ * otherwise read-only.
+ */
 final class RoleInboxService
 {
     public const ROLE_MACHINE = 'Machine Leader';
@@ -88,11 +105,11 @@ final class RoleInboxService
             return ((int)$b['entity_id']) <=> ((int)$a['entity_id']);
         });
 
-        $critical = array_values(array_filter($items, static fn(array $r): bool => (string)$r['sla_level'] === 'breach'));
-        $warning = array_values(array_filter($items, static fn(array $r): bool => (string)$r['sla_level'] === 'warning'));
-        $newlyReady = array_values(array_filter($items, static fn(array $r): bool => (bool)$r['is_newly_ready']));
-        $blocked = array_values(array_filter($items, static fn(array $r): bool => (bool)$r['is_blocked']));
-        $escalated = array_values(array_filter($items, static fn(array $r): bool => (bool)$r['is_escalated']));
+        $critical = array_values(array_filter($items, static fn (array $r): bool => (string)$r['sla_level'] === 'breach'));
+        $warning = array_values(array_filter($items, static fn (array $r): bool => (string)$r['sla_level'] === 'warning'));
+        $newlyReady = array_values(array_filter($items, static fn (array $r): bool => (bool)$r['is_newly_ready']));
+        $blocked = array_values(array_filter($items, static fn (array $r): bool => (bool)$r['is_blocked']));
+        $escalated = array_values(array_filter($items, static fn (array $r): bool => (bool)$r['is_escalated']));
 
         return [
             'now' => $now,
@@ -583,7 +600,7 @@ final class RoleInboxService
 
     private static function isWithinScope(array $detail, array $scope): bool
     {
-        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn(int $v): bool => $v > 0));
+        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn (int $v): bool => $v > 0));
         if ($partIds) {
             $productId = (int)($detail['product_id'] ?? 0);
             if ($productId <= 0 || !in_array($productId, $partIds, true)) {

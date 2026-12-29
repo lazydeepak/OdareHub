@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Services;
@@ -7,6 +8,21 @@ use App\Core\DB;
 use Plugins\Workflow\Services\WorkflowGovernance;
 use Plugins\Workflow\Services\WorkflowPolicy;
 
+/**
+ * Responsibility: Governance approval-inbox model for Manufacturing
+ * workflow modules (production plans, QC entries, dispatch entries) —
+ * pending/rework/locked buckets with module/role/scope filtering.
+ * Layer: Plugins\Base\Services (static build(); host-surface contribution
+ * via HostSurfaceRegistryService).
+ * Dependencies: WorkflowGovernance/WorkflowPolicy (Plugins\Workflow),
+ * platform user runtime facade, DB.
+ * Authorization: visibility is role/module/scope-filtered before fetch;
+ * when Manufacturing is disabled/absent the inbox degrades to empty
+ * buckets with filters/options, never unfiltered rows. Read model only —
+ * approvals stay with workflow governance actions.
+ * Key Side Effects: WorkflowGovernance::ensureSchema() on build;
+ * otherwise read-only fetches from governance tracking tables.
+ */
 final class GovernanceInboxService
 {
     private const MODULE_LABELS = [
@@ -80,9 +96,9 @@ final class GovernanceInboxService
             }
         }
 
-        usort($pending, static fn(array $a, array $b): int => strcmp((string)($a['updated_at'] ?? ''), (string)($b['updated_at'] ?? '')) * -1);
-        usort($rework, static fn(array $a, array $b): int => strcmp((string)($a['updated_at'] ?? ''), (string)($b['updated_at'] ?? '')) * -1);
-        usort($locked, static fn(array $a, array $b): int => strcmp((string)($a['updated_at'] ?? ''), (string)($b['updated_at'] ?? '')) * -1);
+        usort($pending, static fn (array $a, array $b): int => strcmp((string)($a['updated_at'] ?? ''), (string)($b['updated_at'] ?? '')) * -1);
+        usort($rework, static fn (array $a, array $b): int => strcmp((string)($a['updated_at'] ?? ''), (string)($b['updated_at'] ?? '')) * -1);
+        usort($locked, static fn (array $a, array $b): int => strcmp((string)($a['updated_at'] ?? ''), (string)($b['updated_at'] ?? '')) * -1);
 
         $visibleQueue = match ($selectedBucket) {
             'pending' => $pending,
@@ -93,8 +109,8 @@ final class GovernanceInboxService
 
         $activity = self::fetchRecentActivity($selectedModule, $visibleModules, $search, $scope);
 
-        $pendingUrgent = array_values(array_filter($pending, static fn(array $i): bool => ($i['urgency_tier'] ?? 'normal') === 'urgent'));
-        $pendingRecent = array_values(array_filter($pending, static fn(array $i): bool => ($i['urgency_tier'] ?? 'normal') !== 'urgent'));
+        $pendingUrgent = array_values(array_filter($pending, static fn (array $i): bool => ($i['urgency_tier'] ?? 'normal') === 'urgent'));
+        $pendingRecent = array_values(array_filter($pending, static fn (array $i): bool => ($i['urgency_tier'] ?? 'normal') !== 'urgent'));
 
         return [
             'filters' => [
@@ -652,7 +668,7 @@ final class GovernanceInboxService
      */
     private static function partScopeSql(array $scope, string $qualifiedColumn): array
     {
-        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn(int $v): bool => $v > 0));
+        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn (int $v): bool => $v > 0));
         if (!$partIds) {
             return ['', []];
         }
@@ -663,7 +679,7 @@ final class GovernanceInboxService
 
     private static function activityWithinPartScope(array $row, array $scope): bool
     {
-        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn(int $v): bool => $v > 0));
+        $partIds = array_values(array_filter(array_map('intval', (array)($scope['part_ids'] ?? [])), static fn (int $v): bool => $v > 0));
         if (!$partIds) {
             return true;
         }

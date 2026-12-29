@@ -8,6 +8,26 @@ use App\Core\AclPolicy;
 use App\Core\DB;
 use App\Services\InviteLifecycleService;
 
+/**
+ * Responsibility: Central user-context/dashboard assignment service —
+ * resolves user context (apps, roles, profiles, scopes), workspace-profile
+ * ownership, baseline visibility policy, landing routes, enabled-module
+ * gating, and route-access decisions for Base/Shell composition.
+ * Layer: Plugins\Base\Services (static; foundational runtime support,
+ * transitional experience-composition consumer until ResolvedExperience
+ * owns composition).
+ * Dependencies: AclPolicy, DB, InviteLifecycleService; platform
+ * user-context contracts.
+ * Authorization: ACL remains hard allow/deny — this service shapes
+ * visibility/landing within granted access (baseline view policy:
+ * operational truth broadly visible to assigned-app users; control and
+ * managerial functions elevated only by profile/authority).
+ * readOnlyPreflight resolves evidence WITHOUT ensureSchema DDL, while
+ * full legacy resolution remains for unrestricted compatibility paths.
+ * Per-user experience shaping must never expose ACL-denied capabilities.
+ * Key Side Effects: ensureSchema owns Base assignment/profile tables;
+ * most resolvers are read-only over assignment evidence.
+ */
 final class UserDashboardAssignmentService
 {
     /** @var null|array<string,array<int,string>> */

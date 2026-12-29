@@ -8434,6 +8434,14 @@ Status: Pass 367 implemented and pushed directly on `main`. Code comments + inde
 
 Status: Pass 368 implemented and pushed directly on `main`. Code comments + indexing milestone technically complete (Pass 364; Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 369 — Base services class-gap docblocks (2026-12-29)
+
+- Documentation-only: class contracts for 12 Base services (fail-closed access gates, removable Manufacturing facades, role/scope inbox read models, host-surface shaping vs ACL deny, per-user notifications, per-session rate limiting, template non-grants, central user-context/visibility resolution); index undocumented classes 15 -> 3. No behavior/routes/schema/loading changes.
+- Verification: Base probes 16/16 + 8/8 + 17/17; served-bootstrap-loading PASS (35/35); Studio boundary gate PASS; `studio-controller-http` PASS; PHPStan/CS clean.
+- Next: final 3 Base controllers (MyAccount, Passkey, RoleDashboards), then index closeout rescan.
+
+Status: Pass 369 implemented and pushed directly on `main`. Code comments + indexing milestone technically complete (Pass 364; Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

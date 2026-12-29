@@ -1,10 +1,26 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Services;
 
 use App\Core\DB;
 
+/**
+ * Responsibility: User notification store + event fan-out for
+ * tracking/workflow/escalation transitions (create, unread/list/recent/
+ * summary reads, severity/event labeling, recommended actions).
+ * Layer: Plugins\Base\Services (static).
+ * Dependencies: DB (notification table via ensureTable).
+ * Authorization: reads are per-user (unread/list/recent/summary scoped
+ * to the resolved user; anonymous resolves to empty/zero). Creation is
+ * internal — callers (tracking/workflow hooks) own event legitimacy;
+ * this service never invents recipients beyond effective owner-role
+ * resolution in its handlers.
+ * Key Side Effects: inserts notification rows on handler/create calls.
+ * Per-stage SLA warn/breach thresholds drive sla_* attention signals,
+ * not dispatch authority.
+ */
 final class NotificationService
 {
     public const STATUS_NEW = 'new';
@@ -1051,8 +1067,13 @@ final class NotificationService
         if ($recipientUserId > 0
             && in_array($severity, [self::SEVERITY_CRITICAL, self::SEVERITY_WARNING], true)
         ) {
-            self::maybySendAlertEmail($recipientUserId, $severity, $title, $message,
-                $actionUrl !== '' ? $actionUrl : self::actionUrlForEntity($entityType, $entityId));
+            self::maybySendAlertEmail(
+                $recipientUserId,
+                $severity,
+                $title,
+                $message,
+                $actionUrl !== '' ? $actionUrl : self::actionUrlForEntity($entityType, $entityId)
+            );
         }
     }
 
@@ -1067,8 +1088,10 @@ final class NotificationService
         string $actionUrl
     ): void {
         try {
-            $row = DB::fetchOne('SELECT email FROM users WHERE id = ? AND account_status = ? LIMIT 1',
-                [$userId, 'active']);
+            $row = DB::fetchOne(
+                'SELECT email FROM users WHERE id = ? AND account_status = ? LIMIT 1',
+                [$userId, 'active']
+            );
             $email = trim((string)($row['email'] ?? ''));
             if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 return;

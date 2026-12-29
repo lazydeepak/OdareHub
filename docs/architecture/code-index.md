@@ -9,7 +9,7 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 - Service classes: 375
 - Controller classes: 70
 - Public methods (services+controllers): 2456
-- Classes without class docblock: 15
+- Classes without class docblock: 3
 - Delegate/alias files: 6
 - Routes (get/post/put/patch/delete): 818
 - Tables (migrations/installers/runtime DDL): 132
@@ -371,22 +371,22 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 | `plugins/AdminTools/Services/ModuleHealthReportService.php` | `Plugins\AdminTools\Services\ModuleHealthReportService` | 1: generate | yes |
 | `plugins/AdminTools/Services/ResilienceActivityMonitorService.php` | `Plugins\AdminTools\Services\ResilienceActivityMonitorService` | 2: snapshot, compose | yes |
 | `plugins/Base/Services/AdminSurfaceNavigationService.php` | `Plugins\Base\Services\AdminSurfaceNavigationService` | 1: platformAdminParentSurfaces | yes |
-| `plugins/Base/Services/AdminToolsAccessService.php` | `Plugins\Base\Services\AdminToolsAccessService` | 2: requireAdminToolsAccess, canAccessAdminTools | no |
-| `plugins/Base/Services/EscalationService.php` | `Plugins\Base\Services\EscalationService` | 1: runSweep | no |
-| `plugins/Base/Services/GovernanceInboxService.php` | `Plugins\Base\Services\GovernanceInboxService` | 1: build | no |
-| `plugins/Base/Services/HandoffTrackingService.php` | `Plugins\Base\Services\HandoffTrackingService` | 4: syncProductionEntry, syncQcEntry, syncDispatchEntry, syncDailyOrderRiskForProducts | no |
-| `plugins/Base/Services/HostSurfaceRegistryService.php` | `Plugins\Base\Services\HostSurfaceRegistryService` | 1: build | no |
-| `plugins/Base/Services/MyWorkService.php` | `Plugins\Base\Services\MyWorkService` | 1: build | no |
-| `plugins/Base/Services/NotificationService.php` | `Plugins\Base\Services\NotificationService` | 22: messageEventTypes, handleTrackingTransition, notifyEscalated, notifyAssigned, handleWorkflowTransition, create, unreadCountForUser, listForUser, recentForUser, recentReadForUser, signalGroup, eventLabel… | no |
-| `plugins/Base/Services/OperatorWorkboardService.php` | `Plugins\Base\Services\OperatorWorkboardService` | 1: build | no |
+| `plugins/Base/Services/AdminToolsAccessService.php` | `Plugins\Base\Services\AdminToolsAccessService` | 2: requireAdminToolsAccess, canAccessAdminTools | yes |
+| `plugins/Base/Services/EscalationService.php` | `Plugins\Base\Services\EscalationService` | 1: runSweep | yes |
+| `plugins/Base/Services/GovernanceInboxService.php` | `Plugins\Base\Services\GovernanceInboxService` | 1: build | yes |
+| `plugins/Base/Services/HandoffTrackingService.php` | `Plugins\Base\Services\HandoffTrackingService` | 4: syncProductionEntry, syncQcEntry, syncDispatchEntry, syncDailyOrderRiskForProducts | yes |
+| `plugins/Base/Services/HostSurfaceRegistryService.php` | `Plugins\Base\Services\HostSurfaceRegistryService` | 1: build | yes |
+| `plugins/Base/Services/MyWorkService.php` | `Plugins\Base\Services\MyWorkService` | 1: build | yes |
+| `plugins/Base/Services/NotificationService.php` | `Plugins\Base\Services\NotificationService` | 22: messageEventTypes, handleTrackingTransition, notifyEscalated, notifyAssigned, handleWorkflowTransition, create, unreadCountForUser, listForUser, recentForUser, recentReadForUser, signalGroup, eventLabel… | yes |
+| `plugins/Base/Services/OperatorWorkboardService.php` | `Plugins\Base\Services\OperatorWorkboardService` | 1: build | yes |
 | `plugins/Base/Services/PlatformAdminStatusSnapshotService.php` | `Plugins\Base\Services\PlatformAdminStatusSnapshotService` | 2: snapshot, composePayload | yes |
-| `plugins/Base/Services/RateLimitService.php` | `Plugins\Base\Services\RateLimitService` | 1: attemptWithinLimit | no |
+| `plugins/Base/Services/RateLimitService.php` | `Plugins\Base\Services\RateLimitService` | 1: attemptWithinLimit | yes |
 | `plugins/Base/Services/ResolvedExperienceConsumerService.php` | `Plugins\Base\Services\ResolvedExperienceConsumerService` | 4: displayPanels, operatorViews, adminDashboardBlocks, adminPluginCards | yes |
 | `plugins/Base/Services/ResolvedExperienceDiagnosticsService.php` | `Plugins\Base\Services\ResolvedExperienceDiagnosticsService` | 3: resolve, resolveForProfile, capabilityCatalog | yes |
-| `plugins/Base/Services/RoleInboxService.php` | `Plugins\Base\Services\RoleInboxService` | 1: build | no |
-| `plugins/Base/Services/SuitePermissionTemplateService.php` | `Plugins\Base\Services\SuitePermissionTemplateService` | 7: suiteRoleTemplates, modulePermissionTemplates, defaultRoleBundles, accessProfileTemplates, rolePacksByApp, splitTemplateKeys, labels | no |
+| `plugins/Base/Services/RoleInboxService.php` | `Plugins\Base\Services\RoleInboxService` | 1: build | yes |
+| `plugins/Base/Services/SuitePermissionTemplateService.php` | `Plugins\Base\Services\SuitePermissionTemplateService` | 7: suiteRoleTemplates, modulePermissionTemplates, defaultRoleBundles, accessProfileTemplates, rolePacksByApp, splitTemplateKeys, labels | yes |
 | `plugins/Base/Services/UserAccessDefaultsService.php` | `Plugins\Base\Services\UserAccessDefaultsService` | 33: governanceAppRegistry, allEnabledGovernanceAppKeys, appDisplayLabel, accessProfileRegistry, legacyTierForAccountType, normalizeAccountType, normalizeAccountClass, accountTypeForAccountClass, accountClassForAccountType, composeAccountClassDefaults, composeAssignedAppsDefaults, normalizeAssignedAppDefaultsForContext… | yes |
-| `plugins/Base/Services/UserDashboardAssignmentService.php` | `Plugins\Base\Services\UserDashboardAssignmentService` | 50: ensureSchema, readOnlyPreflight, canonicalSystemWorkspaceProfileKeys, inferWorkspaceProfileOwnership, resolveUserContext, routeForDashboardType, primaryLandingForContext, safePostLoginLanding, primaryLandingForUser, dashboardTypeForUser, routeAccessDecision, scopeFiltersForTable… | no |
+| `plugins/Base/Services/UserDashboardAssignmentService.php` | `Plugins\Base\Services\UserDashboardAssignmentService` | 50: ensureSchema, readOnlyPreflight, canonicalSystemWorkspaceProfileKeys, inferWorkspaceProfileOwnership, resolveUserContext, routeForDashboardType, primaryLandingForContext, safePostLoginLanding, primaryLandingForUser, dashboardTypeForUser, routeAccessDecision, scopeFiltersForTable… | yes |
 | `plugins/Base/Services/UserLifecycleWriteService.php` | `Plugins\Base\Services\UserLifecycleWriteService` | 19: listLifecycleUsers, createUserFromInput, updateBasicUserFromInput, setUserStatusFromInput, saveFromInput, insertScopeRows, csvInts, hasExplicitExperienceLayoutNone, actorLabel, sanitizeAssignableRole, resolveProvisioningRole, assertPlatformAdminDemotionAllowed… | yes |
 | `plugins/Base/Services/UserPathClassificationService.php` | `Plugins\Base\Services\UserPathClassificationService` | 15: normalizeModuleKey, tokensForPath, moduleForPath, appForPath, dashboardTypeForPath, canAccessDashboardTypeForContext, canAccessAssignedApp, isAppEnabled, enabledAppMap, isPlatformOnlyPath, isSupervisoryOnlyPath, isGovernanceOnlyPath… | yes |
 | `plugins/Base/Services/UserPermissionAuditService.php` | `Plugins\Base\Services\UserPermissionAuditService` | 15: buildEffectivePermissionAudit, buildPermissionTraceAudit, buildAreaAccessAudit, buildVisibilityAudit, appendSourceTokens, primarySource, sourceLabels, normalizeOperatorViewsCsv, classifyFlags, authorityLevelForToken, allowedSurfaceClassesForAccountType, surfaceClassForToken… | yes |

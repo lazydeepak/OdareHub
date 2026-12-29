@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Services;
@@ -8,6 +9,24 @@ use Apps\Platform\Services\HostProviderAdmissionService;
 
 require_once dirname(__DIR__, 3) . '/apps/Platform/Services/HostProviderAdmissionService.php';
 
+/**
+ * Responsibility: Host-surface widget registry for composed
+ * Shell/operator/admin surfaces — discovers enabled core_app_hooks
+ * host_surface payloads, validates view_kind/widget_type/placement_zone
+ * vocabularies, and shapes widgets per surface/context (assigned-app
+ * priority, module visibility, provider admission).
+ * Layer: Plugins\Base\Services (static; foundational composition
+ * registry, transitional until ResolvedExperience owns composition).
+ * Dependencies: DB (core_app_hooks/core_apps);
+ * Platform HostProviderAdmissionService.
+ * Authorization: presentation shaping only — ACL remains hard
+ * allow/deny; an empty surface, missing tables, or disabled hooks yield
+ * [], and no widget here grants permissions or exposes ACL-denied
+ * capabilities.
+ * Key Side Effects: none (read-only registry queries; invalid widget
+ * declarations are filtered/rejected by vocabulary + admission checks).
+ * Tables: core_app_hooks, core_apps (Core-owned registries, read here).
+ */
 final class HostSurfaceRegistryService
 {
     private const VIEW_KINDS = [
@@ -65,13 +84,13 @@ final class HostSurfaceRegistryService
         );
 
         $activeAssignedApps = array_values(array_filter(array_map(
-            static fn($token): string => strtolower(trim((string)$token)),
+            static fn ($token): string => strtolower(trim((string)$token)),
             (array)($context['context']['active_assigned_apps'] ?? $context['context']['assigned_apps'] ?? [])
-        ), static fn(string $token): bool => $token !== ''));
+        ), static fn (string $token): bool => $token !== ''));
         $assignedApps = array_values(array_filter(array_map(
-            static fn($token): string => strtolower(trim((string)$token)),
+            static fn ($token): string => strtolower(trim((string)$token)),
             (array)($context['context']['assigned_apps'] ?? [])
-        ), static fn(string $token): bool => $token !== ''));
+        ), static fn (string $token): bool => $token !== ''));
         $priorityApps = $activeAssignedApps !== [] ? $activeAssignedApps : $assignedApps;
         $appPriority = [];
         foreach ($priorityApps as $idx => $appKey) {
@@ -82,9 +101,9 @@ final class HostSurfaceRegistryService
 
         $moduleVisibility = array_fill_keys(
             array_values(array_filter(array_map(
-                static fn($token): string => strtolower(trim((string)$token)),
+                static fn ($token): string => strtolower(trim((string)$token)),
                 (array)($context['context']['module_visibility'] ?? [])
-            ), static fn(string $token): bool => $token !== '')),
+            ), static fn (string $token): bool => $token !== '')),
             true
         );
 
@@ -295,14 +314,14 @@ final class HostSurfaceRegistryService
 
         if (array_is_list($result)) {
             return array_values(array_map(
-                static fn(array $item): array => self::normalizeTaxonomy($item, $surface, $region, $appKey),
+                static fn (array $item): array => self::normalizeTaxonomy($item, $surface, $region, $appKey),
                 array_values(array_filter($result, 'is_array'))
             ));
         }
 
         if (isset($result['items']) && is_array($result['items'])) {
             return array_values(array_map(
-                static fn(array $item): array => self::normalizeTaxonomy($item, $surface, $region, $appKey),
+                static fn (array $item): array => self::normalizeTaxonomy($item, $surface, $region, $appKey),
                 array_values(array_filter((array)$result['items'], 'is_array'))
             ));
         }
@@ -327,7 +346,7 @@ final class HostSurfaceRegistryService
         );
         $item['access_authorities'] = array_values(array_filter(
             array_map('strval', (array)($item['access_authorities'] ?? [])),
-            static fn(string $value): bool => trim($value) !== ''
+            static fn (string $value): bool => trim($value) !== ''
         ));
         $item['permission_profile'] = trim((string)($item['permission_profile'] ?? ''));
         $item['supports_empty_state'] = (bool)($item['supports_empty_state'] ?? (trim((string)($item['empty_message'] ?? '')) !== ''));
@@ -462,9 +481,9 @@ final class HostSurfaceRegistryService
     private static function normalizeInteractionProfiles($profiles, string $widgetType, string $placementZone): array
     {
         $normalized = array_values(array_filter(array_map(
-            static fn($profile): string => strtolower(trim((string)$profile)),
+            static fn ($profile): string => strtolower(trim((string)$profile)),
             is_array($profiles) ? $profiles : []
-        ), static fn(string $profile): bool => $profile !== ''));
+        ), static fn (string $profile): bool => $profile !== ''));
         if ($normalized !== []) {
             return $normalized;
         }

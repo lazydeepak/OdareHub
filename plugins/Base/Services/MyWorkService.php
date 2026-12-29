@@ -1,10 +1,23 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\Base\Services;
 
 use Apps\Manufacturing\Services\MyWorkContributionService;
 
+/**
+ * Responsibility: Base-plugin My Work model facade — delegates to the
+ * Manufacturing MyWorkContributionService when present, else returns the
+ * canonical empty operator-shaped payload.
+ * Layer: Plugins\Base\Services (static build()).
+ * Dependencies: Apps\Manufacturing\Services\MyWorkContributionService (optional).
+ * Authorization: contribution absence degrades to zeroed sections (never
+ * fabricated work items); user shaping stays with the contribution plus
+ * UserDashboardAssignmentService context.
+ * Key Side Effects: none in the fallback path (pure array construction);
+ * the contribution path inherits its read semantics.
+ */
 final class MyWorkService
 {
     public const SECTION_NEEDS_ACTION = 'needs_action';
