@@ -157,11 +157,13 @@ $router->get('/apps/shell/reports/build', function () use ($view) {
     $state = \Apps\Shell\Services\ReportHubService::builderState($_GET, $sources);
     $merged = null;
     if ($state['mode'] === 'merged') {
+        $catalogAccessLevel = in_array((string)($_GET['format'] ?? ''), ['csv', 'pdf'], true) ? 'export' : 'view';
         $merged = \Apps\Shell\Services\ReportMergeService::merged(
             $state['selectedKeys'],
             $state['perSourceFilters'],
             $state['globalFilters'],
-            $userArr
+            $userArr,
+            $catalogAccessLevel
         );
     }
     if (($_GET['format'] ?? '') === 'csv') {

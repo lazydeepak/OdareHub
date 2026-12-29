@@ -121,7 +121,7 @@ final class ReportMergeService
      * @param array<string,mixed>|null $user Actor for org resolution.
      * @return array{columns:array<string,string>,rows:array<int,array<string,mixed>>,unmapped:array<int,string>,notices:array<int,string>,truncated:bool}
      */
-    public static function merged(array $selectedKeys, array $perSourceFilters, array $globalFilters, ?array $user = null): array
+    public static function merged(array $selectedKeys, array $perSourceFilters, array $globalFilters, ?array $user = null, ?string $catalogAccessLevel = null): array
     {
         $orgIds = self::orgIdsForUser($user);
         $outputs = [];
@@ -140,7 +140,7 @@ final class ReportMergeService
             }
             $filters = self::effectiveFilters($perSourceFilters[$reportKey] ?? [], $globalFilters);
             try {
-                $output = self::providerRows($reportKey, $orgIds, $user, $filters);
+                $output = self::providerRows($reportKey, $orgIds, $user, $filters, $catalogAccessLevel ?? 'view');
             } catch (\Throwable) {
                 $output = null;
             }
@@ -464,9 +464,10 @@ final class ReportMergeService
      * @param array<int,int> $orgIds
      * @param array<string,mixed>|null $user Actor for designer-provider admission (QC / production entries).
      * @param array<string,string> $filters Effective per-source filters for the provider.
+     * @param string $catalogLevel Catalog admission level for the parts provider (view|export).
      * @return array{title:string,columns:array<string,string>,rows:array<int,array<string,mixed>>}|null
      */
-    private static function providerRows(string $reportKey, array $orgIds, ?array $user = null, array $filters = []): ?array
+    private static function providerRows(string $reportKey, array $orgIds, ?array $user = null, array $filters = [], string $catalogLevel = 'view'): ?array
     {
         if ($reportKey === 'manufacturing.material_management.overview') {
             require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialManagementService.php';
@@ -675,9 +676,15 @@ final class ReportMergeService
         }
 
         if ($reportKey === 'manufacturing.products.overview') {
+            // Slice B parity: same Catalog admission as the destination
+            // (/apps/catalog/products), fail-closed without it.
+            require_once APP_ROOT . '/apps/Catalog/bootstrap.php';
             require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
+            $catalogAllowed = $user !== null
+                && function_exists('catalog_user_has_access')
+                && catalog_user_has_access($user, $catalogLevel, 'products');
             $rows = [];
-            foreach (\Apps\Catalog\Services\ProductReadService::optionsForScope($orgIds, []) as $row) {
+            foreach ($catalogAllowed ? \Apps\Catalog\Services\ProductReadService::optionsForScope($orgIds, []) : [] as $row) {
                 if (!is_array($row)) {
                     continue;
                 }

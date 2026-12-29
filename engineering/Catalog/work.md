@@ -1,5 +1,9 @@
 # Catalog — Work
 
+## 2026-12-29 — Pass 414 Slice B: catalog_user_has_access bool predicate (single policy source)
+
+- `apps/Catalog/bootstrap.php`: admission policy extracted into `catalog_user_has_access(?array $user, level, module): bool` (fail-closed on ACL/assignment resolution errors); `catalog_require_access()` now delegates to it with identical login/403 handling — catalog screens unchanged. Predicate is the shared policy for authorized consumers (Shell report builder merged products provider enforces view level on screen, export level on CSV/PDF). New probe `apps/Catalog/Tests/probe_catalog_access_predicate.php` 9/9 (platform_admin/admin-slug pass; tv_display, unassigned plain user, null denied at both levels). catalog-independence disposable suite PASS.
+
 ## 2026-12-29 — Pass 357 Cross-App contract method docblocks
 
 - Documentation-only increment: why-focused docblocks for the 5 previously undocumented Catalog contract methods. Documents strict membership-evidence id parsing (malformed classified, never coerced), id-based write ownership semantics (supplied context asserts ownership with legacy NULL-org pass-through; null context is trusted-caller-only and must be gated upstream), false-on-missing lifecycle writes, and reserved `lead` quoting over the allowlisted field set. Re-scan: 0 undocumented methods across Catalog services. Verified: `catalog-independence` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); PHPStan/CS clean.

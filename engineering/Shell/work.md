@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-29 — Pass 414 Slice B: Builder Products authorization parity with Catalog
+
+- Inventory F2 repaired: merged Parts provider now enforces the Catalog-owned admission predicate (`catalog_user_has_access`) at the destination's effective level — view for screen composition, export for CSV/PDF formats (threaded from the builder route by format). Fail-closed when predicate/user unavailable; denied sources contribute zero rows and surface through the existing per-source empty notice. Authority: standing delegation OWNER-DELEGATION-20261228T172053Z; no new permissions, no Core/schema changes. Verified: predicate probe 9/9 (authorized platform_admin/admin-slug; denied tv_display/unassigned/null), catalog-independence disposable suite PASS (org scope), manufacturing-e2e-cycle PASS, builder probe 126/126, bootstrap-loading 35/35, gates PASS; live platform_admin merged Parts 6 rows + CSV 200 with parts header, Catalog destination still renders.
+
 ## 2026-12-29 — Pass 413 Slice A: Machines canonical report routes (Relay c40e8153)
 
 - Inventory F1 repaired at the owning boundary: `apps/Manufacturing/modules/Machines/routes.php` now registers canonical `/apps/manufacturing/machines/report|export` (shared handlers with the original `Auth::requireAppAccess('manufacturing')` gates) and legacy `/machines/report|export` 302-redirects to canonical preserving query strings (DailyOrders/QC sibling pattern). No handler/view/permission changes. Authority: standing delegation OWNER-DELEGATION-20261228T172053Z (register line 1135) + module route ownership; no Core/schema/permission expansion. Verified: php -l clean; served-bootstrap-loading 35/35; live authorized canonical View/Export render (was 404), legacy lands canonical; anonymous canonical+residual legacy requests 302 to /login (denied). Builder probe extended with Slice A structural assertions.

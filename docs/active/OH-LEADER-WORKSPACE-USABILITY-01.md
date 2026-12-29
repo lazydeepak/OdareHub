@@ -8613,6 +8613,12 @@ Status: Pass 412 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 413 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 414 — Slice B: Products builder authorization parity (2026-12-29)
+
+- Planner decision (Relay c40e8153) Priority 2 implemented under standing delegation: Catalog admission policy extracted to single-source bool predicate `catalog_user_has_access()` (screens delegate unchanged); Shell merged Parts provider enforces it fail-closed — view level for screen composition, export level for CSV/PDF (format-threaded from builder route). No new permissions/Core/schema. Verified: predicate probe 9/9 authorized+denied, catalog-independence + manufacturing-e2e-cycle disposable suites PASS, builder probe 126/126, bootstrap-loading 35/35, gates PASS; live platform_admin merged Parts rows + CSV intact, Catalog destination renders. Semantic differences among the three composition mechanisms recorded in inventory (not consolidated this pass, per boundaries); bounded follow-up remains Slices C–F of the inventory queue.
+
+Status: Pass 414 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

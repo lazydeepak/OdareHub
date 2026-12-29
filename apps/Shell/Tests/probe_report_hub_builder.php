@@ -272,5 +272,12 @@ $assert(str_contains($machinesRoutes, "\$router->get('/apps/manufacturing/machin
 $assert(str_contains($machinesRoutes, "\$router->get('/apps/manufacturing/machines/export', \$renderMachinesExport)"), 'machines canonical export route registered in owning module');
 $assert(substr_count($machinesRoutes, "Auth::requireAppAccess('manufacturing')") >= 2, 'machines canonical handlers keep the original app-access gate');
 
+// ── Slice B (Pass 414): Catalog admission parity for merged parts ──
+$catalogBootstrap = (string)file_get_contents(APP_ROOT . '/apps/Catalog/bootstrap.php');
+$assert(str_contains($catalogBootstrap, 'function catalog_user_has_access') && str_contains($catalogBootstrap, 'catalog_user_has_access($userArr, $level, $module)'), 'Catalog admission policy lives in one predicate shared by screens and builder');
+$assert(str_contains($mergeServiceSource, "catalog_user_has_access(\$user, \$catalogLevel, 'products')"), 'merged parts provider enforces Catalog predicate fail-closed');
+$builderRoutes = (string)file_get_contents(APP_ROOT . '/apps/Shell/routes.php');
+$assert(str_contains($builderRoutes, "['csv', 'pdf']") && str_contains($builderRoutes, '? \'export\' : \'view\''), 'builder CSV/PDF require Catalog export level, screen requires view');
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);
