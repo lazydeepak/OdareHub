@@ -17,12 +17,14 @@ $reportGroups = is_array($reportGroups ?? null) ? $reportGroups : [];
     </div>
   </div>
 
+  <p class="u-mt-10"><label><span class="field-label"><?= e($tt('reports.hub_search')) ?></span> <input type="search" id="reportHubSearch" placeholder="<?= e($tt('reports.hub_search_placeholder')) ?>"></label></p>
+
   <?php if ($reportGroups === []): ?>
     <p class="muted"><?= e($tt('reports.hub_empty')) ?></p>
   <?php endif; ?>
 
   <?php foreach ($reportGroups as $appLabel => $rows): ?>
-    <h3 class="u-mt-10"><?= e((string)$appLabel) ?></h3>
+    <h3 class="u-mt-10"><?= e((string)$appLabel) ?> <span class="muted">(<?= (int)count((array)$rows) ?>)</span></h3>
     <div class="table-wrap u-mt-10">
       <table>
         <thead>
@@ -67,5 +69,28 @@ $reportGroups = is_array($reportGroups ?? null) ? $reportGroups : [];
     </div>
   <?php endforeach; ?>
 </section>
+
+<script>
+(function () {
+  var input = document.getElementById('reportHubSearch');
+  if (!input) { return; }
+  input.addEventListener('input', function () {
+    var q = input.value.trim().toLowerCase();
+    document.querySelectorAll('.table-wrap').forEach(function (wrap) {
+      var anyVisible = false;
+      wrap.querySelectorAll('tbody tr').forEach(function (row) {
+        var show = q === '' || row.innerText.toLowerCase().indexOf(q) !== -1;
+        row.style.display = show ? '' : 'none';
+        if (show) { anyVisible = true; }
+      });
+      wrap.style.display = anyVisible ? '' : 'none';
+      var heading = wrap.previousElementSibling;
+      if (heading && heading.tagName.toLowerCase() === 'h3') {
+        heading.style.display = anyVisible ? '' : 'none';
+      }
+    });
+  });
+}());
+</script>
 
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

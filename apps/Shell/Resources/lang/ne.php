@@ -368,6 +368,8 @@ return [
     'reports.action_pdf' => 'PDF',
     'reports.hub_empty' => 'तपाईंको अनुमतिका लागि कुनै रिपोर्ट उपलब्ध छैन।',
     'reports.hub_open_builder' => 'रिपोर्ट बिल्डर खोल्नुहोस्',
+    'reports.hub_search' => 'रिपोर्टहरू खोज्नुहोस्',
+    'reports.hub_search_placeholder' => 'शीर्षक वा रिपोर्ट कुञ्जीद्वारा फिल्टर गर्नुहोस्',
     'reports.builder_title' => 'रिपोर्ट बिल्डर',
     'reports.builder_description' => 'माथिबाट स्रोतहरू छान्नुहोस्, दायाँबाट फिल्टर मिलाउनुहोस्, र मुख्य क्षेत्रबाट मर्ज गरिएको दृश्य प्रिन्ट वा सेभ गर्नुहोस्।',
     'reports.builder_sources' => 'स्रोतहरू',

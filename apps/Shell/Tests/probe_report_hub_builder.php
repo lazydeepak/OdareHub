@@ -253,5 +253,12 @@ $assert(str_contains($css, '.report-builder-sources-panel summary span'), 'R402 
 $assert(str_contains($viewSource, '(<?= (int)count($selectedSources) ?>)'), 'R403 sources summary shows selected count');
 $assert(str_contains($css, '.report-builder-merged-wrap caption'), 'R404 merged table caption is styled left/muted');
 
+// ── Screenshot rounds R405-R409 (Pass 391 batch D) ──
+$assert(str_contains($viewSource, "params.get(key) !== ''"), 'R405 preset apply drops empty values from rebuilt URLs');
+$assert(str_contains($css, 'cursor:pointer;color:var(--text)}'), 'R406 source chip labels use explicit text color');
+$hubViewSource = (string)file_get_contents(APP_ROOT . '/apps/Shell/Views/reports/hub.php');
+$assert(str_contains($hubViewSource, 'count((array)$rows)') && str_contains($hubViewSource, 'reportHubSearch'), 'R407/R408 hub shows group counts and live search');
+$assert(str_contains($css, '.report-builder-top select{max-width:100%'), 'R409 top controls cannot overflow narrow panes');
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

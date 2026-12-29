@@ -368,6 +368,8 @@ return [
     'reports.action_pdf' => 'PDF',
     'reports.hub_empty' => 'No reports are available for your permissions.',
     'reports.hub_open_builder' => 'Open Report Builder',
+    'reports.hub_search' => 'Search reports',
+    'reports.hub_search_placeholder' => 'Filter by title or report key',
     'reports.builder_title' => 'Report Builder',
     'reports.builder_description' => 'Pick sources on top, set filters on the right, and print or save the merged view from the main area.',
     'reports.builder_sources' => 'Sources',

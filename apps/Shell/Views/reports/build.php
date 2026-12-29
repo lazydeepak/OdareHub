@@ -454,11 +454,11 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
         var params = new URLSearchParams(query);
         var kept = new URLSearchParams();
         ['state_submitted', 'mode', 'layout', 'date_from', 'date_to', 'q', 'status'].forEach(function (key) {
-          if (params.has(key)) { kept.set(key, params.get(key)); }
+          if (params.has(key) && params.get(key) !== '') { kept.set(key, params.get(key)); }
         });
-        params.getAll('sources[]').forEach(function (value) { kept.append('sources[]', value); });
+        params.getAll('sources[]').forEach(function (value) { if (value !== '') { kept.append('sources[]', value); } });
         params.forEach(function (value, key) {
-          if (/^f\[[^\]]+\]\[(date_from|date_to|q|status)\]$/.test(key)) { kept.set(key, value); }
+          if (value !== '' && /^f\[[^\]]+\]\[(date_from|date_to|q|status)\]$/.test(key)) { kept.set(key, value); }
         });
         window.location.href = '/apps/shell/reports/build?' + kept.toString();
       }

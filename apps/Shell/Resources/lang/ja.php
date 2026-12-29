@@ -368,6 +368,8 @@ return [
     'reports.action_pdf' => 'PDF',
     'reports.hub_empty' => '権限のあるレポートはありません。',
     'reports.hub_open_builder' => 'レポートビルダーを開く',
+    'reports.hub_search' => 'レポート検索',
+    'reports.hub_search_placeholder' => 'タイトルまたはレポートキーでフィルター',
     'reports.builder_title' => 'レポートビルダー',
     'reports.builder_description' => '上部でソースを選択し、右側でフィルターを設定すると、結合したビューをメインエリアから印刷・保存できます。',
     'reports.builder_sources' => 'ソース',
