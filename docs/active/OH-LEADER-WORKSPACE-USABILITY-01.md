@@ -8426,6 +8426,14 @@ Status: Pass 366 implemented and pushed directly on `main`. Code comments + inde
 
 Status: Pass 367 implemented and pushed directly on `main`. Code comments + indexing milestone technically complete (Pass 364; Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 368 — ACL/AdminTools class-gap docblocks (2026-12-29)
+
+- Documentation-only: class contracts for AclManagementService (transactional safety-guard semantics), ModuleHealthReportService, ResilienceActivityMonitorService, and AdminToolsController (per-action gating, plugin-removability); index undocumented classes 19 -> 15. A `*/` glob sequence terminating a docblock early was caught by php -l and reworded in-pass. No behavior/routes/schema/loading changes.
+- Verification: resilience probe 16/16; served-bootstrap-loading PASS (35/35); Studio boundary gate PASS; PHPStan/CS clean.
+- Next: Base plugin services (12), then Base controllers (3).
+
+Status: Pass 368 implemented and pushed directly on `main`. Code comments + indexing milestone technically complete (Pass 364; Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

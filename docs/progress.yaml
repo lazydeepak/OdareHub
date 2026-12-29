@@ -1162,7 +1162,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Pass 367: platform class-gap docblocks complete (index undocumented 26->19). Next: plugins ACL/AdminTools class gaps (3 services + 1 controller), then Base services/controllers. Remaining decisions unchanged (deptrac environment limitation, served-demo mutation acceptance, sbaio_* rename authorization, trigger-based Accounting). Decision D unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Pass 368: ACL/AdminTools class-gap docblocks complete (index undocumented 19->15). Next: Base plugin services (12 class gaps), then Base controllers (3). Remaining decisions unchanged (deptrac environment limitation, served-demo mutation acceptance, sbaio_* rename authorization, trigger-based Accounting). Decision D unchanged.'
   provenance:
     derived_from: []
   extensions:

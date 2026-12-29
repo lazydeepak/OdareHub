@@ -1,5 +1,9 @@
 # Plugin — Work
 
+## 2026-12-29 — Pass 368 ACL/AdminTools class-gap docblocks
+
+- Documentation-only increment: class-level contract headers for the 4 previously undocumented ACL/AdminTools classes. Documents AclManagementService transactional grant/revoke/reset (critical-safety guard inside the transaction with atomic rollback, cache invalidation so own writes re-read, audit after commit; anonymous role refused), ModuleHealthReportService read-only maturity scoring (invalid manifests score zero instead of throwing; heuristics not runtime evidence), ResilienceActivityMonitorService per-source failure degradation (available=false capture, never fatal), and AdminToolsController per-action platform-admin/ACL/feature gating with plugin-removability boundaries (Studio references are legacy conditional bridges only). Index regenerated: undocumented classes 19 -> 15. Diff is docblocks plus fixer whitespace normalization in AdminToolsController (trailing whitespace/fn spacing). In-pass catch: the ModuleHealth header initially contained a `*/` glob sequence that terminated the block comment (php -l parse error) — reworded and re-linted clean. Verified: resilience activity monitor probe 16/16; served-bootstrap-loading PASS (35/35); Studio boundary gate PASS; PHPStan/CS clean.
+
 ## 2026-12-20 — OH-ARCH-REFACTOR-3D-04 admin surface navigation extraction
 
 - Extracted `platformAdminParentSurfaces()` and its four exclusive helpers (`isParentAdminSurfaceRoute`, `normalizePath`, `canonicalRouteFor`, `labelFromPath`) from `RoleDashboardsController` into `Plugins\Base\Services\AdminSurfaceNavigationService`; the controller keeps a private delegate.

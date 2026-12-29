@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\AdminTools\Controllers;
@@ -58,6 +59,26 @@ use Plugins\AdminTools\Services\ModuleHealthReportService;
 use Plugins\AdminTools\Services\ResilienceActivityMonitorService;
 use Plugins\Base\Services\UserDashboardAssignmentService;
 
+/**
+ * Responsibility: AdminTools plugin HTTP controller — system/data-control
+ * workspaces, email/identity settings, app/module lifecycle, packages,
+ * resilience monitoring, and related platform-admin tool pages.
+ * Layer: Plugins\AdminTools\Controllers (static page actions rendering
+ * AdminTools views).
+ * Dependencies: Core Auth/DB/PackageManager/PluginManager/View plus App
+ * services (export/install/lifecycle/migration/registry/mail/password),
+ * CoverageService, conditional GuiStudioService + RouteViewBridgeService
+ * bridges (file-top requires), AdminTools services, Base
+ * UserDashboardAssignmentService.
+ * Authorization: enforced per action (platform-admin/ACL/feature gates
+ * vary by workspace, e.g. systemWorkspace requires platform_admin +
+ * feature visibility; dataControl distinguishes editor vs governor).
+ * Plugin tooling must stay removable — no business-app routes and no
+ * Studio builder ownership (Studio references are legacy bridges only).
+ * Key Side Effects: renders views and delegates mutations to owning
+ * Core/App services; direct DB reads are confined to admin diagnostics
+ * (e.g. information_schema inventories).
+ */
 final class AdminToolsController
 {
     public static function systemWorkspace(View $view): void
@@ -560,7 +581,7 @@ final class AdminToolsController
                 'UPDATE data_control_approvals SET status = ?, executed_by = ?, executed_at = NOW() WHERE id = ?',
                 ['executed', $userId, $approvalId]
             );
-            
+
             self::logAudit('execute_mutation', $tableName, 0, 'executed');
         } catch (\Throwable $e) {
             // Execution failed - update status
@@ -568,7 +589,7 @@ final class AdminToolsController
                 'UPDATE data_control_approvals SET status = ?, executed_by = ?, executed_at = NOW() WHERE id = ?',
                 ['failed', (int)(Auth::user()['id'] ?? 0), $approvalId]
             );
-            
+
             self::logAudit('execute_mutation', $tableName, 0, 'failed');
 
             header('Location: /admin/system-tools/data-control/approvals?dc_err=exec_failed');
@@ -614,7 +635,7 @@ final class AdminToolsController
                 $columns = DB::fetchAll(
                     "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'data_control_approvals'"
                 ) ?? [];
-                $colNames = array_map(fn($col) => (string)($col['COLUMN_NAME'] ?? ''), $columns);
+                $colNames = array_map(fn ($col) => (string)($col['COLUMN_NAME'] ?? ''), $columns);
 
                 if (!in_array('executed_by', $colNames, true)) {
                     DB::query("ALTER TABLE data_control_approvals ADD COLUMN executed_by INT");
@@ -1096,14 +1117,14 @@ final class AdminToolsController
         $dependencies = array_intersect_key((array)($report['dependencies'] ?? []), $visibleMap);
         $violations = array_values(array_filter(
             (array)($report['violations'] ?? []),
-            static fn(array $row): bool => isset($visibleMap[(string)($row['plugin'] ?? '')])
+            static fn (array $row): bool => isset($visibleMap[(string)($row['plugin'] ?? '')])
         ));
 
         $suites = [];
         foreach ((array)($report['suites'] ?? []) as $suiteKey => $pluginNames) {
             $suites[$suiteKey] = array_values(array_filter(
                 array_map('strval', (array)$pluginNames),
-                static fn(string $pluginName): bool => isset($visibleMap[$pluginName])
+                static fn (string $pluginName): bool => isset($visibleMap[$pluginName])
             ));
         }
 
@@ -1834,7 +1855,7 @@ final class AdminToolsController
             return strcmp((string)($left['path'] ?? ''), (string)($right['path'] ?? ''));
         });
 
-        $registeredCount = count(array_filter($routeRows, static fn(array $row): bool => !empty($row['registered'])));
+        $registeredCount = count(array_filter($routeRows, static fn (array $row): bool => !empty($row['registered'])));
 
         return [
             'file' => $routeFile,
@@ -1946,9 +1967,9 @@ final class AdminToolsController
 
         $migrationDir = $modulePath !== '' ? rtrim($modulePath, '/') . '/migrations' : '';
         $files = is_dir($migrationDir) ? (glob($migrationDir . '/*.sql') ?: []) : [];
-        $declared = array_map(static fn(string $file): string => basename($file), $files);
+        $declared = array_map(static fn (string $file): string => basename($file), $files);
         sort($declared);
-        $appliedNames = array_values(array_map(static fn(array $row): string => (string)($row['filename'] ?? ''), $applied));
+        $appliedNames = array_values(array_map(static fn (array $row): string => (string)($row['filename'] ?? ''), $applied));
         $pending = array_values(array_diff($declared, $appliedNames));
 
         return [

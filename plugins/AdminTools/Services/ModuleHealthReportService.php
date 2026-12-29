@@ -9,6 +9,18 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
 
+/**
+ * Responsibility: Read-only module maturity health reports — inspect
+ * every module plugin.json under apps/<app>/modules/<module>/, score
+ * declared capabilities against per-type requirements, summarize bands/gaps.
+ * Layer: Plugins\AdminTools\Services (static scanner).
+ * Dependencies: filesystem only (manifest JSON + capability evidence
+ * files under each module directory).
+ * Authorization: diagnostic only — callers gate admin access. Invalid
+ * manifests score 0/invalid_manifest instead of throwing.
+ * Key Side Effects: none (pure filesystem reads). Scores are maturity
+ * heuristics (0/1/2 per capability), not runtime-health or authorization evidence.
+ */
 final class ModuleHealthReportService
 {
     public static function generate(string $root): array

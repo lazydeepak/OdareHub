@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\ACL\Services;
@@ -7,6 +8,23 @@ use App\Core\AclPolicy;
 use App\Core\Auth;
 use App\Core\DB;
 
+/**
+ * Responsibility: ACL management read/write service behind the ACL admin
+ * screens — role/permission catalogs, matrix/detail projections,
+ * permission-state resolution, and transactional grant/revoke/reset with audit.
+ * Layer: Plugins\ACL\Services (static).
+ * Dependencies: App\Core\AclPolicy (registries + default matrix), Auth, DB.
+ * Authorization: reads assume caller gating via requireManagementAccess()
+ * (acl.manage with legacy fallbacks). applyPermissionChange validates
+ * action/role/permission (anonymous role refused), runs the critical-safety
+ * guard INSIDE the transaction (guard failure rolls back atomically),
+ * invalidates AclPolicy + request caches so own writes are re-read, and
+ * audits only after commit.
+ * Key Side Effects: writes role_permissions /
+ * acl_role_permission_overrides / acl_audit_log; request-level bulk
+ * caches are prewarmed once and invalidated after mutations.
+ * Tables: role_permissions, acl_role_permission_overrides, acl_audit_log.
+ */
 final class AclManagementService
 {
     // ----------------------------------------------------------------

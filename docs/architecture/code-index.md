@@ -9,7 +9,7 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 - Service classes: 375
 - Controller classes: 70
 - Public methods (services+controllers): 2456
-- Classes without class docblock: 19
+- Classes without class docblock: 15
 - Delegate/alias files: 6
 - Routes (get/post/put/patch/delete): 818
 - Tables (migrations/installers/runtime DDL): 132
@@ -367,9 +367,9 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 | `platform/Updates/ReleaseReadinessEvidenceCollectorService.php` | `Platform\Updates\ReleaseReadinessEvidenceCollectorService` | 3: __construct, collectForChannel, collect | yes |
 | `platform/Updates/ReleaseReadinessEvidenceService.php` | `Platform\Updates\ReleaseReadinessEvidenceService` | 1: validate | yes |
 | `platform/Updates/TrustedReleaseCoordinatorPreflightService.php` | `Platform\Updates\TrustedReleaseCoordinatorPreflightService` | 2: __construct, preflight | yes |
-| `plugins/ACL/Services/AclManagementService.php` | `Plugins\ACL\Services\AclManagementService` | 10: roleKeys, permissionRegistry, buildOverview, permissionCatalog, matrixData, roleDetail, applyPermissionChange, permissionStateForRole, permissionGroups, requireManagementAccess | no |
-| `plugins/AdminTools/Services/ModuleHealthReportService.php` | `Plugins\AdminTools\Services\ModuleHealthReportService` | 1: generate | no |
-| `plugins/AdminTools/Services/ResilienceActivityMonitorService.php` | `Plugins\AdminTools\Services\ResilienceActivityMonitorService` | 2: snapshot, compose | no |
+| `plugins/ACL/Services/AclManagementService.php` | `Plugins\ACL\Services\AclManagementService` | 10: roleKeys, permissionRegistry, buildOverview, permissionCatalog, matrixData, roleDetail, applyPermissionChange, permissionStateForRole, permissionGroups, requireManagementAccess | yes |
+| `plugins/AdminTools/Services/ModuleHealthReportService.php` | `Plugins\AdminTools\Services\ModuleHealthReportService` | 1: generate | yes |
+| `plugins/AdminTools/Services/ResilienceActivityMonitorService.php` | `Plugins\AdminTools\Services\ResilienceActivityMonitorService` | 2: snapshot, compose | yes |
 | `plugins/Base/Services/AdminSurfaceNavigationService.php` | `Plugins\Base\Services\AdminSurfaceNavigationService` | 1: platformAdminParentSurfaces | yes |
 | `plugins/Base/Services/AdminToolsAccessService.php` | `Plugins\Base\Services\AdminToolsAccessService` | 2: requireAdminToolsAccess, canAccessAdminTools | no |
 | `plugins/Base/Services/EscalationService.php` | `Plugins\Base\Services\EscalationService` | 1: runSweep | no |
@@ -464,7 +464,7 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 | `apps/Studio/Tools/OwnerStructureScan/Controllers/OwnerStructureDeletionSnapshotController.php` | `Apps\Studio\Tools\OwnerStructureScan\Controllers\OwnerStructureDeletionSnapshotController` | 1: create | yes |
 | `plugins/ACL/Controllers/AclController.php` | `Plugins\ACL\Controllers\AclController` | 7: overview, matrix, roleDetail, permissions, updateRolePermissions, addPermission, removePermission | yes |
 | `plugins/AdminTools/Controllers/AdminToolsAccessController.php` | `Plugins\AdminTools\Controllers\AdminToolsAccessController` | 2: detail, save | yes |
-| `plugins/AdminTools/Controllers/AdminToolsController.php` | `Plugins\AdminTools\Controllers\AdminToolsController` | 27: systemWorkspace, emailSettings, dataControlWorkspace, rowBrowser, previewMutation, approvalsQueue, approvalDetail, submitForApproval, approveMutation, executeMutation, auditTrail, entityRuntime… | no |
+| `plugins/AdminTools/Controllers/AdminToolsController.php` | `Plugins\AdminTools\Controllers\AdminToolsController` | 27: systemWorkspace, emailSettings, dataControlWorkspace, rowBrowser, previewMutation, approvalsQueue, approvalDetail, submitForApproval, approveMutation, executeMutation, auditTrail, entityRuntime… | yes |
 | `plugins/Base/Controllers/DashboardController.php` | `Plugins\Base\Controllers\DashboardController` | 3: landing, operational, nextAction | yes |
 | `plugins/Base/Controllers/MyAccountController.php` | `Plugins\Base\Controllers\MyAccountController` | 12: render, renderSetup, updateProfile, changePassword, renderTwoFactorSetup, renderTwoFactorManage, completeTwoFactorSetup, disableTwoFactor, regenerateTwoFactorSetup, renderRecoveryCodes, regenerateRecoveryCodes, completeSetup | no |
 | `plugins/Base/Controllers/PasskeyController.php` | `Plugins\Base\Controllers\PasskeyController` | 6: renderManage, apiRegistrationChallenge, apiRegistrationComplete, apiDelete, apiLoginChallenge, apiLoginComplete | no |

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\AdminTools\Services;
@@ -9,6 +10,19 @@ use App\Services\ImportHistoryService;
 use App\Services\ReleaseHistoryService;
 use App\Services\RestoreHistoryService;
 
+/**
+ * Responsibility: Read-only resilience activity snapshot — compose recent
+ * export/import/restore/environment/release runs from Core history
+ * services into one sorted, bucketed activity feed.
+ * Layer: Plugins\AdminTools\Services (instance snapshot + static compose).
+ * Dependencies: App\Services export/import/restore/environment/release
+ * history services.
+ * Authorization: monitoring only — per-source failures degrade to
+ * available=false with the error captured, never fataling the whole
+ * snapshot; callers gate admin access.
+ * Key Side Effects: none (reads history stores; compose is pure over
+ * supplied sources).
+ */
 final class ResilienceActivityMonitorService
 {
     /** @return array<string,mixed> */
