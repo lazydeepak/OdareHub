@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 use App\Core\Auth;
@@ -8,33 +9,33 @@ use Plugins\Machines\Controllers\MachinesController;
 require_once __DIR__ . '/Controllers/MachinesController.php';
 
 // Legacy route - redirect to canonical workboard route for backward compatibility
-$router->get('/machines/leader', function() use ($view) {
+$router->get('/machines/leader', function () use ($view) {
     header('Location: /manufacturing/production-workboard', true, 302);
     return null;
 });
 
-$router->get('/machines', function() use ($view) {
+$router->get('/machines', function () use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     MachinesController::index($view);
     return null;
 });
 
-$router->get('/machines/add', function() use ($view) {
+$router->get('/machines/add', function () use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     MachinesController::addForm($view);
     return null;
 });
 
-$router->get('/machines/detail', function() use ($view) {
+$router->get('/machines/detail', function () use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     MachinesController::detail($view, (int)($_GET['id'] ?? 0));
     return null;
 });
 
-$router->post('/machines/add', function() {
+$router->post('/machines/add', function () {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
@@ -43,14 +44,14 @@ $router->post('/machines/add', function() {
     exit;
 });
 
-$router->get('/machines/edit', function() use ($view) {
+$router->get('/machines/edit', function () use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     MachinesController::editForm($view, (int)($_GET['id'] ?? 0));
     return null;
 });
 
-$router->post('/machines/edit', function() {
+$router->post('/machines/edit', function () {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
@@ -59,7 +60,7 @@ $router->post('/machines/edit', function() {
     exit;
 });
 
-$router->post('/machines/delete', function() {
+$router->post('/machines/delete', function () {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
@@ -68,7 +69,7 @@ $router->post('/machines/delete', function() {
     exit;
 });
 
-$router->post('/machines/operational-state/open', function() {
+$router->post('/machines/operational-state/open', function () {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
@@ -82,7 +83,7 @@ $router->post('/machines/operational-state/open', function() {
     exit;
 });
 
-$router->post('/machines/operational-state/close', function() {
+$router->post('/machines/operational-state/close', function () {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
@@ -96,7 +97,7 @@ $router->post('/machines/operational-state/close', function() {
     exit;
 });
 
-$router->get('/machines/report', function() use ($view) {
+$renderMachinesReport = function () use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.machines.overview');
@@ -107,9 +108,16 @@ $router->get('/machines/report', function() use ($view) {
     }
     $view->render('Machines::report.php', ['report' => $report]);
     return null;
+};
+$router->get('/apps/manufacturing/machines/report', $renderMachinesReport);
+$router->get('/machines/report', function () {
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/machines/report' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
 
-$router->get('/machines/export', function() use ($view) {
+$renderMachinesExport = function () use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.machines.overview');
@@ -120,5 +128,11 @@ $router->get('/machines/export', function() use ($view) {
     }
     $view->render('Machines::export.php', ['report' => $report]);
     return null;
+};
+$router->get('/apps/manufacturing/machines/export', $renderMachinesExport);
+$router->get('/machines/export', function () {
+    $query = $_SERVER['QUERY_STRING'] ?? '';
+    $target = '/apps/manufacturing/machines/export' . ($query !== '' ? ('?' . $query) : '');
+    header('Location: ' . $target, true, 302);
+    exit;
 });
-

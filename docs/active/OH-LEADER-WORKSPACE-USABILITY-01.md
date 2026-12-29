@@ -8607,6 +8607,12 @@ Status: Pass 411 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 412 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 413 — Slice A: Machines canonical report routes (2026-12-29)
+
+- Planner decision (Relay c40e8153) Slice A implemented under standing delegation: Machines module registers canonical report/export routes with unchanged handlers/gates; legacy URLs 302 to canonical. Hub Machines View/CSV no longer 404 (live-verified), legacy preserved via redirect, anonymous denied (302 /login). Inventory F1 marked resolved; builder probe extended (structural route assertions). No permission widening, no duplicate implementation, no Core/schema changes.
+
+Status: Pass 413 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

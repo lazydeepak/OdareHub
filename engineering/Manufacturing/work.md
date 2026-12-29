@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-29 — Pass 413 Slice A: Machines canonical report/export aliases
+
+- `modules/Machines/routes.php`: canonical `/apps/manufacturing/machines/report|export` registered with the original handlers (`requireAppAccess('manufacturing')` preserved verbatim); legacy `/machines/report|export` now 302-redirects to canonical with query string (sibling precedent). Fixes demonstrated hub 404s (inventory F1). No view/controller/permission changes. Live-verified authorized 200s + legacy redirects; anonymous denied to /login.
+
 ## 2026-12-29 — Pass 412 Reporting inventory finding: Machines canonical report routes missing
 
 - Read-only reporting inventory (`docs/architecture/reporting-capability-inventory-2026-12-29.md`, F1) demonstrated: Shell hub links `/apps/manufacturing/machines/report|export` return the app 404 live, because Machines module registers only legacy `/machines/report|export` (`modules/Machines/routes.php`) while siblings register canonical + legacy redirect. Recommended first slice (not implemented in the read-only pass): register canonical aliases rendering the same handlers, following DailyOrders/QC/Dispatch precedent. No code change in this pass.

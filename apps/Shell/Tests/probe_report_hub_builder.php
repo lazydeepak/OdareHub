@@ -266,5 +266,11 @@ $searchRegistration = (string)file_get_contents(APP_ROOT . '/apps/Shell/search.p
 $assert(str_contains($providerSource, 'implements SearchProviderInterface') && str_contains($searchRegistration, 'ShellReportSearchProvider'), 'Shell reports surfaces are registered as search candidates');
 $assert(str_contains($providerSource, "pathAllowed('/apps/shell/reports')") && str_contains($providerSource, "pathAllowed('/apps/shell/reports/build')"), 'report search candidates are route-authority gated');
 
+// ── Slice A (Pass 413): Machines canonical report routes registered by owning module ──
+$machinesRoutes = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Machines/routes.php');
+$assert(str_contains($machinesRoutes, "\$router->get('/apps/manufacturing/machines/report', \$renderMachinesReport)"), 'machines canonical report route registered in owning module');
+$assert(str_contains($machinesRoutes, "\$router->get('/apps/manufacturing/machines/export', \$renderMachinesExport)"), 'machines canonical export route registered in owning module');
+$assert(substr_count($machinesRoutes, "Auth::requireAppAccess('manufacturing')") >= 2, 'machines canonical handlers keep the original app-access gate');
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

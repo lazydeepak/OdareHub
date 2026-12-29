@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-29 — Pass 413 Slice A: Machines canonical report routes (Relay c40e8153)
+
+- Inventory F1 repaired at the owning boundary: `apps/Manufacturing/modules/Machines/routes.php` now registers canonical `/apps/manufacturing/machines/report|export` (shared handlers with the original `Auth::requireAppAccess('manufacturing')` gates) and legacy `/machines/report|export` 302-redirects to canonical preserving query strings (DailyOrders/QC sibling pattern). No handler/view/permission changes. Authority: standing delegation OWNER-DELEGATION-20261228T172053Z (register line 1135) + module route ownership; no Core/schema/permission expansion. Verified: php -l clean; served-bootstrap-loading 35/35; live authorized canonical View/Export render (was 404), legacy lands canonical; anonymous canonical+residual legacy requests 302 to /login (denied). Builder probe extended with Slice A structural assertions.
+
 ## 2026-12-29 — Pass 412 Reporting capability inventory (read-only, Relay a94fc9c9)
 
 - P1 reporting-coherence inventory completed read-only: `docs/architecture/reporting-capability-inventory-2026-12-29.md` maps module reports, Shell hub/builder, Studio Designer, legacy ReportBuilder manifest (replaced stub, no routes), Platform definitions/validation/snapshots (zero saved definitions in checkout), saved runtime (3 approved sources, single-source execution), plus Procurement/HR/SBAIO surfaces. Demonstrated: Machines hub View/CSV 404 (canonical paths exist only in hub map), builder Products provider bypasses Catalog destination gate, Procurement+HR reports absent from hub. Ranked findings F1–F9, proposed Reports/Builder/Designer agreement, ordered queue A–F; first eligible slice = Machines canonical aliases under standing delegation (not implemented in this read-only pass). No code/Core/schema/permission changes.
