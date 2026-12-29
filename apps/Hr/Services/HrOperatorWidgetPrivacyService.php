@@ -13,6 +13,13 @@ namespace Apps\Hr\Services;
  */
 final class HrOperatorWidgetPrivacyService
 {
+    /**
+     * Personnel operator-widget availability gate — always false today.
+     *
+     * No record-level operator visibility contract exists for HR widgets,
+     * so every region fails closed (widgets omitted); $region is accepted
+     * for compatibility with registry callers.
+     */
     public static function isAvailable(string $region): bool
     {
         return false;

@@ -1,5 +1,9 @@
 # Catalog — Work
 
+## 2026-12-29 — Pass 357 Cross-App contract method docblocks
+
+- Documentation-only increment: why-focused docblocks for the 5 previously undocumented Catalog contract methods. Documents strict membership-evidence id parsing (malformed classified, never coerced), id-based write ownership semantics (supplied context asserts ownership with legacy NULL-org pass-through; null context is trusted-caller-only and must be gated upstream), false-on-missing lifecycle writes, and reserved `lead` quoting over the allowlisted field set. Re-scan: 0 undocumented methods across Catalog services. Verified: `catalog-independence` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); PHPStan/CS clean.
+
 ## 2026-12-28 — Pass 231 Independent Product Catalog App established
 
 - New `apps/Catalog` business app owns the `products` master: consolidated schema migration (verified against live SHOW CREATE TABLE; `IF NOT EXISTS`), the moved `ProductReadService` contract (Manufacturing class is now a shim), admin-utility reads for QRCode (`findAnyById`, `findAnyByPartNumber`, `adminLabelsByIds`, `countActiveProducts`), and a minimal home screen. Procurement reports and QRCode label/stock/report reads rewired to the Catalog seam (no direct master queries remain there). Disposable `catalog-independence` probe 12/12 (absent-table degradation, migration creation, foreign-org label exclusion). Local registration on `odarehub_demo`: migration recorded (no-op), app enabled, `/apps/catalog` verified live. Staged remainder: Products module UI/writes migration from Manufacturing.

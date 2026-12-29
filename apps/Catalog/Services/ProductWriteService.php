@@ -117,6 +117,16 @@ class ProductWriteService
         return true;
     }
 
+    /**
+     * Delete one product master row by id.
+     *
+     * False for non-positive ids (no query). With a membership context,
+     * ownership is asserted first (foreign-owned throws; legacy NULL-org
+     * rows pass, matching update semantics); a null context is the
+     * trusted-caller path and must be gated by the caller.
+     *
+     * @throws \RuntimeException When a supplied context does not own the product (or it does not exist).
+     */
     public static function deleteById(int $productId, ?OrganizationMembershipContext $context = null): bool
     {
         if ($productId <= 0) {
@@ -127,6 +137,13 @@ class ProductWriteService
         return true;
     }
 
+    /**
+     * Activate/deactivate one product by id.
+     *
+     * False for non-positive or missing products. With a context,
+     * ownership is asserted first (foreign-owned throws; legacy NULL-org
+     * passes); a null context is trusted-caller only.
+     */
     public static function setActiveStateById(int $productId, bool $isActive, ?OrganizationMembershipContext $context = null): bool
     {
         if ($productId <= 0) {
@@ -157,6 +174,13 @@ class ProductWriteService
         return true;
     }
 
+    /**
+     * Ownership guard for id-based writes: null context means trusted caller (no check).
+     *
+     * With a context, a missing product throws not-found and a
+     * foreign-owned product (organization_id != 0 and != context org)
+     * throws; legacy NULL/0-org products pass for pre-org compatibility.
+     */
     private static function assertContextOwnsProduct(int $productId, ?OrganizationMembershipContext $context): void
     {
         if ($context === null) {
@@ -232,6 +256,7 @@ class ProductWriteService
         return $result;
     }
 
+    /** Quote the reserved `lead` column name; all other allowlisted fields are plain identifiers. */
     private static function quoteField(string $field): string
     {
         return $field === 'lead' ? '`lead`' : $field;

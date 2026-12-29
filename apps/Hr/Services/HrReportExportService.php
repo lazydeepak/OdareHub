@@ -43,6 +43,13 @@ final class HrReportExportService
         ],
     ];
 
+    /**
+     * Stream one HR module's CSV export (bounded read of MAX_ROWS + 1 probe row).
+     *
+     * Unknown module keys and read failures return false with no output.
+     * Callers must already have enforced export permission (exports are
+     * salary-bearing); this service performs no authorization itself.
+     */
     public static function streamCsv(string $moduleKey): bool
     {
         $source = self::SOURCES[strtolower(trim($moduleKey))] ?? null;
@@ -78,6 +85,13 @@ final class HrReportExportService
         return true;
     }
 
+    /**
+     * Serialize one CSV cell with spreadsheet formula-injection neutralization.
+     *
+     * Null -> '', bools -> 1/0, numbers/numeric strings pass through, text
+     * starting with = + @ - tab or CR is apostrophe-prefixed, and
+     * non-scalars JSON-encode instead of leaking raw structures.
+     */
     private static function serializeCell(mixed $value): string
     {
         if ($value === null) {

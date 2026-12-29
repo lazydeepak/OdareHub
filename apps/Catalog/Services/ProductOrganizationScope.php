@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Catalog\Services;
@@ -87,6 +88,7 @@ class ProductOrganizationScope
         return 'not_member';
     }
 
+    /** Strict positive-id parse for membership evidence; malformed/zero/negative/out-of-range values are null (classified by the caller, never coerced). */
     private static function positiveId(mixed $value): ?int
     {
         if (is_int($value)) {

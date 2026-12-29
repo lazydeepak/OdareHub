@@ -775,6 +775,13 @@ class StaffingAvailabilityReadService
         }
     }
 
+    /**
+     * Count attendance rows missing a punch on workday-like days.
+     *
+     * Holiday/leave/off/closed day markers are excluded so intentional
+     * non-work days are not reported as missing punches; unavailable
+     * storage counts as 0 via countTableRows().
+     */
     public static function countMissingPunches(): int
     {
         return self::countTableRows(
@@ -783,6 +790,11 @@ class StaffingAvailabilityReadService
         );
     }
 
+    /**
+     * Count leave requests awaiting decision (draft/pending/submitted; NULL status counts as draft).
+     *
+     * Visibility count only; the leave approval lifecycle stays SBAIO-owned.
+     */
     public static function countPendingLeaveRequests(): int
     {
         return self::countTableRows(
@@ -994,6 +1006,7 @@ class StaffingAvailabilityReadService
         ];
     }
 
+    /** Whether $table has $column (SHOW COLUMNS); lookup errors are false, so org-scoped reads degrade closed. */
     private static function tableHasColumn(string $table, string $column): bool
     {
         try {
@@ -1133,11 +1146,19 @@ class StaffingAvailabilityReadService
         return $staffOrganizationId;
     }
 
+    /** Format-only Y-m-d shape check; calendar validity is enforced by callers/storage where needed. */
     private static function validDate(string $date): bool
     {
         return preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1;
     }
 
+    /**
+     * COUNT(*) helper for fixed HR tables with an internal WHERE fragment.
+     *
+     * $table/$where are service-owned constants only (never user input;
+     * interpolated by design). Any read failure returns 0 so absent HR
+     * storage degrades counts instead of fataling consumers.
+     */
     private static function countTableRows(string $table, ?string $where = null): int
     {
         try {

@@ -139,6 +139,13 @@ class AttendanceSubmissionService
         return true;
     }
 
+    /**
+     * Combine a Y-m-d date with an HH:MM[:SS] time into a datetime string.
+     *
+     * Empty/malformed times return null (stored as an absent punch) rather
+     * than inventing midnight; HH:MM is normalized by appending :00.
+     * Clock-range validity is intentionally not revalidated here.
+     */
     private static function combineDateTime(string $date, string $time): ?string
     {
         $time = trim($time);

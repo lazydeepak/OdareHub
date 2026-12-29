@@ -8339,6 +8339,14 @@ Status: Pass 355 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 356 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 357 — Catalog/HR cross-App contract method docblocks (2026-12-29)
+
+- Documentation-only: 14 previously undocumented Catalog/HR contract methods documented (strict membership id parsing, write ownership/trusted-caller semantics, attendance punch combining, widget privacy fail-closed gate, CSV export bounds/authorization/serialization, staffing counts and fail-closed storage helpers); Catalog+HR services scan 0 undocumented excluding the demo workbook seeder (seed orchestration excluded by scope). No behavior/routes/schema/loading changes.
+- Verification: `catalog-independence` PASS; `sbaio-independence` PASS; `sbaio-submission-contracts` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); PHPStan/CS clean.
+- Next: Procurement cross-App contract docblocks, then Studio approval/apply/rollback workflow docblocks.
+
+Status: Pass 357 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.
