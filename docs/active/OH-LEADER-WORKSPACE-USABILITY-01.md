@@ -8631,6 +8631,12 @@ Status: Pass 415 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 416 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 417 — Slice E1: explicit single-source saved definitions (2026-12-29)
+
+- Planner decision (Relay 66592cf5) implemented under standing delegation: Platform validator rejects >1 selected_sources at save; ReportRuntimeService rejects at execution before authority/provider work (former silent first-source truncation now explicit error); Designer addSource replaces selection (+columns) instead of accumulating, legacy multi-source definitions load first-source-only in the editor (files untouched), localized hint renders in the selected-sources pane (live-verified: chip stays single, hint verbatim). Shell Builder multi-section behavior unchanged; no new engine/Core/schema/permission changes. Verified: probe_execution 93/93 (incl. new validator+runtime multi cases), validation 93/93, compilation 99/99, value-objects 68/68, builder 133/133, route-drift 69/69, bootstrap-loading 35/35, gates PASS.
+
+Status: Pass 417 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

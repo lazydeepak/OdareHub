@@ -1,6 +1,6 @@
 <?php
 $tt = static function (string $key): string {
-  return t($key);
+    return t($key);
 };
 $model = isset($reportDesignerModel) && is_array($reportDesignerModel)
     ? $reportDesignerModel
@@ -103,6 +103,7 @@ $rd = static function (string $key): string {
             'source_available_empty' => 'No sources available.',
             'source_selected_title' => 'Selected Sources',
             'source_selected_empty' => 'No sources selected.',
+            'source_single_hint' => 'Saved definitions support exactly one source. Selecting another source replaces the current one; use the Shell Report Builder for combined multi-report views.',
             'source_search_placeholder' => 'Search sources by name...',
             'discovery_empty' => 'No reportable database sources were discovered.',
             'discovery_diagnostics' => 'Discovery diagnostics',
@@ -322,6 +323,7 @@ $rd = static function (string $key): string {
             'source_available_empty' => 'No sources available.',
             'source_selected_title' => 'Selected Sources',
             'source_selected_empty' => 'No sources selected.',
+            'source_single_hint' => 'सेभ गरिएका परिभाषाहरूले ठ्याक्कै एउटा स्रोत मात्र समर्थन गर्छन्। अर्को स्रोत छान्दा हालको स्रोत बदलिन्छ; संयुक्त बहु-रिपोर्ट दृश्यका लागि Shell Report Builder प्रयोग गर्नुहोस्।',
             'source_search_placeholder' => 'स्रोतहरू नामद्वारा खोज्नुहोस्...',
             'discovery_empty' => 'कुनै reportable database source पत्ता लागेन।',
             'discovery_diagnostics' => 'Discovery diagnostics',
@@ -1352,6 +1354,7 @@ $rd = static function (string $key): string {
         'source_context_inputs' => $rd('source_context_inputs'),
         'source_available_empty' => $rd('source_available_empty'),
         'source_selected_empty' => $rd('source_selected_empty'),
+        'source_single_hint' => $rd('source_single_hint'),
         'preview_context_title' => $rd('preview_context_title'),
         'preview_context_date_range' => $rd('preview_context_date_range'),
         'preview_context_current_month' => $rd('preview_context_current_month'),
@@ -2257,6 +2260,11 @@ $rd = static function (string $key): string {
 
     const addSource = (sourceKey) => {
         if (designState.sourceKeys.has(sourceKey)) return;
+        // E1 single-source contract: selecting a source replaces the
+        // previous selection (and its columns) instead of accumulating a
+        // definition the runtime would reject or silently truncate.
+        designState.sourceKeys.clear();
+        designState.columns = [];
         designState.sourceKeys.add(sourceKey);
         markDesignChanged();
         renderSourcePanes();
@@ -2291,6 +2299,10 @@ $rd = static function (string $key): string {
             chip.append(remove);
             selectedSourcesList.append(chip);
         });
+        selectedSourcesList.append(Object.assign(document.createElement('p'), {
+            className: 'rd-empty-text',
+            textContent: text.source_single_hint,
+        }));
         if (designState.sourceKeys.size === 0) {
             selectedSourcesList.append(Object.assign(document.createElement('p'), {
                 className: 'rd-empty-text',
@@ -2453,7 +2465,9 @@ $rd = static function (string $key): string {
         if (suiteSelect) suiteSelect.value = designState.suite;
         designState.sourceKeys.clear();
         const suiteSources = sourceMetadata[designState.suite]?.sources || {};
-        (definition.selected_sources || []).forEach((sourceKey) => {
+        // E1: legacy multi-source definitions load their first source only;
+        // the stored file is not rewritten until the user saves.
+        (definition.selected_sources || []).slice(0, 1).forEach((sourceKey) => {
             if (suiteSources[sourceKey]) designState.sourceKeys.add(sourceKey);
         });
         const layout = definition.layout_configuration || {};

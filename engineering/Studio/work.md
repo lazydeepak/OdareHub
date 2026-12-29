@@ -1,5 +1,9 @@
 # Studio — Work
 
+## 2026-12-29 — Pass 417 Slice E1: single-source saved-definition contract
+
+- ReportRuntimeService rejects multi-source definitions at execution (defense-in-depth behind Platform validator rejection at save); Designer enforces single selection in addSource (replace + column reset), loads legacy multi-source definitions first-source-only without rewriting files, and shows the localized single-source hint in the selected-sources pane. probe_execution extended with validator + runtime multi-source rejection cases (93/93). Shell Builder multi-section behavior untouched.
+
 ## 2026-12-29 — Pass 366 Studio class-gap docblocks
 
 - Documentation-only increment: class-level contract headers for the 6 previously undocumented Studio classes. Documents AnalyticsService read-only heuristic projections over AnalyticsRepository, StudioAuthorizationService fail-closed matrix/role resolution (user.role precedence, authority fallback, viewer default; Studio-tool access only), StudioSchemaGovernanceService versioned per-app DDL/registry/audit side effects with sanitized app keys, SpecialEffectsRegistryService read-only preview safety contract (verified no writes; future_* proposals need separate governed apply), WorkflowService Studio-tool transition vocabulary (distinct from Core WorkflowTransitionEngine), and CustomizationStudioController as a deliberately empty zero-consumer namespace placeholder (repo scan verified). Index regenerated: undocumented classes 32 -> 26. Diff is docblocks plus fixer whitespace normalization (blank lines/fn spacing/signature wrap). Verified: SpecialEffects probe PASS (138/138); `studio-controller-http` PASS; served-bootstrap-loading PASS (35/35); Studio boundary gate PASS; PHPStan/CS clean.

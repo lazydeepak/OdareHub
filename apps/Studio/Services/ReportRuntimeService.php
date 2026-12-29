@@ -79,6 +79,9 @@ final class ReportRuntimeService
         if ($reportKey === '') {
             return $error('A report source is required.');
         }
+        if (count($definition['selected_sources'] ?? []) > 1) {
+            return $error('Saved definitions support exactly one source; this definition declares multiple sources and will not be executed partially. Remove extra sources or use the Shell Report Builder for combined views.');
+        }
         $authority = self::resolveReportAuthority($reportKey, $user, $seams);
         if (!$authority['allowed']) {
             return $error(match ($authority['reason']) {

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Platform\Reports;
@@ -67,6 +68,9 @@ final class ReportDefinitionValidator
         if (isset($definition['selected_sources']) && is_array($definition['selected_sources'])) {
             if ($definition['selected_sources'] === []) {
                 $errors[] = 'At least one source is required.';
+            }
+            if (count($definition['selected_sources']) > 1) {
+                $errors[] = 'Saved definitions support exactly one source; remove extra sources (combine reports in the Shell Report Builder instead).';
             }
             foreach ($definition['selected_sources'] as $source) {
                 if (!is_string($source) || trim($source) === '') {
