@@ -151,8 +151,8 @@ final class ReportHubService
             'sources' => $sources,
             'selectedKeys' => $selectedKeys,
             'mode' => $mode,
-            'layout' => ($mode === 'merged' && (($get['layout'] ?? '') === 'chart'))
-                ? 'chart'
+            'layout' => ($mode === 'merged' && in_array((string)($get['layout'] ?? ''), ['chart', 'cards'], true))
+                ? (string)$get['layout']
                 : ((($get['layout'] ?? '') === 'grid') ? 'grid' : 'stacked'),
             'globalFilters' => $filterSet($get),
             'perSourceFilters' => $perSourceFilters,

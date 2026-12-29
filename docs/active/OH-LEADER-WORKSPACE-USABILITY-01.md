@@ -8550,6 +8550,13 @@ Status: Pass 384 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 385 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 386 — True single-table merge + main-area print/save + cards view (2026-12-29)
+
+- Owner clarified the exact builder vision; remaining gaps closed: merged mode is one unified table with Source column again (Pass 385 subheader grouping removed); merged providers 3 -> 7 (production queue, QC entries and production entries via their fail-closed designer providers, parts via Catalog) delegating only to owner services; main-area Print/PDF toolbar above the composed content; cards view type for merged rows. Non-provider sources remain embedded sections with notice.
+- Verification: builder probe 57/57; served-bootstrap-loading PASS (35/35); `manufacturing-e2e-cycle` PASS; Studio boundary + shell-CSS-ownership + core-lock gates PASS; PHPStan/CS clean; live DOM/AX check (one table, Source-first, 14 rows from 2 demo-populated providers, 14 cards, main actions present; in-app screenshot compositor partial-paint artifact noted — DOM evidence used).
+
+Status: Pass 386 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

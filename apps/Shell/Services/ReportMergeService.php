@@ -12,7 +12,9 @@ namespace Apps\Shell\Services;
  * Layer: Apps\Shell\Services (static, read-only).
  * Dependencies: pilot providers over existing owner read services
  * (MaterialManagement planning rows, DailyOrderReportService export rows,
- * ProductionPlanScheduleReportService report data); organization ids via
+ * ProductionPlanScheduleReportService report data, ProductionQueueReportService
+ * export rows, QcReportDesignerProvider / ProductionEntryReportDesignerProvider
+ * fail-closed designer datasets, Catalog ProductReadService options); organization ids via
  * ProductionPlanRecordAdmissionService membership evidence.
  * Authorization: providers reuse their owner services' own scoping
  * (daily-order/plans rows are organization-filtered by those services);
@@ -34,6 +36,10 @@ final class ReportMergeService
         'manufacturing.material_management.overview',
         'manufacturing.daily_orders.overview',
         'manufacturing.production_plans.next_two_weeks',
+        'manufacturing.production_queue.overview',
+        'manufacturing.qcentries.overview',
+        'manufacturing.production_entries.overview',
+        'manufacturing.products.overview',
     ];
 
     private const PER_PROVIDER_CAP = 500;
@@ -74,7 +80,7 @@ final class ReportMergeService
             }
             $filters = self::effectiveFilters($perSourceFilters[$reportKey] ?? [], $globalFilters);
             try {
-                $output = self::providerRows($reportKey, $orgIds);
+                $output = self::providerRows($reportKey, $orgIds, $user, $filters);
             } catch (\Throwable) {
                 $output = null;
             }
@@ -335,9 +341,11 @@ final class ReportMergeService
 
     /**
      * @param array<int,int> $orgIds
+     * @param array<string,mixed>|null $user Actor for designer-provider admission (QC / production entries).
+     * @param array<string,string> $filters Effective per-source filters for the provider.
      * @return array{title:string,columns:array<string,string>,rows:array<int,array<string,mixed>>}|null
      */
-    private static function providerRows(string $reportKey, array $orgIds): ?array
+    private static function providerRows(string $reportKey, array $orgIds, ?array $user = null, array $filters = []): ?array
     {
         if ($reportKey === 'manufacturing.material_management.overview') {
             require_once APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Services/MaterialManagementService.php';
@@ -420,6 +428,146 @@ final class ReportMergeService
             return [
                 'title' => 'Production Plan Next Two Weeks',
                 'columns' => ['date' => 'Date', 'part' => 'Part', 'machine' => 'Machine', 'planned_qty' => 'Planned Qty', 'status' => 'Status'],
+                'rows' => $rows,
+            ];
+        }
+
+        if ($reportKey === 'manufacturing.production_queue.overview') {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionQueue/Services/ProductionQueueReportService.php';
+            $rows = [];
+            foreach ($orgIds as $orgId) {
+                foreach (\Plugins\ProductionQueue\Services\ProductionQueueReportService::exportRows($orgId) as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $machine = trim(trim((string)($row['machine_no'] ?? '')) . ' ' . trim((string)($row['machine_name'] ?? '')), ' -');
+                    $rows[] = [
+                        'date' => (string)($row['plan_date'] ?? ''),
+                        'part' => trim((string)($row['parts_name'] ?? '')),
+                        'machine' => $machine,
+                        'planned_qty' => $row['planned_qty'] ?? 0,
+                        'shortage' => $row['shortage_qty'] ?? 0,
+                        'coverage_pct' => $row['coverage_pct'] ?? 0,
+                        'status' => (string)($row['status'] ?? ''),
+                        '_date' => (string)($row['plan_date'] ?? ''),
+                        '_chart_label' => trim((string)($row['parts_name'] ?? '')),
+                        '_chart_value' => (float)($row['planned_qty'] ?? 0),
+                    ];
+                }
+            }
+            return [
+                'title' => 'Production Queue Report',
+                'columns' => ['date' => 'Date', 'part' => 'Part', 'machine' => 'Machine', 'planned_qty' => 'Planned Qty', 'shortage' => 'Shortage', 'coverage_pct' => 'Coverage %', 'status' => 'Status'],
+                'rows' => $rows,
+            ];
+        }
+
+        if ($reportKey === 'manufacturing.qcentries.overview') {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/QCEntries/Services/QcReportDesignerProvider.php';
+            $qcFilters = [];
+            if (($filters['date_from'] ?? '') !== '') {
+                $qcFilters['from'] = $filters['date_from'];
+            }
+            if (($filters['date_to'] ?? '') !== '') {
+                $qcFilters['to'] = $filters['date_to'];
+            }
+            $rows = [];
+            foreach ($orgIds as $orgId) {
+                $qcData = \Plugins\QCEntries\Services\QcReportDesignerProvider::provide([
+                    'organization_id' => $orgId,
+                    'user' => $user,
+                    'filters' => $qcFilters,
+                ]);
+                if (($qcData['ok'] ?? false) !== true) {
+                    continue;
+                }
+                foreach ((array)($qcData['rows'] ?? []) as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $qcDate = substr(trim((string)($row['inspection_at'] ?? '')), 0, 10);
+                    $rows[] = [
+                        'date' => $qcDate,
+                        'part' => trim((string)($row['parts_name'] ?? '')),
+                        'part_no' => (string)($row['parts_number'] ?? ''),
+                        'status' => (string)($row['quality_state'] ?? ''),
+                        'checked_qty' => $row['checked_qty'] ?? 0,
+                        'pass_qty' => $row['pass_qty'] ?? 0,
+                        'fail_qty' => $row['fail_qty'] ?? 0,
+                        '_date' => $qcDate,
+                        '_chart_label' => trim((string)($row['parts_name'] ?? '')),
+                        '_chart_value' => (float)($row['checked_qty'] ?? 0),
+                    ];
+                }
+            }
+            return [
+                'title' => 'QC Entries Report',
+                'columns' => ['date' => 'Date', 'part' => 'Part', 'part_no' => 'Part No', 'status' => 'Status', 'checked_qty' => 'Checked Qty', 'pass_qty' => 'Pass Qty', 'fail_qty' => 'Fail Qty'],
+                'rows' => $rows,
+            ];
+        }
+
+        if ($reportKey === 'manufacturing.production_entries.overview') {
+            require_once APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryReportDesignerProvider.php';
+            $peFilters = [];
+            if (($filters['date_from'] ?? '') !== '') {
+                $peFilters['from'] = $filters['date_from'];
+            }
+            if (($filters['date_to'] ?? '') !== '') {
+                $peFilters['to'] = $filters['date_to'];
+            }
+            if (($filters['status'] ?? '') !== '') {
+                $peFilters['status'] = $filters['status'];
+            }
+            $rows = [];
+            foreach ($orgIds as $orgId) {
+                $peData = \Plugins\ProductionEntries\Services\ProductionEntryReportDesignerProvider::provide([
+                    'organization_id' => $orgId,
+                    'user' => $user,
+                    'filters' => $peFilters,
+                ]);
+                if (($peData['ok'] ?? false) !== true) {
+                    continue;
+                }
+                foreach ((array)($peData['rows'] ?? []) as $row) {
+                    if (!is_array($row)) {
+                        continue;
+                    }
+                    $rows[] = [
+                        'date' => (string)($row['plan_date'] ?? ''),
+                        'part' => trim((string)($row['parts_name'] ?? '')),
+                        'part_no' => (string)($row['parts_number'] ?? ''),
+                        'planned_qty' => $row['planned_qty'] ?? 0,
+                        'posted_good' => $row['posted_good_qty'] ?? 0,
+                        'status' => (string)($row['status'] ?? ''),
+                        '_date' => (string)($row['plan_date'] ?? ''),
+                        '_chart_label' => trim((string)($row['parts_name'] ?? '')),
+                        '_chart_value' => (float)($row['posted_good_qty'] ?? 0),
+                    ];
+                }
+            }
+            return [
+                'title' => 'Production Entries Report',
+                'columns' => ['date' => 'Date', 'part' => 'Part', 'part_no' => 'Part No', 'planned_qty' => 'Planned Qty', 'posted_good' => 'Posted Good Qty', 'status' => 'Status'],
+                'rows' => $rows,
+            ];
+        }
+
+        if ($reportKey === 'manufacturing.products.overview') {
+            require_once APP_ROOT . '/apps/Catalog/Services/ProductReadService.php';
+            $rows = [];
+            foreach (\Apps\Catalog\Services\ProductReadService::optionsForScope($orgIds, []) as $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $rows[] = [
+                    'part' => trim((string)($row['parts_name'] ?? '')),
+                    'part_no' => (string)($row['parts_number'] ?? ''),
+                ];
+            }
+            return [
+                'title' => 'Parts Report',
+                'columns' => ['part' => 'Part', 'part_no' => 'Part No'],
                 'rows' => $rows,
             ];
         }

@@ -67,7 +67,20 @@
 .report-builder-merged-wrap th{white-space:nowrap}
 .report-builder-merged-wrap td{white-space:nowrap}
 .report-builder-merged-wrap td:first-child{white-space:normal;overflow-wrap:anywhere}
-.report-builder-merged-group td{font-weight:700;background:var(--shell-surface-subtle-bg)}
+/* Report builder main-area actions + cards view (Pass 386). */
+.report-builder-main-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.report-builder-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.report-builder-card{border:1px solid var(--style-border-soft);border-radius:10px;padding:10px;min-width:0}
+.report-builder-card h4{margin:0 0 8px}
+.report-builder-card dl{margin:0;display:flex;flex-direction:column;gap:4px}
+.report-builder-card dl>div{display:flex;justify-content:space-between;gap:10px}
+.report-builder-card dt{color:var(--muted)}
+.report-builder-card dd{margin:0;text-align:right;overflow-wrap:anywhere}
+@media print{
+  .report-builder-main-actions{display:none !important}
+  .report-builder-cards{grid-template-columns:1fr 1fr}
+  .report-builder-card{break-inside:avoid}
+}
 @media print{
   .report-builder-merged-wrap{overflow:visible}
   .report-builder-merged-wrap table{font-size:11px;min-width:0}

@@ -82,6 +82,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           <option value="stacked"<?= $layout === 'stacked' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_stacked')) ?></option>
           <option value="grid"<?= $layout === 'grid' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_grid')) ?></option>
           <option value="chart"<?= $layout === 'chart' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_chart')) ?></option>
+          <option value="cards"<?= $layout === 'cards' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_cards')) ?></option>
         </select>
       </label>
       <button type="submit" class="btn"><?= e($tt('reports.builder_apply')) ?></button>
@@ -92,6 +93,12 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
 
     <div class="report-builder-body">
       <main class="report-builder-main<?= ($mode === 'sections' && $layout === 'grid') ? ' report-builder-main--grid' : '' ?>">
+        <div class="report-builder-main-actions">
+          <button type="button" class="btn" id="reportBuilderPrintMain"><?= e($tt('reports.builder_print_save')) ?></button>
+          <?php if ($pdfUrl !== ''): ?>
+            <a class="btn" href="<?= e($pdfUrl) ?>" target="_blank" rel="noopener"><?= e($tt('reports.builder_pdf_save')) ?></a>
+          <?php endif; ?>
+        </div>
         <?php if ($mode === 'merged' && is_array($merged)): ?>
           <?php if (!empty($merged['notices']) || !empty($merged['unmapped'])): ?>
             <p class="muted"><?= e($tt('reports.builder_merged_notice_partial')) ?></p>
@@ -117,31 +124,39 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
                 <?php endforeach; ?>
               </section>
             <?php endforeach; ?>
-          <?php elseif (!empty($merged['rows'])): ?>
+          <?php elseif ($layout === 'cards' && !empty($merged['rows'])): ?>
             <?php $mergedColumnKeys = array_keys((array)($merged['columns'] ?? []));
               $mergedVisibleKeys = array_values(array_slice($mergedColumnKeys, 1)); ?>
+            <div class="report-builder-cards">
+              <?php foreach ((array)$merged['rows'] as $mergedRow): ?>
+                <article class="report-builder-card">
+                  <h4><?= e((string)($mergedRow['__source'] ?? '')) ?></h4>
+                  <dl>
+                    <?php foreach ($mergedVisibleKeys as $columnKey): ?>
+                      <?php $cardValue = $mergedRow[$columnKey] ?? '';
+                        if (is_scalar($cardValue) && (string)$cardValue !== ''): ?>
+                        <div><dt><?= e((string)($merged['columns'][$columnKey] ?? $columnKey)) ?></dt><dd><?= e((string)$cardValue) ?></dd></div>
+                      <?php endif; ?>
+                    <?php endforeach; ?>
+                  </dl>
+                </article>
+              <?php endforeach; ?>
+            </div>
+          <?php elseif (!empty($merged['rows'])): ?>
             <div class="report-builder-merged-wrap">
               <table>
                 <thead>
                   <tr>
-                    <?php foreach ($mergedVisibleKeys as $columnKey): ?>
-                      <th><?= e((string)($merged['columns'][$columnKey] ?? $columnKey)) ?></th>
+                    <?php foreach ((array)($merged['columns'] ?? []) as $columnKey => $label): ?>
+                      <th><?= e($columnKey === '__source' ? $tt('reports.builder_source_column') : (string)$label) ?></th>
                     <?php endforeach; ?>
                   </tr>
                 </thead>
                 <tbody>
-                  <?php $mergedLastSource = null; ?>
                   <?php foreach ((array)$merged['rows'] as $mergedRow): ?>
-                    <?php $mergedRowSource = (string)($mergedRow['__source'] ?? '');
-                      if ($mergedRowSource !== $mergedLastSource):
-                          $mergedLastSource = $mergedRowSource; ?>
-                      <tr class="report-builder-merged-group">
-                        <td colspan="<?= max(1, count($mergedVisibleKeys)) ?>"><?= e($mergedRowSource) ?></td>
-                      </tr>
-                    <?php endif; ?>
                     <tr>
-                      <?php foreach ($mergedVisibleKeys as $columnKey): ?>
-                        <td><?= e((string)($mergedRow[$columnKey] ?? '')) ?></td>
+                      <?php foreach (array_keys((array)($merged['columns'] ?? [])) as $columnKey): ?>
+                        <td><?= e(is_scalar($mergedRow[$columnKey] ?? '') ? (string)($mergedRow[$columnKey] ?? '') : '') ?></td>
                       <?php endforeach; ?>
                     </tr>
                   <?php endforeach; ?>
@@ -253,10 +268,12 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
   window.addEventListener('beforeprint', function () {
     frames.forEach(resize);
   });
-  var printButton = document.getElementById('reportBuilderPrint');
-  if (printButton) {
-    printButton.addEventListener('click', function () { window.print(); });
-  }
+  ['reportBuilderPrint', 'reportBuilderPrintMain'].forEach(function (id) {
+    var printButton = document.getElementById(id);
+    if (printButton) {
+      printButton.addEventListener('click', function () { window.print(); });
+    }
+  });
   var presetKey = 'odarehub.reportBuilderPresets.v1';
   function loadPresets() {
     try { return JSON.parse(localStorage.getItem(presetKey) || '{}') || {}; } catch (e) { return {}; }

@@ -112,10 +112,12 @@ $assert(!isset($series['Beta']), 'chart series omits sources without numeric cha
 // ── Professional polish (Pass 385): chips, grouped merged rows, chart tracks ──
 $assert(str_contains($css, '.report-builder-sources input[type="checkbox"]'), 'sources checkboxes are scoped-compact (Pass 385)');
 $assert(str_contains($css, 'report-builder-chart-track'), 'chart bars sit on visible tracks (Pass 385)');
-$assert(str_contains($css, 'report-builder-merged-group'), 'merged source group rows are styled (Pass 385)');
+$assert(str_contains($css, 'report-builder-cards') && str_contains($css, 'report-builder-main-actions'), 'cards view + main-area actions styled (Pass 386)');
 $assert(str_contains($viewSource, 'report-builder-chart-track') && str_contains($viewSource, 'builder_chart_all_zero'), 'chart view renders tracks + all-zero notice (Pass 385)');
 $assert(str_contains($viewSource, '<progress class="report-builder-chart-bar"') && !str_contains($viewSource, 'report-builder-chart-bar" style='), 'chart bars use native progress values without inline styles (Pass 385)');
-$assert(str_contains($viewSource, 'report-builder-merged-group'), 'merged table groups rows by source (Pass 385)');
+$assert(str_contains($viewSource, 'reports.builder_source_column'), 'merged view is ONE table with a Source column (Pass 386)');
+$assert(str_contains($viewSource, 'report-builder-main-actions') && str_contains($viewSource, 'reportBuilderPrintMain'), 'main area carries Print/PDF actions (Pass 386)');
+$assert(str_contains($viewSource, 'report-builder-cards') && str_contains($viewSource, 'builder_layout_cards'), 'cards view renders merged rows as cards (Pass 386)');
 foreach (['en', 'ja', 'ne'] as $locale) {
     $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
     $assert(str_contains($lang, "'reports.builder_chart_all_zero'"), $locale . ' catalog carries chart all-zero string');
@@ -133,6 +135,34 @@ foreach ([
         str_contains($planSource, 'data-machine-required') && str_contains($planSource, "select[name=\"production_by\"]"),
         'plan form twin toggles Machine marker by production_by: ' . basename($planView)
     );
+}
+
+// ── True single-table merge expansion + cards state (Pass 386) ──
+foreach ([
+    'manufacturing.production_queue.overview',
+    'manufacturing.qcentries.overview',
+    'manufacturing.production_entries.overview',
+    'manufacturing.products.overview',
+] as $providerKey) {
+    $assert(in_array($providerKey, \Apps\Shell\Services\ReportMergeService::providerKeys(), true), 'merged-mode provider registered: ' . $providerKey);
+}
+$cardsState = \Apps\Shell\Services\ReportHubService::builderState([
+    'state_submitted' => '1',
+    'sources' => ['manufacturing.material_management.overview'],
+    'mode' => 'merged',
+    'layout' => 'cards',
+], $sources);
+$assert($cardsState['layout'] === 'cards' && $cardsState['mode'] === 'merged', 'cards layout survives in merged mode');
+$sectionsCards = \Apps\Shell\Services\ReportHubService::builderState([
+    'state_submitted' => '1',
+    'sources' => ['manufacturing.material_management.overview'],
+    'mode' => 'sections',
+    'layout' => 'cards',
+], $sources);
+$assert($sectionsCards['layout'] === 'stacked', 'cards layout normalizes back to stacked in sections mode');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
+    $assert(str_contains($lang, "'reports.builder_layout_cards'") && str_contains($lang, "'reports.builder_source_column'"), $locale . ' catalog carries cards + source-column strings');
 }
 
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
