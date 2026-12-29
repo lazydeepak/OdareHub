@@ -8278,9 +8278,20 @@ Status: Pass 346 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 347 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
+
+- Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.
+- Verification: served login 200 / root 302, authenticated dashboard + Part Detail render; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); repo-layout PASS; PHPStan OK.
+
+Status: Pass 348 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Track 2 Manufacturing documentation — TECHNICALLY COMPLETE at `0c302866` (2026-12-28)
 
 - Closed on the reported zero-undocumented count (re-verified at closeout: 0). Documented exclusions preserved: views, lang catalogs, migrations/installers, routes/bootstrap files, and tests. Per-batch verification evidence (suites, served-bootstrap-loading, served pages, PHPStan/CS) preserved in Passes 333–342. Owner acceptance remains separate from technical completion. Outstanding queue retained unchanged (Core-gated Locale cleanup, deptrac environment, tablet, served-demo mutation acceptance, zero-reorder product decision, exception role semantics, `sbaio_*` rename, trigger-based Accounting). No further documentation churn; new work selected when a substantive eligible requirement becomes available.
+
+## Owner delegation recorded (2026-12-28, Relay 01f6a8271e7f4225adf8cdbf)
+
+- The Owner explicitly delegated decisions to the Planner and authorized the Worker to proceed under standing authority. Approved decisions recorded in the register (`OWNER-DELEGATION-20261228T172053Z`): (1) Locale cleanup — remove unused `app/locales/en_US.php` after zero-consumer confirmation; narrow Core approval for that cleanup only; preserve `app/Locale/` and plugin catalogs. (2) Materials reorder — effective threshold rule confirmed (zero = unconfigured, safety/minimum fallback). (3) Exception ownership — keep documented QC/Machine Leader mappings; Dispatch Leader only on actual dispatch-stage evidence, otherwise unknown. (4) `sbaio_*` physical names retained absent concrete benefit. (5) Accounting ownership retained until a real shared financial requirement. (6) Deptrac only if a concrete dependency-analysis gap warrants. (7) Browser acceptance via the isolated Playwright environment; served-demo mutations require a separately identified authorized account and target.
 
 Status: Track 2 Manufacturing documentation technically complete at `0c302866`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 

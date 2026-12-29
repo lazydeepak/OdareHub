@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 348 Locale cleanup under Owner delegation
+
+- Owner delegation recorded in the register and umbrella brief **before** implementation (`OWNER-DELEGATION-20261228T172053Z`): narrow Core approval for this cleanup only. Zero-consumer verification across static references, dynamic strings, bootstrap/plugin loading (`PluginManager` locale scan is for plugin dirs; Core loader reads `app/Locale/{lang}.php`), CI workflows, tests, and deployment paths — the only pointer was the uncalled `LocalizationService` default path (itself zero callers; missing file degrades to empty translations by design). Deleted `app/locales/en_US.php` (and the now-empty directory); `app/Locale/` and all plugin catalogs preserved. Governance decisions recorded alongside: reorder semantics confirmed (Pass 344), exception ownership mappings kept (Passes 345–346), `sbaio_*` names retained, Accounting ownership retained, Deptrac only on concrete gap, browser acceptance via isolated Playwright. Verified: served login 200, root 302→login, authenticated dashboard + Part Detail (localized) render; `served-bootstrap-loading` PASS (35/35); `manufacturing-e2e-cycle` PASS; repo-layout PASS (warnings 3→2); PHPStan clean.
+
+
 ## 2026-12-28 — Pass 347 Track 2 docblocks: Procurement batch (Track 2 COMPLETE)
 
 - Documentation-only: class-level contract headers for the final 4 undocumented Procurement classes (`ProcurementDashboardController`, `HostSurfaceContributionService`, `OperatorSurfaceContributionService`, `ProcurementOverviewService`). Re-scan confirms **0 undocumented Service/Controller classes across Manufacturing, SBAIO, Hospitality, Shell, Platform, Catalog, and Procurement** — Track 2 class-coverage criteria met (views/lang/migrations/routes/tests excluded by the documented criteria). Verified: `procurement-read-contract` PASS; `procurement-receipt-stock` PASS; `procurement-report-acceptance` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Procurement dashboard renders; PHPStan/CS clean. Diff is doc-only plus fixer blank-line normalization.
