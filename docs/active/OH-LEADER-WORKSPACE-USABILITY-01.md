@@ -8657,6 +8657,12 @@ Status: Pass 419 implemented and pushed directly on `main` (closeout records). C
 
 Status: Pass 420 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 422 — KPI entry-form browser verification (2026-12-29)
+
+- Relay 909659fb assignment executed read-only in disposable Playwright env (1280x900, bqadmin + bqplanner): fresh production-entry full form shows Timing details collapsed, rejected_qty empty, justified defaults (date today, Day shift, Draft); a server-rejected submit carrying timing values re-renders with the group auto-opened, values retained, and the error banner visible; overflow 0, no fatals in all states. All six criteria PASS with criterion-level evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md; ledger-kpi-entry-form suite PASS. No production code changed; staged env torn down. Technical completion recorded separately from Owner acceptance.
+
+Status: Pass 422 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

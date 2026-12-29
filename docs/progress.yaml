@@ -1115,7 +1115,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'QC evidence separation technically accepted by Planner (bounded slice); entry-form progressive disclosure implemented+qualified (probe 13/13). Remaining: browser verification only (shared environment blocker); Planner technical review of entry-form slice pending.'
+  next_action: 'Browser verification complete technically (Pass 422): fresh form collapsed + empty rejected_qty + justified defaults, carried-timing/error re-render reopens group with values retained (disposable Playwright, 1280x900); evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md. Prior slices Planner-accepted; broader KPI job technical acceptance pending Planner review of this slice, Owner acceptance separate. Remaining transfers (canonical alias links, /u navigation, P3 cosmetics) stay in brief.'
   provenance:
     derived_from: []
   extensions: {}

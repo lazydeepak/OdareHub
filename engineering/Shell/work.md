@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-29 — Pass 422 KPI entry-form browser verification (OH-KPI-SCOPE-UNIFICATION)
+
+- Disposable Playwright verification of production entry full-form progressive disclosure (1280x900, bqadmin fresh + bqplanner org-scoped flows): fresh Timing details collapsed, rejected_qty empty, defaults date=today/shift=Day/status=Draft; server-rejected submit (timing carried) re-renders details open with setup=15/changeover=7/downtime=5/exception retained and error banner visible; overflow 0, no fatals. All six assignment criteria PASS; no production code changed (behavior matches add.php $timingOpen contract). ledger-kpi-entry-form disposable suite PASS; builder probe 144/144; bootstrap-loading 35/35. Evidence: docs/active/OH-KPI-SCOPE-UNIFICATION.md browser-verification results. Staged env torn down.
+
 ## 2026-12-29 — Pass 421 Dark-mode audit closeout (Planner technically accepted)
 
 - Planner Relay a03fb8b6 accepts Pass 420 on reported evidence (76 checks, 3 fixes); independent host verification remains unconfirmed and Owner acceptance remains separate. Brief status updated to technically accepted with exclusions preserved (admin pages beyond Hub/Builder, kiosk/displays, preferences/account, mutation flows unverified). No audit repetition or cosmetic changes. Next eligible job selected: OH-KPI-SCOPE-UNIFICATION browser-verification remainder (release condition met by Pass 420-proven disposable Playwright pattern); implementation awaits Planner assignment.

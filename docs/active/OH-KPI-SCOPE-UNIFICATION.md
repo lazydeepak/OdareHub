@@ -507,3 +507,22 @@ Verification: ledger-kpi-entry-form 13/13 (rendered-form evidence in
 child workers + locale resolution en/ja/ne), leader-plan-intake 188/188.
 Remaining transferred items: canonical alias links, /u navigation,
 P3 cosmetics, dark-mode/small-viewport/displays browser items.
+
+## Browser-verification assignment (Relay 909659fb, 2026-12-29)
+
+Planner assignment accepted: close the outstanding browser-verification slice for the production entry full form's progressive disclosure, under standing delegation OWNER-DELEGATION-20261228T172053Z (verified in register). Scope: disposable Playwright qualification (isolated staged env, operator/admin roles) verifying (1) fresh form timing/exception <details> collapsed by default, (2) carried timing values reopen the group with values visible, (3) validation errors reopen the affected group, (4) fresh rejected_qty empty, (5) justified defaults only, (6) desktop renders without fatal/overflow/inaccessible controls. Verification of existing behavior only; fix only reproduced defects in the owning layer. No served-demo mutations (disposable env only), no Core/schema/permission changes. Results recorded below this assignment when executed.
+
+## Browser-verification results (Pass 422, 2026-12-29)
+
+Method: isolated Playwright Chromium (desktop 1280x900) against a staged disposable env (isolated source root + disposable MySQL + browser-qual seed), PHP built-in server; roles bqadmin (fresh-form defaults) and bqplanner (org-scoped submit flows). Route: `/apps/manufacturing/production-entries/add` (full form; `quick_update` unset) and `?organization_id=1` filter reload. Commands: staged env via `browser-qual/stage_env.sh` + `seed.php`, audit scripts via Playwright skill `run.js` (fresh/form-submit/server-reject variants), teardown after capture (server stopped, mysqld shut down, temp root removed). No served-demo mutations; the two successful submits landed only in the disposable DB.
+
+| Criterion | Expected | Actual (measured) | Verdict |
+|---|---|---|---|
+| 1. Fresh timing/exception collapsed | `<details>` holding setup/changeover/downtime/exception closed | `open=false` on the setup-bearing details (both admin fresh and planner org-filtered fresh); summary "Timing details (optional)" | PASS |
+| 2. Carried timing values reopen + visible | After submit carrying setup=15, changeover=7, downtime=5, exception note: group open, values retained | Details `open=true`; setup 15, changeover 7, downtime 5, exception text retained verbatim (DOM + screenshot) | PASS |
+| 3. Validation errors reopen affected group | Server rejection re-renders with error visible and group open | Server rejected (rejected_qty required, red banner visible in screenshot); timing details `open=true` on re-render | PASS |
+| 4. Fresh rejected_qty empty | No `0` prefill on fresh form | `value=""` on fresh loads (admin and planner) | PASS |
+| 5. Justified defaults only | Business date, Day shift, Draft status | production_date = today (2026-12-29 staged clock), shift = Day, status = Draft | PASS |
+| 6. Desktop render health | No fatal/overflow/inaccessible controls | `Fatal error` absent, document overflow 0 in all states | PASS |
+
+Notes: (a) HTML5 `required` blocks empty-machine/product submits client-side, so criterion 3 was exercised via server validation (`noValidate` submit with timing values and empty machine/part/rejected → server "Rejected quantity is required." with group reopened). (b) On that error re-render, produced/rejected display `0` (server old-input numeric coercion) — distinct from the fresh-form empty state in criterion 4, which holds. (c) Earlier probe attempts (produced=0, rejected>produced) were accepted by the server as Draft entries in the disposable DB, confirming creationStatus forces Draft; they were superseded by the server-rejection flow above. Regression: `ledger-kpi-entry-form` disposable suite PASS; builder probe 144/144; served-bootstrap-loading 35/35. No production code changed (verification of existing behavior; `add.php` $timingOpen lines 22–32 + details line 218 match observed behavior).
