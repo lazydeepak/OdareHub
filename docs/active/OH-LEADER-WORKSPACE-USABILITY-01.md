@@ -8625,6 +8625,12 @@ Status: Pass 414 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 415 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 416 — Slice D: Report Hub route-map drift protection (2026-12-29)
+
+- Planner Relay a157e0d0 implemented under standing delegation: runtime-evidence drift probe executes owner route registrations into the real Router and verifies all 65 hub-advertised actions (View/CSV/Print/PDF) resolve to registered GET bare paths; Procurement category-dependent export assertively absent; Machines legacy routes asserted. Registered as static suite `report-hub-route-drift`. Measured: normal 69/69 PASS exit 0; `--inject-invalid` negative FAILs synthetic mapping exit 1; runner integration SUITE PASS; builder/hub probes + bootstrap-loading green; gates PASS; live Machines canonical still 200. No mapping defects found beyond F1 (already fixed). Inventory §9 prepares Slice E decision (E1 explicit single-source recommended vs E2 multi-section) — no runtime behavior changed pending agreement.
+
+Status: Pass 416 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.
