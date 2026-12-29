@@ -377,6 +377,7 @@ return [
     'reports.builder_view_type' => 'दृश्य',
     'reports.builder_layout_stacked' => 'ठाडो',
     'reports.builder_layout_grid' => 'ग्रिड',
+    'reports.builder_layout_chart' => 'चार्ट',
     'reports.builder_apply' => 'लागू गर्नुहोस्',
     'reports.builder_pdf_save' => 'PDF / सेभ',
     'reports.builder_global_filters' => 'सबै स्रोतहरू',

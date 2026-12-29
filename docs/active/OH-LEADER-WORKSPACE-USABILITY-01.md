@@ -8536,6 +8536,13 @@ Status: Pass 382 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 383 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 384 — Report builder chart view type (2026-12-29)
+
+- Chart mode completes the builder plan: layout=chart (merged mode only; sections normalizes to stacked) renders per-source CSS bar charts from provider chart values (materials net-need, order qty, planned qty; top 12 per source, same filters as the table), included in server PDF and print (color-exact). Pure chartSeriesFromOutputs extraction.
+- Verification: builder probe 33/33; served-bootstrap-loading PASS (35/35); Studio boundary gate PASS; PHPStan/CS clean; live chart render verified (8 bars, no fatal).
+
+Status: Pass 384 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 381 — Migration 006 executed on served demo (2026-12-29)
 
 - Applied `006_stage_sourcing.sql` to identified target `odarehub_demo` after per-table backup (stamp 20261229_152659): production_by/processing_by/dispatch_by added, rows unchanged (12), rollback documented. Stage sourcing now persists on served admin create/update paths; live add-plan page verified post-migration. No served data mutation beyond the additive schema change.

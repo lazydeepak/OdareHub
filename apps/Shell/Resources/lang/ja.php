@@ -377,6 +377,7 @@ return [
     'reports.builder_view_type' => '表示',
     'reports.builder_layout_stacked' => '縦積み',
     'reports.builder_layout_grid' => 'グリッド',
+    'reports.builder_layout_chart' => 'グラフ',
     'reports.builder_apply' => '適用',
     'reports.builder_pdf_save' => 'PDF / 保存',
     'reports.builder_global_filters' => 'すべてのソース',

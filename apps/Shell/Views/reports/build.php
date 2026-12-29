@@ -81,6 +81,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
         <select name="layout">
           <option value="stacked"<?= $layout === 'stacked' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_stacked')) ?></option>
           <option value="grid"<?= $layout === 'grid' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_grid')) ?></option>
+          <option value="chart"<?= $layout === 'chart' ? ' selected' : '' ?>><?= e($tt('reports.builder_layout_chart')) ?></option>
         </select>
       </label>
       <button type="submit" class="btn"><?= e($tt('reports.builder_apply')) ?></button>
@@ -95,7 +96,25 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           <?php if (!empty($merged['notices']) || !empty($merged['unmapped'])): ?>
             <p class="muted"><?= e($tt('reports.builder_merged_notice_partial')) ?></p>
           <?php endif; ?>
-          <?php if (!empty($merged['rows'])): ?>
+          <?php if ($layout === 'chart' && !empty($merged['chartSeries']) && is_array($merged['chartSeries'])): ?>
+            <?php foreach ($merged['chartSeries'] as $chartTitle => $chartPoints): ?>
+              <?php $chartMax = 0.0;
+                foreach ((array)$chartPoints as $chartPoint) {
+                    $chartMax = max($chartMax, (float)($chartPoint['value'] ?? 0));
+                } ?>
+              <section>
+                <h3><?= e((string)$chartTitle) ?></h3>
+                <?php foreach ((array)$chartPoints as $chartPoint): ?>
+                  <?php $chartWidth = $chartMax > 0 ? round(((float)$chartPoint['value'] / $chartMax) * 100, 1) : 0.0; ?>
+                  <div class="report-builder-chart-row">
+                    <span class="report-builder-chart-label"><?= e((string)($chartPoint['label'] ?? '')) ?></span>
+                    <span class="report-builder-chart-bar" style="width: <?= e((string)$chartWidth) ?>%"></span>
+                    <span><?= number_format((float)($chartPoint['value'] ?? 0), 2) ?></span>
+                  </div>
+                <?php endforeach; ?>
+              </section>
+            <?php endforeach; ?>
+          <?php elseif (!empty($merged['rows'])): ?>
             <div class="report-builder-merged-wrap">
               <table>
                 <thead>

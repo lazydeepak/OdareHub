@@ -81,5 +81,33 @@ $assert(!isset($merged['rows'][0]['_date']), 'internal underscore keys are dropp
 $assert(in_array('manufacturing.material_management.overview', \Apps\Shell\Services\ReportMergeService::providerKeys(), true), 'materials is a merged-mode pilot provider');
 $assert(in_array('manufacturing.production_plans.next_two_weeks', \Apps\Shell\Services\ReportMergeService::providerKeys(), true), 'production plans is a merged-mode pilot provider');
 
+// ── Chart layout normalization + series extraction (Pass 384) ──
+$chartState = \Apps\Shell\Services\ReportHubService::builderState([
+    'state_submitted' => '1',
+    'sources' => ['manufacturing.material_management.overview'],
+    'mode' => 'merged',
+    'layout' => 'chart',
+], $sources);
+$assert($chartState['layout'] === 'chart' && $chartState['mode'] === 'merged', 'chart layout survives in merged mode');
+$sectionsChart = \Apps\Shell\Services\ReportHubService::builderState([
+    'state_submitted' => '1',
+    'sources' => ['manufacturing.material_management.overview'],
+    'mode' => 'sections',
+    'layout' => 'chart',
+], $sources);
+$assert($sectionsChart['layout'] === 'stacked', 'chart layout normalizes back to stacked in sections mode');
+
+$series = \Apps\Shell\Services\ReportMergeService::chartSeriesFromOutputs([
+    'a' => ['title' => 'Alpha', 'rows' => [
+        ['_chart_label' => 'One', '_chart_value' => 5],
+        ['_chart_label' => 'Two', '_chart_value' => 'not-numeric'],
+        ['_chart_label' => 'Three', '_chart_value' => 2.5],
+    ]],
+    'b' => ['title' => 'Beta', 'rows' => [['qty' => 9]]],
+]);
+$assert(isset($series['Alpha']) && count($series['Alpha']) === 2, 'chart series keeps numeric points only, grouped by source title');
+$assert(($series['Alpha'][0]['value'] ?? null) === 5.0 && ($series['Alpha'][1]['value'] ?? null) === 2.5, 'chart series preserves numeric values in provider order');
+$assert(!isset($series['Beta']), 'chart series omits sources without numeric chart values');
+
 echo "\nReport hub builder probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

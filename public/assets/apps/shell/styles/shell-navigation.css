@@ -42,6 +42,11 @@
   .report-builder-frame{border:0;height:auto !important}
 }
 
+/* Report builder chart view (Pass 384): per-source CSS bars from merged values. */
+.report-builder-chart-row{display:grid;grid-template-columns:minmax(120px,220px) 1fr 70px;gap:8px;align-items:center;margin:4px 0}
+.report-builder-chart-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.report-builder-chart-bar{display:block;height:14px;border-radius:4px;background:var(--accent);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+
 /* Report builder v2 (Pass 383): per-source filter groups + merged table. */
 .report-builder-filter-group{border:1px solid var(--style-border-soft);border-radius:10px;padding:8px}
 .report-builder-filter-group > summary{cursor:pointer;font-weight:700;margin-bottom:6px}

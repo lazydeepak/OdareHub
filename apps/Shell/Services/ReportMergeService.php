@@ -90,6 +90,7 @@ final class ReportMergeService
         return [
             'columns' => $aligned['columns'],
             'rows' => $aligned['rows'],
+            'chartSeries' => self::chartSeriesFromOutputs($outputs),
             'unmapped' => $unmapped,
             'notices' => $notices,
             'truncated' => $aligned['truncated'],
@@ -142,6 +143,44 @@ final class ReportMergeService
     }
 
     /**
+     * Per-source chart series from provider outputs (pure, Pass 384).
+     *
+     * Providers attach _chart_label/_chart_value per row; series keep the
+     * first 12 numeric entries per source in provider order. Sources
+     * without numeric chart values are omitted.
+     *
+     * @param array<string,array{title:string,rows:array<int,array<string,mixed>>}> $outputs
+     * @return array<string,array<int,array{label:string,value:float}>>
+     */
+    public static function chartSeriesFromOutputs(array $outputs): array
+    {
+        $series = [];
+        foreach ($outputs as $output) {
+            $title = (string)($output['title'] ?? '');
+            if ($title === '') {
+                continue;
+            }
+            $points = [];
+            foreach ((array)($output['rows'] ?? []) as $row) {
+                if (!is_array($row) || !is_numeric($row['_chart_value'] ?? null)) {
+                    continue;
+                }
+                $points[] = [
+                    'label' => (string)($row['_chart_label'] ?? ''),
+                    'value' => (float)$row['_chart_value'],
+                ];
+                if (count($points) >= 12) {
+                    break;
+                }
+            }
+            if ($points !== []) {
+                $series[$title] = $points;
+            }
+        }
+        return $series;
+    }
+
+    /**
      * Standalone HTML document for the PDF endpoint: merged table when
      * available, otherwise the selected-report listing. Escaped throughout.
      *
@@ -177,6 +216,24 @@ final class ReportMergeService
                 $html .= '</tr>';
             }
             $html .= '</tbody></table>';
+        }
+
+        $chartSeries = is_array($merged['chartSeries'] ?? null) ? $merged['chartSeries'] : [];
+        if (($state['layout'] ?? '') === 'chart' && $chartSeries !== []) {
+            $html .= '<h2>Chart</h2>';
+            foreach ($chartSeries as $chartTitle => $points) {
+                $html .= '<h3>' . $esc($chartTitle) . '</h3>';
+                $max = 0.0;
+                foreach ($points as $point) {
+                    $max = max($max, (float)$point['value']);
+                }
+                foreach ($points as $point) {
+                    $width = $max > 0 ? round(((float)$point['value'] / $max) * 100, 1) : 0.0;
+                    $html .= '<div style="margin:2px 0"><span>' . $esc($point['label']) . '</span> '
+                        . '<span style="display:inline-block;height:10px;background:#3366aa;width:' . $esc($width) . '%"></span> '
+                        . '<span>' . $esc(number_format((float)$point['value'], 2)) . '</span></div>';
+                }
+            }
         }
 
         $html .= '<h2>Selected reports</h2><ul>';
@@ -298,6 +355,8 @@ final class ReportMergeService
                     'suggested_order' => (float)($row['suggested_order_qty'] ?? 0) > 0 ? $row['suggested_order_qty'] : '',
                     'order_by' => $row['suggested_order_by'] ?? '',
                     '_date' => (string)($row['trace_shortage_date'] ?? ''),
+                    '_chart_label' => trim((string)($row['material_number'] ?? '') . ' ' . (string)($row['material_name'] ?? '')),
+                    '_chart_value' => (float)($row['net_need_30_qty'] ?? 0),
                 ];
             }
             return [
@@ -324,6 +383,8 @@ final class ReportMergeService
                         'shortage' => $row['shortage_qty'] ?? 0,
                         'status' => (string)($row['coverage_status'] ?? ''),
                         '_date' => $date,
+                        '_chart_label' => trim((string)($row['parts_name'] ?? '')),
+                        '_chart_value' => (float)($row['qty'] ?? 0),
                     ];
                 }
             }
@@ -351,6 +412,8 @@ final class ReportMergeService
                         'planned_qty' => $row['planned_qty'] ?? 0,
                         'status' => (string)($row['status'] ?? ''),
                         '_date' => (string)($row['plan_date'] ?? ''),
+                        '_chart_label' => trim((string)($row['parts_name'] ?? '')),
+                        '_chart_value' => (float)($row['planned_qty'] ?? 0),
                     ];
                 }
             }

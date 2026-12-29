@@ -146,11 +146,14 @@ final class ReportHubService
             $perSourceFilters[$selectedKey] = $filterSet($rawPerSource[$selectedKey] ?? []);
         }
 
+        $mode = (($get['mode'] ?? '') === 'merged') ? 'merged' : 'sections';
         return [
             'sources' => $sources,
             'selectedKeys' => $selectedKeys,
-            'mode' => (($get['mode'] ?? '') === 'merged') ? 'merged' : 'sections',
-            'layout' => (($get['layout'] ?? '') === 'grid') ? 'grid' : 'stacked',
+            'mode' => $mode,
+            'layout' => ($mode === 'merged' && (($get['layout'] ?? '') === 'chart'))
+                ? 'chart'
+                : ((($get['layout'] ?? '') === 'grid') ? 'grid' : 'stacked'),
             'globalFilters' => $filterSet($get),
             'perSourceFilters' => $perSourceFilters,
         ];

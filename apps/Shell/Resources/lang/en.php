@@ -377,6 +377,7 @@ return [
     'reports.builder_view_type' => 'View',
     'reports.builder_layout_stacked' => 'Stacked',
     'reports.builder_layout_grid' => 'Grid',
+    'reports.builder_layout_chart' => 'Chart',
     'reports.builder_apply' => 'Apply',
     'reports.builder_pdf_save' => 'PDF / Save',
     'reports.builder_global_filters' => 'All sources',
