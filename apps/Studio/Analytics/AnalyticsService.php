@@ -1,10 +1,23 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Analytics;
 
 require_once __DIR__ . '/AnalyticsRepository.php';
 
+/**
+ * Responsibility: Read-only generated-app analytics projections (efficiency
+ * score, top performers, alerts, trends, manufacturing intelligence,
+ * recommendations) for one app key.
+ * Layer: Apps\Studio\Analytics (instance service over AnalyticsRepository).
+ * Dependencies: AnalyticsRepository (same directory, required above).
+ * Authorization: none inside — callers gate Studio access; this service
+ * only reads repository aggregates and never writes.
+ * Key Side Effects: none (pure reads/arithmetic). Scores and alert
+ * thresholds are display heuristics, not SLA or authorization guarantees.
+ * Tables: read via AnalyticsRepository (generated-app orders/audit family).
+ */
 final class AnalyticsService
 {
     private AnalyticsRepository $repo;

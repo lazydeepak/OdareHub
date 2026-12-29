@@ -1,8 +1,21 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Authorization;
 
+/**
+ * Responsibility: Studio entity/action authorization matrix + role
+ * resolution for Studio workflows.
+ * Layer: Apps\Studio\Authorization (static, config-driven).
+ * Dependencies: PermissionMatrix.php (same directory).
+ * Authorization: fail-closed — empty entity/action, missing matrix
+ * entries, and unrecognized roles deny/viewer. user.role wins when
+ * present (invalid -> viewer); authority_role mapping (platform_admin/
+ * app_admin -> admin, app_user -> operator) applies only when role is absent.
+ * Key Side Effects: none (pure config/context reads). Grants Studio-tool
+ * access only; runtime app permissions remain ACL-owned outside Studio.
+ */
 final class StudioAuthorizationService
 {
     /**

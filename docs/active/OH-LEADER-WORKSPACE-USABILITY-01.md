@@ -8410,6 +8410,14 @@ Status: Pass 364 closeout recorded. Code comments + indexing milestone technical
 
 Status: Pass 365 implemented and pushed directly on `main`. Code comments + indexing milestone technically complete (Pass 364; Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 366 — Studio class-gap docblocks (2026-12-29)
+
+- Documentation-only: class contracts for 6 Studio classes (Analytics, Authorization, SchemaGovernance, SpecialEffectsRegistry, Workflow, empty CustomizationStudioController placeholder); index undocumented classes 32 -> 26. No behavior/routes/schema/loading changes.
+- Verification: SpecialEffects probe 138/138; `studio-controller-http` PASS; served-bootstrap-loading PASS (35/35); Studio boundary gate PASS; PHPStan/CS clean.
+- Next: platform class gaps (7 services).
+
+Status: Pass 366 implemented and pushed directly on `main`. Code comments + indexing milestone technically complete (Pass 364; Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

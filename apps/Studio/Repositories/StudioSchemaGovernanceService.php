@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Repositories;
@@ -7,6 +8,19 @@ use App\Core\DB;
 
 require_once APP_ROOT . '/app/Core/DB.php';
 
+/**
+ * Responsibility: Versioned schema governance for Studio-generated apps
+ * (per-app orders/parts/audit tables, sequential migrations to the
+ * target version, audit logging, JSON schema registry).
+ * Layer: Apps\Studio\Repositories (static DDL/audit service).
+ * Dependencies: App\Core\DB; registry storage/appstudio/schema_registry.json.
+ * Authorization: none inside — callers own Studio access/CSRF; app keys
+ * are sanitized (lowercase snake, max 32 chars, default fallback) before
+ * any table-name derivation.
+ * Key Side Effects: DDL (create/migrate), registry persistence, audit
+ * inserts (action/entity whitelisted, payload sanitized).
+ * Tables: studio_<app>_orders, studio_<app>_parts, studio_<app>_audit_log.
+ */
 final class StudioSchemaGovernanceService
 {
     private const TARGET_VERSION = 5;

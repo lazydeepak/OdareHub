@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Effects\SpecialEffects\Application;
@@ -9,6 +10,21 @@ use Apps\Studio\Tools\CustomizationStudio\Diagnose\StyleCompliance\Services\Styl
 require_once APP_ROOT . '/apps/Shell/Services/StyleRegistryService.php';
 require_once APP_ROOT . '/apps/Studio/Tools/CustomizationStudio/Diagnose/StyleCompliance/Services/StyleComplianceScannerService.php';
 
+/**
+ * Responsibility: Customization Studio Special Effects workspace model —
+ * compatibility resolution, effect profiles/readiness, isolated preview
+ * state, future-controls contracts, appearance audit, and style-compliance handoffs.
+ * Layer: Apps\Studio\Tools\CustomizationStudio\Effects\SpecialEffects\Application (static, read-only model builder).
+ * Dependencies: Shell StyleRegistryService, StyleComplianceScannerService;
+ * reads compiled public/assets/theme.css.
+ * Authorization: none inside — Studio tool access is the caller's gate;
+ * this service never activates effects at runtime.
+ * Key Side Effects: none mutating (verified: no file/DB writes). The
+ * safety_contract declares preview isolated GET-only/non-persistent
+ * (write_enabled=false, no mutation endpoint, no snapshot/rollback/
+ * persistent settings); future_* contracts are proposals requiring
+ * separate governed apply workflows.
+ */
 final class SpecialEffectsRegistryService
 {
     private const COMPILED_THEME_ASSET = APP_ROOT . '/public/assets/theme.css';
@@ -32,8 +48,7 @@ final class SpecialEffectsRegistryService
         string $scanScope = StyleComplianceScannerService::SCOPE_OWNER,
         string $scanOwner = 'Studio',
         array $previewQuery = []
-    ): array
-    {
+    ): array {
         $runtimeContract = self::resolveCompatibility($combinedPreference, $effectsEnabled, $motionMode);
         $compiledCss = self::readCompiledThemeCss();
         $profiles = self::effectProfiles();
@@ -250,7 +265,7 @@ final class SpecialEffectsRegistryService
     public static function renderPreviewDocument(array $query): string
     {
         $state = self::previewStateFromQuery($query);
-        $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+        $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
         $palette = (string)$state['rendered_palette'];
         $style = (string)$state['rendered_color_style'];
         $preference = (string)$state['preview_palette_mode'] . '-' . self::styleKeyFromEffectProfile((string)$state['preview_effect_profile']);
@@ -1346,7 +1361,7 @@ final class SpecialEffectsRegistryService
             'missing_in_special_effects' => count($missing),
             'unexpected_in_special_effects' => count($unexpected),
             'excluded_by_adapter' => count($excluded),
-            'unmapped_category_records' => count(array_filter($displayed, static fn(array $row): bool => (string)($row['effect_category'] ?? '') === 'review_required')),
+            'unmapped_category_records' => count(array_filter($displayed, static fn (array $row): bool => (string)($row['effect_category'] ?? '') === 'review_required')),
             'parity_status' => ($matching === count($style) && count($style) === count($displayed) && $excluded === []) ? 'exact' : 'difference',
             'context_message' => 'Handoff comparison uses one matching scope and owner.',
             'difference_rows' => $diagnostics,
@@ -1386,7 +1401,7 @@ final class SpecialEffectsRegistryService
             ['reduced_motion_enforcement', 'Reduced-motion enforcement', 'accessibility_runtime', 'system_owned', 'remove_or_minimize_motion', 'runtime_resolver_future_owner'],
         ];
 
-        return array_map(static fn(array $row): array => [
+        return array_map(static fn (array $row): array => [
             'control_id' => $row[0],
             'label' => $row[1],
             'scope' => $row[2],
@@ -1864,7 +1879,7 @@ CSS;
         foreach ($blockedBy as $blocked) {
             $parts[] = (string)$blocked;
         }
-        return trim(implode(' ', array_filter($parts, static fn(string $v): bool => $v !== '')));
+        return trim(implode(' ', array_filter($parts, static fn (string $v): bool => $v !== '')));
     }
 
     private static function fallbackRequirement(string $category): string

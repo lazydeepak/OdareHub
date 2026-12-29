@@ -8,6 +8,18 @@ use Apps\Studio\Authorization\StudioAuthorizationService;
 
 require_once __DIR__ . '/../Authorization/StudioAuthorizationService.php';
 
+/**
+ * Responsibility: Studio-owned workflow vocabulary — config-driven entity
+ * state/transition checks with per-transition role gates for Studio tools.
+ * Layer: Apps\Studio\Workflow (static, config-driven).
+ * Dependencies: WorkflowConfig.php (same directory);
+ * StudioAuthorizationService for role resolution.
+ * Authorization: fail-closed — unknown entities/states, empty normalized
+ * states, unlisted transitions, and role mismatches all deny. This is the
+ * Studio tool-workflow vocabulary only, distinct from the Core
+ * WorkflowTransitionEngine that governs runtime entity lifecycles.
+ * Key Side Effects: none (pure config/context reads).
+ */
 final class WorkflowService
 {
     /**
