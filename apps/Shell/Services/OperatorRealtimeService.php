@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Shell\Services;
@@ -13,16 +14,16 @@ use Apps\Platform\Services\UserAssignmentContext;
 
 /**
  * Operator Realtime Service
- * 
+ *
  * WebSocket message handler for operator layer real-time KPI updates.
  * Manages operator subscriptions and broadcasts KPI changes.
- * 
+ *
  * Features:
  * - Per-operator-per-view subscription tracking
  * - CSRF token validation on connect
  * - KPI data fetching via OperatorRealtimeKpiProvider
  * - Graceful fallback (WebSocket optional)
- * 
+ *
  * Usage (from bin/operator-realtime-server):
  *   $realtime = new OperatorRealtimeService();
  *   $app = new WsServer($realtime);
@@ -33,7 +34,7 @@ final class OperatorRealtimeService implements MessageComponentInterface
 {
     /** @var SplObjectStorage<ConnectionInterface, array{username: string, view: string, prefs: array}> */
     private SplObjectStorage $clients;
-    
+
     private OperatorRealtimeKpiProvider $kpiProvider;
     private OperatorRealtimeCacheManager $cacheManager;
 
@@ -83,7 +84,7 @@ final class OperatorRealtimeService implements MessageComponentInterface
             'auth_token' => $auth,
             'session_cookie' => $cookieHeader,
             'prefs' => [
-                'refresh_interval_ms' => 5000,
+                'refresh_interval_ms' => 60000,
                 'kpi_keys' => ['summary', 'critical_orders'],
             ],
             'last_heartbeat' => time(),
@@ -383,7 +384,7 @@ final class OperatorRealtimeService implements MessageComponentInterface
         // For each group, fetch KPI once and broadcast to all
         foreach ($groups as $key => $conns) {
             [$view, $username] = explode(':', $key);
-            
+
             try {
                 // Get first connection to extract preferences
                 $firstMeta = $this->clients->offsetGet($conns[0]);

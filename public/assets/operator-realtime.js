@@ -54,13 +54,21 @@ class OperatorRealtimeClient {
     this._state = {
       lastKpiUpdate: null,
       preferences: {
-        refresh_interval_ms: 5000,
+        // Pass 374: 60s fallback (was 5s — reload loop hammered the server
+        // whenever the realtime endpoint was unreachable in this environment).
+        refresh_interval_ms: 60000,
         kpi_keys: ['summary', 'critical_orders'],
       },
     };
 
     // Load persisted preferences
     this.loadPreferences();
+
+    // Pass 374: migrate the legacy 5s auto-refresh fallback to 60s for
+    // returning users whose stored preferences predate the new default.
+    if (this._state.preferences.refresh_interval_ms === 5000) {
+      this._state.preferences.refresh_interval_ms = 60000;
+    }
   }
 
   // Session circuit breaker: once reconnect attempts are exhausted the

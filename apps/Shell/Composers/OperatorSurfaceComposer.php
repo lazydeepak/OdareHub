@@ -726,37 +726,42 @@ final class OperatorSurfaceComposer
             'manufacturing_available' => $hasManufacturing,
             'common_home_tiles' => $commonHomeTiles,
             'dashboard_tiles' => $tiles,
-            'daily_order_chart' => $hasManufacturing ? $this->buildDailyOrderChartData() : $this->emptyDailyOrderChartData(),
-            'overview_cards' => $hasManufacturing ? $this->buildOverviewCards($allTiles) : [],
+            // Lazy focus data (Pass 374): build only the requested focus (plus
+            // dashboard essentials above); other keys keep the [] shape views
+            // already treat as empty. Fulfillment shares preparation/dispatch data.
+            'daily_order_chart' => ($hasManufacturing && $isDashboardSurface) ? $this->buildDailyOrderChartData() : $this->emptyDailyOrderChartData(),
+            'overview_cards' => ($hasManufacturing && $isDashboardSurface) ? $this->buildOverviewCards($allTiles) : [],
             'critical_title' => $this->tr('operator.critical.title', 'Critical Items'),
-            'critical_cards' => $hasManufacturing ? [
+            'critical_cards' => ($hasManufacturing && $requestedFocus === 'critical') ? [
                 $this->buildCriticalPartsDetailData(),
                 $this->buildCriticalZairyoDetailData(),
             ] : [],
             'recent_activity' => $recentActivity,
-            'parts_table' => OperatorPartsWorkspaceService::getPartsTable(
-                is_array($this->context['operator_user'] ?? null) ? $this->context['operator_user'] : null,
-                $currentQuery
-            ),
-            'part_detail_focus' => $hasManufacturing ? $this->buildPartDetailFocusData() : [],
-            'production_focus' => $hasManufacturing ? $this->buildProductionFocusData() : [],
-            'processing_focus' => $hasManufacturing ? $this->buildProcessingFocusData() : [],
-            'preparation_focus' => $hasManufacturing ? $this->buildPreparationFocusData() : [],
-            'dispatch_focus' => $hasManufacturing ? $this->buildDispatchFocusData() : [],
-            'dispatch_detail_focus' => $hasManufacturing ? $this->buildDispatchDetailFocusData() : [],
-            'orders_focus'    => $hasManufacturing ? $this->buildOrdersFocusData() : [],
-            'demand_focus'    => $hasManufacturing ? $this->buildDemandFocusData() : [],
-            'coverage_focus'  => $hasManufacturing ? $this->buildCoverageFocusData() : [],
-            'qc_focus'        => $hasManufacturing ? $this->buildQcFocusData() : [],
-            'dispatch_adapter_focus' => $hasManufacturing ? $this->buildDispatchAdapterFocusData() : [],
-            'machines_focus'  => $hasManufacturing ? $this->buildMachinesFocusData() : [],
-            'assembly_focus'  => $hasManufacturing ? $this->buildAssemblyFocusData() : [],
-            'materials_focus' => $hasManufacturing ? $this->buildMaterialsFocusData() : [],
-            'impact_focus' => $hasManufacturing ? $this->buildImpactFocusData() : [],
+            'parts_table' => in_array($requestedFocus, ['parts', 'parts-detail'], true)
+                ? OperatorPartsWorkspaceService::getPartsTable(
+                    is_array($this->context['operator_user'] ?? null) ? $this->context['operator_user'] : null,
+                    $currentQuery
+                )
+                : [],
+            'part_detail_focus' => ($hasManufacturing && $requestedFocus === 'parts-detail') ? $this->buildPartDetailFocusData() : [],
+            'production_focus' => ($hasManufacturing && $requestedFocus === 'production') ? $this->buildProductionFocusData() : [],
+            'processing_focus' => ($hasManufacturing && $requestedFocus === 'processing') ? $this->buildProcessingFocusData() : [],
+            'preparation_focus' => ($hasManufacturing && in_array($requestedFocus, ['preparation', 'fulfillment'], true)) ? $this->buildPreparationFocusData() : [],
+            'dispatch_focus' => ($hasManufacturing && in_array($requestedFocus, ['dispatch', 'fulfillment'], true)) ? $this->buildDispatchFocusData() : [],
+            'dispatch_detail_focus' => ($hasManufacturing && $requestedFocus === 'dispatch-detail') ? $this->buildDispatchDetailFocusData() : [],
+            'orders_focus'    => ($hasManufacturing && $requestedFocus === 'orders') ? $this->buildOrdersFocusData() : [],
+            'demand_focus'    => ($hasManufacturing && $requestedFocus === 'demand') ? $this->buildDemandFocusData() : [],
+            'coverage_focus'  => ($hasManufacturing && $requestedFocus === 'coverage') ? $this->buildCoverageFocusData() : [],
+            'qc_focus'        => ($hasManufacturing && $requestedFocus === 'qc') ? $this->buildQcFocusData() : [],
+            'dispatch_adapter_focus' => ($hasManufacturing && $requestedFocus === 'dispatch-adapter') ? $this->buildDispatchAdapterFocusData() : [],
+            'machines_focus'  => ($hasManufacturing && $requestedFocus === 'machines') ? $this->buildMachinesFocusData() : [],
+            'assembly_focus'  => ($hasManufacturing && $requestedFocus === 'assembly') ? $this->buildAssemblyFocusData() : [],
+            'materials_focus' => ($hasManufacturing && $requestedFocus === 'materials') ? $this->buildMaterialsFocusData() : [],
+            'impact_focus' => ($hasManufacturing && $requestedFocus === 'impact') ? $this->buildImpactFocusData() : [],
             'notifications_focus' => $notificationsFocus,
             'messages_focus' => $messagesFocus,
-            'handoff_focus' => $hasManufacturing ? $this->buildHandoffFocusData() : [],
-            'handoff_production_context' => $hasManufacturing ? $this->buildHandoffProductionContext() : [],
+            'handoff_focus' => ($hasManufacturing && $requestedFocus === 'handoff') ? $this->buildHandoffFocusData() : [],
+            'handoff_production_context' => ($hasManufacturing && $requestedFocus === 'handoff') ? $this->buildHandoffProductionContext() : [],
             'preferences_focus' => $this->buildPreferencesFocusData(),
             'tasks_focus'     => $tasksFocus,
             'worker_work' => $workerWork,
@@ -2172,7 +2177,7 @@ final class OperatorSurfaceComposer
         unset($__focusApp); ?>
     <?php if (!empty($data['realtime_enabled'])): ?>
     <link rel="stylesheet" href="/assets/operator-realtime.css?v=1">
-    <script src="/assets/operator-realtime.js?v=2" defer></script>
+    <script src="/assets/operator-realtime.js?v=3" defer></script>
     <?php endif; ?>
     <!-- Service Worker registration (Phase 9 — offline support for /u/ pages) -->
     <script>

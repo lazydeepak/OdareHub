@@ -8471,6 +8471,13 @@ Status: Pass 372 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 373 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 374 — Operator page-speed lazy focus data (2026-12-29)
+
+- Speed fix: OperatorSurfaceComposer now builds only the requested focus dataset (fulfillment-shared preparation/dispatch keys, dashboard-only chart/overview, critical-only cards, parts-only table) instead of every adapter on every request; output keys/shapes unchanged ([] defaults). Realtime auto-refresh fallback raised 5s -> 60s (client default + legacy-pref migration + server subscribe default, script v3) to stop reload amplification.
+- Verification (live single-sample TTFB, same session): dashboard 7504->1816ms, demand 8605->1058ms, critical 8441->3837ms, handoff 7316->3044ms, parts 6873->2046ms, machines 5074->1852ms, coverage 4917->3256ms, materials 4842->3152ms, qc 4486->2141ms, production 3047->1985ms. Probes 51/51 + 67/67 + 30/30; served-bootstrap-loading PASS (35/35); Studio boundary gate PASS; PHPStan/CS clean.
+
+Status: Pass 374 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.
