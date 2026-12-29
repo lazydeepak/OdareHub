@@ -8457,6 +8457,13 @@ Status: Pass 370 implemented and pushed directly on `main`. Code comments + inde
 
 Status: Pass 371 closeout recorded. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above. Remaining queue: recorded decisions/environment gates only (deptrac limitation, served-demo mutation acceptance, sbaio_* rename authorization, trigger-based Accounting); resume on concrete requirement or demonstrated defect.
 
+## Pass 372 — Operator daily-order chart organization scoping (2026-12-29)
+
+- Audit fix: daily-order chart reads in ProductionKpiReadService now require the actor's eligible organization ids (member orgs + legacy NULL-org; unresolved fails closed to legacy-only, mirroring machineOptionsForScope), threaded through OperatorDailyOrderChartComposer::build(array $organizationIds) (production + injected paths) and resolved in OperatorSurfaceComposer via ProductionPlanRecordAdmissionService. Closes the cross-org product/demand disclosure found in the operator dashboard audit. No route/behavior change beyond scoping.
+- Verification: chart composer probe 30/30 (incl. scoped/fail-closed assertions); `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); Studio boundary gate PASS; PHPStan/CS clean; served dashboard renders post-fix (no fatal, overflow 0).
+
+Status: Pass 372 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

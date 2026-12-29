@@ -546,25 +546,67 @@ final class ProductionKpiReadService
     }
 
     /**
-     * Daily-order chart source rows (moved Pass 255; SQL verbatim).
+     * Organization predicate for daily-order chart reads.
      *
-     * @return array<int,array<string,mixed>>
+     * Mirrors machineOptionsForScope(): member organizations plus legacy
+     * NULL-organization rows; an empty (unresolved) membership set falls
+     * back to legacy NULL-organization rows only — fail-closed, never global.
+     *
+     * @param array<int,mixed> $organizationIds
+     * @return array{0:string,1:array<int,int>}
      */
-    public static function dailyOrderChartDateRows(): array
+    private static function dailyOrderChartOrganizationPredicate(string $alias, array $organizationIds): array
     {
-        return DB::fetchAll(
-            'SELECT DISTINCT order_date FROM daily_orders ORDER BY order_date DESC LIMIT 60',
-            []
-        ) ?: [];
+        $orgIds = [];
+        foreach ($organizationIds as $organizationId) {
+            $organizationId = (int)$organizationId;
+            if ($organizationId > 0) {
+                $orgIds[$organizationId] = true;
+            }
+        }
+        $column = $alias . '.organization_id';
+        if ($orgIds === []) {
+            return ['(' . $column . ' IS NULL)', []];
+        }
+        $ids = array_keys($orgIds);
+        return ['(' . $column . ' IN (' . implode(',', array_fill(0, count($ids), '?')) . ') OR ' . $column . ' IS NULL)', $ids];
     }
 
     /**
+     * Daily-order chart dates for scoped products (moved Pass 255; org-scoped Pass 372).
+     *
+     * Dates come from orders of products in the actor's organizations (plus
+     * legacy NULL-organization products); unresolved memberships fail closed
+     * to legacy-only instead of leaking global dates.
+     *
+     * @param array<int,mixed> $organizationIds
      * @return array<int,array<string,mixed>>
      */
-    public static function dailyOrderChartProductRows(): array
+    public static function dailyOrderChartDateRows(array $organizationIds = []): array
     {
-        return DB::fetchAll(
-            "SELECT
+        [$orgSql, $params] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
+        try {
+            return DB::fetchAll(
+                'SELECT DISTINCT order_date FROM daily_orders d JOIN products p ON p.id = d.product_id WHERE ' . $orgSql . ' ORDER BY order_date DESC LIMIT 60',
+                $params
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Daily-order chart products within the actor's organizations (Pass 372).
+     *
+     * @param array<int,mixed> $organizationIds
+     * @return array<int,array<string,mixed>>
+     */
+    public static function dailyOrderChartProductRows(array $organizationIds = []): array
+    {
+        [$orgSql, $params] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
+        try {
+            return DB::fetchAll(
+                "SELECT
                 p.id AS product_id,
                 COALESCE(NULLIF(TRIM(p.parts_name), ''), CONCAT('Part #', p.id)) AS product_name,
                 COALESCE(
@@ -577,12 +619,20 @@ final class ProductionKpiReadService
                 ) AS model_key,
                 COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id)) AS parts_number
              FROM products p
+             WHERE " . $orgSql . "
              ORDER BY product_name ASC",
-            []
-        ) ?: [];
+                $params
+            ) ?: [];
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     /**
+     * Daily-order quantities for the given dates/products. Callers must pass
+     * organization-scoped product ids (see dailyOrderChartProductRows), which
+     * transitively scopes quantities; empty input returns no rows.
+     *
      * @param array<int,string> $dates
      * @param array<int,int> $productIds
      * @return array<int,array<string,mixed>>

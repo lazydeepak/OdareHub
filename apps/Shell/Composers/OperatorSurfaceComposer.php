@@ -1718,7 +1718,24 @@ final class OperatorSurfaceComposer
      */
     private function buildDailyOrderChartData(): array
     {
-        return (new OperatorDailyOrderChartComposer())->build();
+        // Org-scoped chart (Pass 372): resolve the actor's eligible
+        // memberships; unresolved evidence fails closed to legacy
+        // NULL-organization products only inside the composer/service.
+        $organizationIds = [];
+        try {
+            $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+            if (($memberships['state'] ?? '') === 'ok') {
+                foreach ((array)($memberships['ids'] ?? []) as $membershipId) {
+                    $membershipId = (int)$membershipId;
+                    if ($membershipId > 0) {
+                        $organizationIds[] = $membershipId;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            $organizationIds = [];
+        }
+        return (new OperatorDailyOrderChartComposer())->build($organizationIds);
     }
 
     /**

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__, 3));
@@ -13,7 +14,7 @@ $assert = static function (bool $condition, string $message) use (&$passed, &$fa
     $condition ? $passed++ : $failed++;
 };
 
-$translator = static fn(string $key, string $fallback, array $params = []): string => 'L:' . $key;
+$translator = static fn (string $key, string $fallback, array $params = []): string => 'L:' . $key;
 
 $makeFetch = static function (array $responses, ?Throwable $error = null): callable {
     return static function (string $sql, array $params = []) use ($responses, $error): array {
@@ -29,7 +30,7 @@ $makeFetch = static function (array $responses, ?Throwable $error = null): calla
     };
 };
 
-$expectedEmpty = static fn(): array => [
+$expectedEmpty = static fn (): array => [
     'title' => 'L:nav.daily_orders',
     'model_label' => 'L:common.model',
     'filter_label' => 'L:operator.dashboard.parts',
@@ -141,6 +142,25 @@ $failedChart = (new OperatorDailyOrderChartComposer(
 ))->build();
 ini_set('error_log', (string)$previousErrorLog);
 $assert($failedChart === $expectedEmpty(), 'query failure returns the empty payload instead of propagating');
+
+// ── Organization scoping (Pass 372): explicit ids bind, default fails closed ──
+$calls = [];
+$scopedChart = (new OperatorDailyOrderChartComposer($fetch, $translator))->build([7, 0, 7]);
+$assert($scopedChart['dates'] === ['2026-12-01', '2026-12-02'], 'scoped chart still returns the fixture series');
+$assert($calls[0]['params'] === [7] && str_contains($calls[0]['sql'], 'p.organization_id IN (?)'), 'organization ids bind the date-query predicate (deduped, positives only)');
+$assert($calls[1]['params'] === [7] && str_contains($calls[1]['sql'], 'p.organization_id IN (?)'), 'organization ids bind the product-query predicate');
+$assert($calls[2]['params'] === ['2026-12-01', '2026-12-02', 2, 1], 'scoped quantity query still binds dates then product ids');
+
+$calls = [];
+$legacyChart = (new OperatorDailyOrderChartComposer($fetch, $translator))->build();
+$assert(str_contains($calls[0]['sql'], '(p.organization_id IS NULL)') && $calls[0]['params'] === [], 'default (unresolved) scope fails closed to legacy NULL-org products on dates');
+$assert(str_contains($calls[1]['sql'], '(p.organization_id IS NULL)') && $calls[1]['params'] === [], 'default (unresolved) scope fails closed to legacy NULL-org products on products');
+$assert($legacyChart['dates'] === ['2026-12-01', '2026-12-02'], 'legacy-scoped chart still returns the fixture series');
+
+$kpiSource = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php');
+$assert(substr_count($kpiSource, 'dailyOrderChartOrganizationPredicate(') >= 3, 'production chart reads apply the shared org predicate helper (definition + date/product calls)');
+$assert(str_contains($kpiSource, 'dailyOrderChartDateRows(array $organizationIds'), 'production date rows accept organization scope');
+$assert(str_contains($kpiSource, 'dailyOrderChartProductRows(array $organizationIds'), 'production product rows accept organization scope');
 
 echo "\nDaily-order chart composer probe: {$passed} passed, {$failed} failed\n";
 exit($failed === 0 ? 0 : 1);

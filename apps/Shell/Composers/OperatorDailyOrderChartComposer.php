@@ -13,6 +13,10 @@ require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.p
  *
  * Production defaults retain the existing DB and translation authorities.
  * Injectable callbacks are limited to isolated non-database verification.
+ * Organization scope (Pass 372): build() takes the actor's eligible
+ * organization ids; production reads delegate to org-scoped
+ * ProductionKpiReadService queries (empty = legacy NULL-org only,
+ * fail-closed), and the injected fetchers receive the same predicate.
  */
 final class OperatorDailyOrderChartComposer
 {
@@ -58,8 +62,25 @@ final class OperatorDailyOrderChartComposer
     /**
      * @return array{title:string,model_label:string,filter_label:string,all_label:string,date_from_label:string,date_to_label:string,date_label:string,qty_label:string,empty_label:string,dates:array<int,string>,models:array<int,array{key:string,label:string}>,products:array<int,array{key:string,label:string,model_key:string,series:array<int,int>,total:int,color_index:int}>}
      */
-    public function build(): array
+    /**
+     * @param array<int,mixed> $organizationIds Eligible member organization
+     *        ids of the actor; empty/unresolved fails closed to legacy
+     *        NULL-organization products only.
+     * @return array<string,mixed>
+     */
+    public function build(array $organizationIds = []): array
     {
+        $scopedOrganizationIds = [];
+        foreach ($organizationIds as $organizationId) {
+            $organizationId = (int)$organizationId;
+            if ($organizationId > 0) {
+                $scopedOrganizationIds[$organizationId] = true;
+            }
+        }
+        $scopedOrganizationIds = array_keys($scopedOrganizationIds);
+        $orgPredicate = $scopedOrganizationIds === []
+            ? '(p.organization_id IS NULL)'
+            : '(p.organization_id IN (' . implode(',', array_fill(0, count($scopedOrganizationIds), '?')) . ') OR p.organization_id IS NULL)';
         $empty = [
             'title' => $this->tr('nav.daily_orders', 'Daily Orders'),
             'model_label' => $this->tr('common.model', 'Model'),
@@ -78,10 +99,10 @@ final class OperatorDailyOrderChartComposer
         try {
             $dateRows = $this->usesInjectedFetchers
                 ? ($this->fetchAll)(
-                    'SELECT DISTINCT order_date FROM daily_orders ORDER BY order_date DESC LIMIT 60',
-                    []
+                    'SELECT DISTINCT order_date FROM daily_orders d JOIN products p ON p.id = d.product_id WHERE ' . $orgPredicate . ' ORDER BY order_date DESC LIMIT 60',
+                    $scopedOrganizationIds
                 )
-                : \Apps\Manufacturing\Services\ProductionKpiReadService::dailyOrderChartDateRows();
+                : \Apps\Manufacturing\Services\ProductionKpiReadService::dailyOrderChartDateRows($scopedOrganizationIds);
             $dates = [];
             foreach ((array)$dateRows as $row) {
                 $rawDate = trim((string)($row['order_date'] ?? ''));
@@ -111,10 +132,11 @@ final class OperatorDailyOrderChartComposer
                         ) AS model_key,
                         COALESCE(NULLIF(TRIM(p.parts_number), ''), CONCAT('P-', p.id)) AS parts_number
                      FROM products p
+                     WHERE " . $orgPredicate . "
                      ORDER BY product_name ASC",
-                    []
+                    $scopedOrganizationIds
                 )
-                : \Apps\Manufacturing\Services\ProductionKpiReadService::dailyOrderChartProductRows();
+                : \Apps\Manufacturing\Services\ProductionKpiReadService::dailyOrderChartProductRows($scopedOrganizationIds);
 
             if ($allProducts === []) {
                 return $empty;
