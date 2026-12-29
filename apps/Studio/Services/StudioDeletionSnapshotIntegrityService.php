@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Services;
@@ -360,7 +361,7 @@ final class StudioDeletionSnapshotIntegrityService
             $paths[$path] = true;
         }
         $orderedFiles = $files;
-        usort($orderedFiles, static fn(array $left, array $right): int => strcmp((string)($left['path'] ?? ''), (string)($right['path'] ?? '')));
+        usort($orderedFiles, static fn (array $left, array $right): int => strcmp((string)($left['path'] ?? ''), (string)($right['path'] ?? '')));
         if ($orderedFiles !== $files) {
             $problems[] = 'MANIFEST_FILES_NOT_SORTED';
         }
@@ -404,14 +405,14 @@ final class StudioDeletionSnapshotIntegrityService
             $problems[] = 'SNAPSHOT_EXTRA_FILE:' . $extra;
         }
         $summary = self::arr($manifest, 'summary');
-        $actualBytes = array_sum(array_map(static fn(array $file): int => (int)($file['size_bytes'] ?? 0), $actualFiles));
+        $actualBytes = array_sum(array_map(static fn (array $file): int => (int)($file['size_bytes'] ?? 0), $actualFiles));
         if (count($actualFiles) !== (int)($summary['file_count'] ?? -1)) {
             $problems[] = 'SNAPSHOT_FILE_COUNT_MISMATCH';
         }
         if ($actualBytes !== (int)($summary['total_bytes'] ?? -1)) {
             $problems[] = 'SNAPSHOT_TOTAL_BYTES_MISMATCH';
         }
-        $actualTree = array_map(static fn(array $file): array => ['path' => $file['path'], 'size_bytes' => $file['size_bytes'], 'sha256' => $file['sha256']], $actualFiles);
+        $actualTree = array_map(static fn (array $file): array => ['path' => $file['path'], 'size_bytes' => $file['size_bytes'], 'sha256' => $file['sha256']], $actualFiles);
         if (!hash_equals((string)($summary['tree_checksum_sha256'] ?? ''), hash('sha256', self::json($actualTree)))) {
             $problems[] = 'SNAPSHOT_TREE_CHECKSUM_MISMATCH';
         }
@@ -495,10 +496,11 @@ final class StudioDeletionSnapshotIntegrityService
             $size = filesize($absolute);
             $files[] = ['path' => $relative, 'size_bytes' => $size === false ? -1 : (int)$size, 'sha256' => is_string($hash) ? $hash : ''];
         }
-        usort($files, static fn(array $left, array $right): int => strcmp((string)$left['path'], (string)$right['path']));
+        usort($files, static fn (array $left, array $right): int => strcmp((string)$left['path'], (string)$right['path']));
         return $files;
     }
 
+    /** Count subdirectories under a deletion-snapshot destination's payload/ tree (symlinked dirs excluded; missing payload = 0). */
     private static function countPayloadDirectories(string $root, string $destinationPath): int
     {
         $payloadRoot = rtrim($root, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $destinationPath) . DIRECTORY_SEPARATOR . 'payload';
@@ -518,6 +520,7 @@ final class StudioDeletionSnapshotIntegrityService
         return $count;
     }
 
+    /** Tamper-evident manifest fingerprint over the manifest minus manifest_fingerprint/storage keys. */
     private static function manifestFingerprint(array $manifest): string
     {
         $material = $manifest;

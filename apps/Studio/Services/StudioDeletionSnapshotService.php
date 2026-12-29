@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Services;
@@ -314,6 +315,10 @@ final class StudioDeletionSnapshotService
         }
     }
 
+    /**
+     * Fail-closed relative-path normalization for deletion targets: any '..'
+     * segment invalidates to '' (contrast RollbackService lexical popping).
+     */
     private static function normalizePath(string $path): string
     {
         $path = ltrim(str_replace('\\', '/', trim($path)), '/');
@@ -352,6 +357,7 @@ final class StudioDeletionSnapshotService
         return array_map('strval', array_keys($items));
     }
 
+    /** Structured diagnostic record (code/severity=error/message + caller extras). */
     private static function diagnostic(string $code, string $message, array $extra = []): array
     {
         return array_merge(['code' => $code, 'severity' => 'error', 'message' => $message], $extra);

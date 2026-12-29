@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
@@ -17,6 +18,18 @@ final class InlineMigrationApplyService
     private const SAFE_ATTRIBUTES = ['title', 'alt', 'placeholder', 'aria-label'];
     private const SAFE_ELEMENT_TYPES = ['heading', 'button', 'link', 'description', 'empty_state', 'table_header', 'label', 'status', 'confirmation', 'error_message'];
 
+    /**
+     * Apply ready inline-migration candidates: add en keys, replace source text, re-scan.
+     *
+     * English-only with non-empty candidates required. Per candidate, empty
+     * text/key, unsafe element type, unsafe replacement text, or a pre-existing
+     * en key are skipped (recorded, not fatal). en.php and every touched source
+     * file are snapshotted before writes; locale-write failure or a failed
+     * re-scan rolls back all snapshots. Source replacements that miss (0) are
+     * tolerated — the key is still added and reported. Success requires re-scan ok.
+     *
+     * @param array<int,array<string,mixed>> $candidates
+     */
     public static function apply(array $candidates, string $ownerKey, string $scope, string $locale): CorrectionReport
     {
         if ($locale !== 'en') {
@@ -206,6 +219,13 @@ final class InlineMigrationApplyService
         return $report;
     }
 
+    /**
+     * Reject texts that cannot be safely literal-replaced into source.
+     *
+     * Variables/braces, PHP tags, tag-like HTML, URLs/app paths, and quotes are
+     * unsafe (replacement is textual, not AST-aware). A bare '<' without tag
+     * shape passes.
+     */
     private static function isSafeReplacementTarget(string $text): bool
     {
         if (str_contains($text, '$') || str_contains($text, '{') || str_contains($text, '}')) {
@@ -226,6 +246,13 @@ final class InlineMigrationApplyService
         return true;
     }
 
+    /**
+     * Replace literal text nodes/attribute values with the tt() echo; returns count (0 = miss/no write).
+     *
+     * Tries element-text patterns first, then ="text" attributes. Writes via temp
+     * file behind a php -l gate, renames, then invalidates opcache; any failure
+     * leaves the original untouched.
+     */
     private static function replaceInSourceFile(string $path, string $text, string $key): int
     {
         $content = @file_get_contents($path);
@@ -289,6 +316,7 @@ final class InlineMigrationApplyService
         return $count;
     }
 
+    /** php -l gate for staged replacements (escapeshellarg path; exit 0 only). */
     private static function checkPhpLint(string $path): bool
     {
         $output = [];
@@ -298,6 +326,7 @@ final class InlineMigrationApplyService
         return $exitCode === 0;
     }
 
+    /** English value for a new key: candidate suggested_english when non-blank, else the raw text. */
     private static function computeEnglishValue(string $text, array $candidate): string
     {
         $suggested = trim((string)($candidate['suggested_english'] ?? ''));
@@ -307,6 +336,10 @@ final class InlineMigrationApplyService
         return $text;
     }
 
+    /**
+     * Locale file path for an owner: existing Resources/lang/<locale>.php wins,
+     * then lang/<locale>.php; otherwise the (not-yet-existing) Resources default.
+     */
     private static function resolveLocalePath(string $ownerKey, string $locale): ?string
     {
         $base = self::resolveOwnerPath($ownerKey);
@@ -325,6 +358,12 @@ final class InlineMigrationApplyService
         return $base . '/Resources/lang/' . $locale . '.php';
     }
 
+    /**
+     * Resolve a finding's relative file to an absolute source path.
+     *
+     * APP_ROOT-relative wins, then owner-base-relative; cross-reference/locale
+     * placeholders and misses return null.
+     */
     private static function resolveSourcePath(string $relativeFile, string $ownerKey): ?string
     {
         if ($relativeFile === '(cross-reference)' || $relativeFile === '(locale file)') {
@@ -344,6 +383,11 @@ final class InlineMigrationApplyService
         return null;
     }
 
+    /**
+     * Map owner key to filesystem base: Plugin/* -> plugins/, Studio/Tools/* ->
+     * apps/Studio/Tools/, App/Module -> apps/<App>/modules/<Module>, bare App ->
+     * apps/<App>. Mirrors RollbackService::resolveOwnerPath — keep in sync.
+     */
     private static function resolveOwnerPath(string $ownerKey): ?string
     {
         if (str_starts_with($ownerKey, 'Plugin/')) {
@@ -361,6 +405,13 @@ final class InlineMigrationApplyService
         return APP_ROOT . '/apps/' . $remainder;
     }
 
+    /**
+     * Copy a file into the localization snapshot store with a JSON manifest sidecar.
+     *
+     * Stored under storage/studio-snapshots/localization-scan-extraction/[owner]/
+     * with timestamp+rand suffix; the manifest records absolute+relative target
+     * and sha256 for RollbackService. Null when the source is missing/copy fails.
+     */
     private static function snapshotFile(string $path, string $label, ?string $ownerKey = null): ?string
     {
         if (!is_file($path)) {
@@ -396,6 +447,14 @@ final class InlineMigrationApplyService
         return $snapshotPath;
     }
 
+    /**
+     * Rewrite a locale file as a var_export key map via temp+rename.
+     *
+     * Callers pass the full merged map (existing + added). Parent dir is
+     * created; write/rename failure unlinks temp and returns false (original intact).
+     *
+     * @param array<string,mixed> $keys
+     */
     private static function writeLocaleFile(string $path, array $keys): bool
     {
         $dir = dirname($path);
@@ -423,6 +482,7 @@ final class InlineMigrationApplyService
         return true;
     }
 
+    /** Invalidate opcache (forced) + stat cache for a just-written PHP file, when available. */
     private static function invalidatePhpCache(string $path): void
     {
         if (function_exists('opcache_invalidate')) {
@@ -431,11 +491,18 @@ final class InlineMigrationApplyService
         clearstatcache(true, $path);
     }
 
+    /** Delegate snapshot restoration to RollbackService (result intentionally discarded; legacy). */
     private static function rollbackSnapshots(array $snapshotPaths): void
     {
         $result = RollbackService::rollbackFromReport($snapshotPaths);
     }
 
+    /**
+     * Planner-filtered ready_to_migrate candidates for findings (planner is the readiness authority).
+     *
+     * @param array<int,array<string,mixed>> $findings
+     * @return array<int,array<string,mixed>>
+     */
     public static function getReadyCandidatesFromFindings(array $findings, string $ownerKey): array
     {
         $planner = new InlineMigrationPlannerService($ownerKey);

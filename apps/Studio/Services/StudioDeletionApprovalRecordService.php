@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Services;
@@ -217,6 +218,10 @@ final class StudioDeletionApprovalRecordService
         ];
     }
 
+    /**
+     * Canonicalize a decision verb to the stored constants (approve/approved,
+     * reject/rejected); anything else is '' — invalid, fail-closed at callers.
+     */
     private static function normalizeDecision(string $decision): string
     {
         $decision = strtolower(trim($decision));

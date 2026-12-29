@@ -8387,6 +8387,14 @@ Status: Pass 361 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 362 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 363 — Studio remaining approval/apply/rollback seams docblocks (2026-12-29)
+
+- Documentation-only: 43 significant methods documented across WorkflowService, VisualCustomizer approval/snapshot lifecycle, Localization inline apply/rollback confinement, and significant deletion helpers (decision/fingerprint/path). Documented exclusions: 19 trivial deletion one-line helpers plus StudioDeletionSnapshotReadinessService untouched (compact style would force ~282-line fixer churn). No behavior/routes/schema/loading changes.
+- Verification: deletion probes 51/51 + 47/47 + 40/40; `studio-controller-http` PASS; served-bootstrap-loading PASS (35/35); Studio boundary gate PASS (one flagged phrase reworded); PHPStan/CS clean.
+- Next: milestone closeout — regenerate/verify code index, final rescan counts, aggregate gates, and technical-completion record.
+
+Status: Pass 363 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Services;
@@ -16,6 +17,7 @@ final class VisualCustomizerSnapshotService
 {
     private static ?bool $_tablesEnsured = null;
 
+    /** Create the snapshots table once per process (CREATE IF NOT EXISTS; guarded by static flag). */
     private static function ensureTables(): void
     {
         if (self::$_tablesEnsured === true) {
@@ -45,6 +47,14 @@ final class VisualCustomizerSnapshotService
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4", []);
     }
 
+    /**
+     * DB row -> snapshot projection (null row -> null).
+     *
+     * The snapshot_data JSON column is deliberately not projected.
+     *
+     * @param array<string,mixed>|null $row
+     * @return array<string,mixed>|null
+     */
     private static function dbRowToSnapshot(?array $row): ?array
     {
         if ($row === null) {
@@ -65,6 +75,7 @@ final class VisualCustomizerSnapshotService
         ];
     }
 
+    /** Insert a snapshot row (snapshot_data column intentionally not written). */
     private static function insertSnapshot(array $snapshot): void
     {
         DB::query(
@@ -89,6 +100,18 @@ final class VisualCustomizerSnapshotService
         );
     }
 
+    /**
+     * Capture the one pre-apply snapshot for an approved request (requester-only).
+     *
+     * Requires approved_for_future_apply; a second snapshot for the same request
+     * is refused (snapshot_exists). Ownership is checked by user id when both ids
+     * are present, with handle match as fallback. previous_value records the
+     * socket default from the request (not a live registry read).
+     *
+     * @param array<string,mixed> $request
+     * @param array<string,mixed> $user
+     * @return array<string,mixed>
+     */
     public static function takeSnapshot(array $request, array $user): array
     {
         self::ensureTables();
@@ -146,6 +169,7 @@ final class VisualCustomizerSnapshotService
         return ['ok' => true, 'snapshot' => $snapshot, 'snapshot_id' => $snapshotId];
     }
 
+    /** First snapshot for a request, or null (empty id is null). */
     public static function getSnapshotByRequestId(string $requestId): ?array
     {
         self::ensureTables();

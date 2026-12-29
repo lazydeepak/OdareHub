@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Workflow;
@@ -92,6 +93,7 @@ final class WorkflowService
         return array_values(array_unique($allowed));
     }
 
+    /** Whether $state (normalized) is in the entity's configured state vocabulary; unknown entities are invalid. */
     public static function isValidState(string $entity, string $state): bool
     {
         $entityConfig = self::entityConfig($entity);
@@ -124,6 +126,7 @@ final class WorkflowService
         return is_array($entityConfig) ? $entityConfig : [];
     }
 
+    /** Canonical state form used by every WorkflowService comparison (trim + lowercase). */
     private static function normalizeState(string $state): string
     {
         return strtolower(trim($state));

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Tools\CustomizationStudio\Services;
@@ -20,6 +21,7 @@ final class VisualCustomizerApprovalRequestService
 {
     private static ?bool $_tablesEnsured = null;
 
+    /** Create the requests table once per process (CREATE IF NOT EXISTS; guarded by static flag). */
     private static function ensureTables(): void
     {
         if (self::$_tablesEnsured === true) {
@@ -56,6 +58,15 @@ final class VisualCustomizerApprovalRequestService
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4", []);
     }
 
+    /**
+     * DB row -> request projection (JSON columns decoded).
+     *
+     * Null validation_status decodes to [], decision/registry_target to null,
+     * and null non_runtime_flags to the all-false no-runtime-effect contract.
+     *
+     * @param array<string,mixed>|null $row
+     * @return array<string,mixed>|null
+     */
     private static function dbRowToRequest(?array $row): ?array
     {
         if ($row === null) {
@@ -90,6 +101,7 @@ final class VisualCustomizerApprovalRequestService
         ];
     }
 
+    /** Insert a full request row (structured fields JSON-encoded; socket/status defaults applied). */
     private static function insertRequest(array $request): void
     {
         DB::query(
@@ -124,6 +136,7 @@ final class VisualCustomizerApprovalRequestService
         );
     }
 
+    /** Rewrite all mutable request fields by request_id from the projection array. */
     private static function updateRequestRow(array $request): void
     {
         DB::query(
@@ -158,6 +171,20 @@ final class VisualCustomizerApprovalRequestService
         );
     }
 
+    /**
+     * Create a pending_review customizer request (one pending per user enforced).
+     *
+     * Invalid users and users with an existing pending request are refused
+     * (existing request echoed). The proposed value comes from the draft's
+     * socket entry; non_runtime_flags are all false — creation grants no
+     * apply/registry/runtime effect.
+     *
+     * @param array<string,mixed> $user
+     * @param array<string,mixed> $draft
+     * @param array<string,mixed> $socketConfig
+     * @param array<string,mixed> $validationResult
+     * @return array<string,mixed>
+     */
     public static function createRequest(array $user, array $draft, array $socketConfig, array $validationResult): array
     {
         self::ensureTables();
@@ -298,21 +325,37 @@ final class VisualCustomizerApprovalRequestService
         ];
     }
 
+    /** Approve a pending request via updateRequestDecision (self-approval refused there). */
     public static function approveRequest(string $requestId, array $reviewer): array
     {
         return self::updateRequestDecision($requestId, $reviewer, false, 'approved', '');
     }
 
+    /** Reject a pending request via updateRequestDecision (self-review refused there). */
     public static function rejectRequest(string $requestId, array $reviewer, string $reason): array
     {
         return self::updateRequestDecision($requestId, $reviewer, false, 'rejected', $reason);
     }
 
+    /** Cancel a pending request via updateRequestDecision (requester-only there). */
     public static function cancelRequest(string $requestId, array $actor, string $reason = ''): array
     {
         return self::updateRequestDecision($requestId, $actor, true, 'cancelled', $reason);
     }
 
+    /**
+     * Apply an approved customizer request to the ApprovedStyleRegistry (requester-only).
+     *
+     * Gates: found, actor is requester (handle or user id), status
+     * approved_for_future_apply, socket radius.scale with value sharp/soft/round,
+     * not already applied, snapshot_taken snapshot exists, socket writable.
+     * The registry write happens before the request-row update; a later
+     * snapshot-update failure therefore reports ok=false WITH
+     * registry_updated=true (partial state disclosed, not hidden).
+     *
+     * @param array<string,mixed> $actor
+     * @return array<string,mixed>
+     */
     public static function applyRequest(string $requestId, array $actor): array
     {
         self::ensureTables();
@@ -497,6 +540,7 @@ final class VisualCustomizerApprovalRequestService
         return ['ok' => true, 'request' => $request];
     }
 
+    /** The user's single pending_review request (createRequest uniqueness invariant), or null. */
     private static function findPendingRequest(int $userId): ?array
     {
         self::ensureTables();

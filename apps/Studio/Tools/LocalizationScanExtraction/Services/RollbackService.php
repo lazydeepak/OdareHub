@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
@@ -12,6 +13,17 @@ namespace Apps\Studio\Tools\LocalizationScanExtraction\Services;
 
 final class RollbackService
 {
+    /**
+     * Restore snapshotted files to inferred targets; per-file failures are collected, not thrown.
+     *
+     * Null snapshot entries are skipped silently. Each restore requires an
+     * inferable target inside the snapshot owner's boundary (isTargetAllowed);
+     * out-of-boundary targets fail closed. Parent dirs are created; copy
+     * failures are reported per label.
+     *
+     * @param array<string,string|null> $snapshotPaths
+     * @return array<string,mixed>
+     */
     public static function rollbackFromReport(array $snapshotPaths): array
     {
         $restored = [];
@@ -57,6 +69,14 @@ final class RollbackService
         ];
     }
 
+    /**
+     * Infer a snapshot's original target: manifest sidecar first, filename fallback second.
+     *
+     * The filename fallback parses {label}-{file}-<timestamp>.bak (file = segment
+     * after the last hyphen, so hyphenated source filenames are unreliable there —
+     * the manifest is authoritative) and resolves under the owner lang dir taken
+     * from the snapshot subpath.
+     */
     public static function inferTargetPath(string $snapshotPath): ?string
     {
         $manifestTarget = self::targetFromManifest($snapshotPath);
@@ -106,6 +126,12 @@ final class RollbackService
         return null;
     }
 
+    /**
+     * Target from the snapshot .json sidecar (target_path, else APP_ROOT-joined relative).
+     *
+     * Normalized and required to stay under APP_ROOT; anything else is null
+     * (untrusted-manifest guard).
+     */
     private static function targetFromManifest(string $snapshotPath): ?string
     {
         $manifestPath = $snapshotPath . '.json';
@@ -139,6 +165,13 @@ final class RollbackService
         return $normalized;
     }
 
+    /**
+     * Owner-boundary confinement for restore targets.
+     *
+     * The owner key comes from the manifest sidecar, else the snapshot subpath;
+     * the normalized target must equal or sit under the resolved owner root.
+     * Unknown owner/target fails closed.
+     */
     private static function isTargetAllowed(string $snapshotPath, string $targetPath): bool
     {
         $manifestPath = $snapshotPath . '.json';
@@ -169,6 +202,7 @@ final class RollbackService
         return $ownerRoot !== '' && ($target === $ownerRoot || str_starts_with($target, $ownerRoot . '/'));
     }
 
+    /** Owner subpath under the snapshot storage prefix, or null at the top level/outside storage. */
     private static function ownerKeyFromSnapshotPath(string $snapshotPath): ?string
     {
         $storagePrefix = APP_ROOT . '/storage/studio-snapshots/localization-scan-extraction';
@@ -181,6 +215,10 @@ final class RollbackService
         return $pathUnderStorage !== '' ? $pathUnderStorage : null;
     }
 
+    /**
+     * Lexical path normalization: realpath when resolvable, else '.' dropped and
+     * '..' pops a segment (contrast deletion SnapshotService, which rejects '..').
+     */
     private static function normalizePath(string $path): ?string
     {
         if ($path === '') {
@@ -208,6 +246,7 @@ final class RollbackService
         return ($isAbsolute ? '/' : '') . implode('/', $parts);
     }
 
+    /** Existing Resources/lang/<filename> else lang/<filename> under the owner; otherwise the Resources default path. */
     private static function resolveOwnerLangPath(string $ownerKey, string $filename): ?string
     {
         $base = self::resolveOwnerPath($ownerKey);
@@ -229,6 +268,10 @@ final class RollbackService
         return $base . '/Resources/lang/' . $filename;
     }
 
+    /**
+     * Map owner key to filesystem base (Plugin/*, Studio/Tools/*, App/Module,
+     * bare App; empty owner -> null). Mirrors InlineMigrationApplyService — keep in sync.
+     */
     private static function resolveOwnerPath(string $ownerKey): ?string
     {
         if (str_starts_with($ownerKey, 'Plugin/')) {
