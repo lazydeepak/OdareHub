@@ -41,6 +41,14 @@ final class MaterialAccessService
         return platform_user_context_contract()->resolveUserContext($user);
     }
 
+    /**
+     * Whether the current user may manage material masters/planning/stock.
+     *
+     * Any materials manage/stock-adjust ACL grant admits; otherwise only
+     * platform_admin, or app_admin assigned to manufacturing, via the
+     * resolved context (user-row authority_role is the fallback). No user
+     * means false.
+     */
     public static function canManage(): bool
     {
         $user = self::user();
@@ -70,23 +78,33 @@ final class MaterialAccessService
         return $authorityRole === 'app_admin' && in_array('manufacturing', $assignedApps, true);
     }
 
+    /** Manage capability, or the narrower materials.stock.view grant; anonymous is false. */
     public static function canViewStock(): bool
     {
         $user = self::user();
         return self::canManage() || ($user !== null && AclPolicy::can('materials.stock.view', $user));
     }
 
+    /** Manage capability, or the narrower materials.coverage.view grant; anonymous is false. */
     public static function canViewCoverage(): bool
     {
         $user = self::user();
         return self::canManage() || ($user !== null && AclPolicy::can('materials.coverage.view', $user));
     }
 
+    /** Any material surface access: manage, stock view, or coverage view. */
     public static function canAccessAny(): bool
     {
         return self::canManage() || self::canViewStock() || self::canViewCoverage();
     }
 
+    /**
+     * Section capability map (fail-closed for unknown sections).
+     *
+     * Dashboard needs any access; master/mapping/planning/orders/capacity/
+     * cost/receipt are manage-only; stock and coverage have their own view
+     * grants. Receipt is intentionally manage-only, not stock-view.
+     */
     public static function canViewSection(string $section): bool
     {
         return match ($section) {
@@ -119,6 +137,10 @@ final class MaterialAccessService
         return array_values(array_filter($items, static fn (array $item): bool => self::canViewSection((string)$item['key'])));
     }
 
+    /**
+     * Controller gate: remember intended URL and redirect anonymous users
+     * to /login; authenticated-but-unauthorized users get 403. Exits.
+     */
     public static function requireAnyAccess(?string $intendedUrl = null): void
     {
         Auth::bootSession();
@@ -135,6 +157,10 @@ final class MaterialAccessService
         }
     }
 
+    /**
+     * requireAnyAccess() plus the section capability; exits 403 when the
+     * section is denied (unknown sections deny via canViewSection()).
+     */
     public static function requireSection(string $section, ?string $intendedUrl = null): void
     {
         self::requireAnyAccess($intendedUrl);

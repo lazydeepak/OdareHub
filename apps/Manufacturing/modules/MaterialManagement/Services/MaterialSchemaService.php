@@ -18,6 +18,17 @@ final class MaterialSchemaService
 
     private const DEFAULT_CURRENCY = 'USD';
 
+    /**
+     * Idempotently create/upgrade all MaterialManagement tables (once per process).
+     *
+     * Creates masters/ledger/orders/capacity/reservations/mappings, adds
+     * missing columns for older installs, backfills canonical<->legacy
+     * alias columns (including reorder zero-unconfigured fallback to
+     * safety/minimum), and adds missing indexes. Column/index/backfill
+     * helpers swallow failures so partially initialized environments
+     * degrade instead of fatalling every material read; absence is
+     * surfaced by the readiness/storage probes instead.
+     */
     public static function ensureSchema(): void
     {
         if (self::$ready) {
@@ -239,6 +250,13 @@ final class MaterialSchemaService
         self::$ready = true;
     }
 
+    /**
+     * Backfill canonical materials columns from legacy aliases (and vice versa).
+     *
+     * Zero reorder/maximum/storage values are unconfigured and filled from
+     * safety/legacy/minimum counterparts; lead_time 0 becomes the default
+     * 7. Best-effort: failures are swallowed to keep setup resilient.
+     */
     private static function syncCanonicalMaterialColumns(): void
     {
         try {
@@ -279,6 +297,12 @@ final class MaterialSchemaService
         }
     }
 
+    /**
+     * Backfill part_material_map canonical qty/unit pairs from legacy usage columns.
+     *
+     * Zero qty_per_part falls back to usage_qty (and reverse); is_primary
+     * derives from sequence_no=1 only when null. Best-effort/swallowed.
+     */
     private static function syncCanonicalPartMaterialColumns(): void
     {
         try {
@@ -300,6 +324,7 @@ final class MaterialSchemaService
         }
     }
 
+    /** Add $column via $alterSql only when SHOW COLUMNS finds it absent; failures swallowed (resilient setup). */
     private static function addColumnIfMissing(string $table, string $column, string $alterSql): void
     {
         try {
@@ -314,6 +339,7 @@ final class MaterialSchemaService
         }
     }
 
+    /** Add $index via $alterSql only when SHOW INDEX finds it absent; failures swallowed (resilient setup). */
     private static function addIndexIfMissing(string $table, string $index, string $alterSql): void
     {
         try {

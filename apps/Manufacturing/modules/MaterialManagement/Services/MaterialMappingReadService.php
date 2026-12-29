@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Plugins\MaterialManagement\Services;
@@ -126,6 +127,12 @@ final class MaterialMappingReadService
         return $row;
     }
 
+    /**
+     * Whether all tables/columns required by this read seam exist.
+     *
+     * This service never initializes schema: missing storage makes reads
+     * unavailable ([]/null), preserving the no-inferred-ownership contract.
+     */
     public static function storageAvailable(): bool
     {
         foreach (self::REQUIRED_COLUMNS as $table => $required) {
@@ -142,6 +149,12 @@ final class MaterialMappingReadService
         return true;
     }
 
+    /**
+     * Strict Y-m-d reference date, defaulting to today for null/empty/malformed values.
+     *
+     * Malformed references degrade to today here because this is a read
+     * projection, not a write admission decision.
+     */
     private static function referenceDate(mixed $value): string
     {
         if ($value === null || $value === '') {
@@ -156,6 +169,7 @@ final class MaterialMappingReadService
         return $value;
     }
 
+    /** Fail-closed table probe; lookup errors are treated as "absent". */
     private static function tableExists(string $table): bool
     {
         try {
