@@ -8271,6 +8271,13 @@ Status: Passes 344–345 implemented and pushed directly on `main`. Umbrella tec
 
 Status: Pass 346 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 350 — Risk-lane dispatch-stage ownership (2026-12-28)
+
+- Risk exceptions now assign Dispatch Leader only on actual dispatch-stage evidence (blocked-hold/releasable product sets from the owning dispatch dashboard service, documented precedence), completing the Pass 346 ownership mapping. Fail-open enrichment; unknown preserved otherwise.
+- Verification: shift-exceptions probe 18/18; `machine-availability` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Machines renders; PHPStan OK; CS clean.
+
+Status: Pass 350 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 349 — Assembly form current-link preselection (2026-12-28)
 
 - Next Manufacturing capability increment: the assembly progress form now preselects and locks the already-recorded production-plan link (payload carries current link per plan; service immutability unchanged). E2E fixture hardened (real dispatch migrations; products columns for build path).

@@ -7,6 +7,7 @@ namespace Apps\Manufacturing\Services\OperatorLayerAdapters;
 use App\Core\DB;
 use Plugins\Machines\Services\MachineAvailabilityReadService;
 use Plugins\Machines\Services\MachineLeaderDashboardService;
+use Plugins\DispatchEntries\Services\DispatchLeaderDashboardService;
 use Apps\Catalog\Services\ProductOrganizationScope;
 
 /**
@@ -92,6 +93,14 @@ final class MachinesAdapter
                 $defaults['waiting_qc'],
                 (array)($result['risk_jobs'] ?? [])
             );
+            if ($surface !== 'display') {
+                [$dispatchBlockedIds, $dispatchReleasableIds] = self::dispatchStageProductSets(is_array($user) ? $user : null);
+                $defaults['shift_exceptions'] = self::applyDispatchStageOwnership(
+                    $defaults['shift_exceptions'],
+                    $dispatchBlockedIds,
+                    $dispatchReleasableIds
+                );
+            }
             $defaults['sections']     = (array)($result['sections'] ?? []);
             $defaults['filters']      = (array)($result['filters'] ?? ['machines' => [], 'sections' => []]);
             $defaults['scope']        = (array)($result['scope'] ?? ['machine_id' => 0, 'section' => '']);
@@ -280,6 +289,72 @@ final class MachinesAdapter
     }
 
     /**
+     * Assign Dispatch Leader ownership to risk exceptions whose
+     * product has actual dispatch-stage evidence (blocked/hold
+     * dispatch entries or releasable QC-pass candidates), following
+     * the documented order-risk precedence (blocked/releasable
+     * first). Pure over already-fetched evidence sets; rows without
+     * dispatch evidence keep their existing mapping/unknown state.
+     *
+     * @param array<int,array<string,mixed>> $exceptions
+     * @param array<int,int> $blockedProductIds
+     * @param array<int,int> $releasableProductIds
+     * @return array<int,array<string,mixed>>
+     */
+    public static function applyDispatchStageOwnership(array $exceptions, array $blockedProductIds, array $releasableProductIds): array
+    {
+        $dispatchProducts = [];
+        foreach (array_merge($blockedProductIds, $releasableProductIds) as $pid) {
+            if ((int)$pid > 0) {
+                $dispatchProducts[(int)$pid] = true;
+            }
+        }
+        if ($dispatchProducts === []) {
+            return $exceptions;
+        }
+        foreach ($exceptions as &$exception) {
+            if (!is_array($exception) || ($exception['kind'] ?? '') !== 'risk') {
+                continue;
+            }
+            if (isset($dispatchProducts[(int)($exception['product_id'] ?? 0)])) {
+                $exception['owner_role'] = 'Dispatch Leader';
+            }
+        }
+        unset($exception);
+        return $exceptions;
+    }
+
+    /**
+     * Blocked/releasable product sets from the owning dispatch
+     * dashboard service for the same actor. Fail-open: any read
+     * failure yields empty sets (ownership enrichment only).
+     *
+     * @param array<string,mixed>|null $user
+     * @return array{0:array<int,int>,1:array<int,int>}
+     */
+    private static function dispatchStageProductSets(?array $user): array
+    {
+        try {
+            $dispatch = DispatchLeaderDashboardService::build(['date' => date('Y-m-d')], $user);
+        } catch (\Throwable) {
+            return [[], []];
+        }
+        $idsOf = static function (array $rows): array {
+            $ids = [];
+            foreach ($rows as $row) {
+                if (is_array($row) && (int)($row['product_id'] ?? 0) > 0) {
+                    $ids[] = (int)$row['product_id'];
+                }
+            }
+            return array_values(array_unique($ids));
+        };
+        return [
+            $idsOf((array)($dispatch['blocked_hold'] ?? [])),
+            $idsOf((array)($dispatch['release_candidates'] ?? [])),
+        ];
+    }
+
+    /**
      * Responsible lane for a risk exception row, mirroring the
      * documented order-risk ownership defaults
      * (HandoffTrackingContributionService) over the signals machine
@@ -351,6 +426,7 @@ final class MachinesAdapter
                     'kind' => $kind,
                     'owner_role' => $ownerRole,
                     'production_plan_id' => $productionPlanId,
+                    'product_id' => (int)($row['product_id'] ?? 0),
                     'machine_id' => $machineId,
                     'machine' => trim((string)($row['machine_no'] ?? $row['machine_name'] ?? '')),
                     'product' => $product,

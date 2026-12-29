@@ -10,6 +10,7 @@ return [
     'operator.machines.exceptions.owner' => 'Responsible',
     'operator.machines.exceptions.owner.machine_leader' => 'Machine Leader',
     'operator.machines.exceptions.owner.qc_leader' => 'QC Leader',
+    'operator.machines.exceptions.owner.dispatch_leader' => 'Dispatch Leader',
 
     'operator.production.coverage_not_calculated' => 'Not calculated',
     'operator.production.coverage_scope_note' => 'Plan-level coverage is not calculated. Order-level coverage is shown on the Coverage tab.',

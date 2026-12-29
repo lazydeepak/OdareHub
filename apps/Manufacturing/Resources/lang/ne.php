@@ -10,6 +10,7 @@ return [
     'operator.machines.exceptions.owner' => 'जिम्मेवार',
     'operator.machines.exceptions.owner.machine_leader' => 'मेसिन लिडर',
     'operator.machines.exceptions.owner.qc_leader' => 'QC लिडर',
+    'operator.machines.exceptions.owner.dispatch_leader' => 'पठाउने लिडर',
 
     'operator.production.coverage_not_calculated' => 'गणना गरिएको छैन',
     'operator.production.coverage_scope_note' => 'योजना-स्तरको कभरेज गणना गरिएको छैन। आदेश-स्तरको कभरेज कभर टैबमा देखाइएको छ।',
