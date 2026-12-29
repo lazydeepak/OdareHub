@@ -8402,6 +8402,14 @@ Status: Pass 363 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 364 closeout recorded. Code comments + indexing milestone technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above. Remaining queue: recorded decisions/environment gates only (deptrac limitation, served-demo mutation acceptance, sbaio_* rename authorization, trigger-based Accounting); resume on concrete requirement or demonstrated defect.
 
+## Pass 365 — Code-index accuracy extensions (2026-12-29)
+
+- Generator audit + extension: routes verified exact (818); service/controller gap explained (3 class_alias delegates); tables broadened 68 -> 132 (migrations/installers/runtime DDL, tests excluded); new Delegates section (6 canonical-owner mappings) and static Cross-App import counts. Regeneration idempotent and cross-checked against independent counts. No runtime changes.
+- Verification: repo-layout PASS; served-bootstrap-loading PASS (35/35).
+- Next: document the 32 remaining class-level gaps (Studio/platform/plugins services + controllers) in batches.
+
+Status: Pass 365 implemented and pushed directly on `main`. Code comments + indexing milestone technically complete (Pass 364; Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.

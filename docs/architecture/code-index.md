@@ -10,8 +10,9 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 - Controller classes: 70
 - Public methods (services+controllers): 2456
 - Classes without class docblock: 32
+- Delegate/alias files: 6
 - Routes (get/post/put/patch/delete): 818
-- Tables (migrations/installers): 68
+- Tables (migrations/installers/runtime DDL): 132
 - Test/probe files: 361
 
 ## Services
@@ -468,6 +469,19 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 | `plugins/Base/Controllers/MyAccountController.php` | `Plugins\Base\Controllers\MyAccountController` | 12: render, renderSetup, updateProfile, changePassword, renderTwoFactorSetup, renderTwoFactorManage, completeTwoFactorSetup, disableTwoFactor, regenerateTwoFactorSetup, renderRecoveryCodes, regenerateRecoveryCodes, completeSetup | no |
 | `plugins/Base/Controllers/PasskeyController.php` | `Plugins\Base\Controllers\PasskeyController` | 6: renderManage, apiRegistrationChallenge, apiRegistrationComplete, apiDelete, apiLoginChallenge, apiLoginComplete | no |
 | `plugins/Base/Controllers/RoleDashboardsController.php` | `Plugins\Base\Controllers\RoleDashboardsController` | 26: redirectToRoleDashboard, render, dashboardPayloadForContext, renderAssignmentConsole, renderUserDashboardBoard, renderUserControlBoard, renderUserControlDetail, renderAssignmentDetail, normalizeAssignments, createUser, updateBasicUser, setUserStatus… | no |
+
+## Delegates / compatibility aliases
+
+Inherits-only subclasses and `class_alias` files; the canonical owner is the parent class.
+
+| File | Delegate class | Canonical parent |
+|---|---|---|
+| `apps/Hr/modules/Attendance/Services/AttendanceSubmissionService.php` | `Plugins\Attendance\Services\AttendanceSubmissionService` | `Apps\Hr\Services\AttendanceSubmissionService` |
+| `apps/Hr/modules/Leave/Services/LeaveSubmissionService.php` | `Plugins\Leave\Services\LeaveSubmissionService` | `Apps\Hr\Services\LeaveSubmissionService` |
+| `apps/Manufacturing/Controllers/AssemblyPlansController.php` | `Apps\Manufacturing\Controllers\AssemblyPlansController` | `Apps\Manufacturing\Modules\AssemblyPlans\Controllers\AssemblyPlansController` |
+| `apps/Manufacturing/Controllers/CoverageController.php` | `Apps\Manufacturing\Controllers\CoverageController` | `Plugins\Coverage\Controllers\CoverageController` |
+| `apps/Manufacturing/Services/AssemblyPlanService.php` | `Apps\Manufacturing\Services\AssemblyPlanService` | `Apps\Manufacturing\Modules\AssemblyPlans\AssemblyPlanService` |
+| `apps/SBAIO/Services/StaffingAvailabilityReadService.php` | `SBAIO\Services\StaffingAvailabilityReadService` | `Apps\Hr\Services\StaffingAvailabilityReadService` |
 
 ## Routes
 
@@ -1292,32 +1306,75 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 | POST | `/u/theme/apply` | `apps/Shell/routes.php` |
 | POST | `/u/work-entry` | `apps/Shell/routes.php` |
 
-## Tables (migrations/installers)
+## Tables (migrations/installers/runtime DDL)
 
 | Table | Defined in |
 |---|---|
-| `branding_assets` | `apps/Platform/modules/Organization/migrations/002_create_branding_assets.sql` |
+| `acl_audit_log` | `app/Core/AclPolicy.php`, `plugins/ACL/migrations/001_acl_runtime_tables.sql` |
+| `acl_role_permission_overrides` | `app/Core/AclPolicy.php`, `plugins/ACL/migrations/001_acl_runtime_tables.sql` |
+| `audit_activity_log` | `app/Core/AuditLogService.php` |
+| `base_field_registry` | `apps/Platform/Services/BaseSchemaBuilderService.php`, `plugins/Base/migrations/002_base_builder_tables.sql` |
+| `base_module_registry` | `apps/Platform/Services/BaseSchemaBuilderService.php`, `plugins/Base/migrations/002_base_builder_tables.sql` |
+| `base_schema_audit_log` | `apps/Platform/Services/BaseSchemaBuilderService.php`, `plugins/Base/migrations/002_base_builder_tables.sql` |
+| `branding_assets` | `apps/Platform/modules/Organization/Services/OrganizationService.php`, `apps/Platform/modules/Organization/migrations/002_create_branding_assets.sql` |
+| `core_app_hooks` | `app/AppManager/migrations/20260401_000001_create_core_app_platform_tables.sql`, `app/Services/AppMigrationService.php` |
+| `core_app_migrations` | `app/AppManager/migrations/20260401_000001_create_core_app_platform_tables.sql`, `app/Services/AppMigrationService.php` |
+| `core_app_modules` | `app/AppManager/migrations/20260401_000001_create_core_app_platform_tables.sql`, `app/Services/AppMigrationService.php` |
+| `core_app_permissions` | `app/AppManager/migrations/20260401_000001_create_core_app_platform_tables.sql`, `app/Services/AppMigrationService.php` |
+| `core_apps` | `app/AppManager/migrations/20260401_000001_create_core_app_platform_tables.sql`, `app/Services/AppMigrationService.php` |
+| `core_environment_portability_runs` | `app/AppManager/migrations/20260417_000002_create_core_runtime_history_and_security_tables.sql`, `app/Services/EnvironmentPortabilityHistoryService.php` |
+| `core_export_runs` | `app/AppManager/migrations/20260417_000002_create_core_runtime_history_and_security_tables.sql`, `app/Services/ExportHistoryService.php` |
+| `core_import_runs` | `app/AppManager/migrations/20260417_000002_create_core_runtime_history_and_security_tables.sql`, `app/Services/ImportHistoryService.php` |
+| `core_release_runs` | `app/AppManager/migrations/20260417_000002_create_core_runtime_history_and_security_tables.sql`, `app/Services/ReleaseHistoryService.php` |
+| `core_restore_runs` | `app/AppManager/migrations/20260417_000002_create_core_runtime_history_and_security_tables.sql`, `app/Services/RestoreHistoryService.php` |
+| `core_schema_snapshots` | `app/AppManager/migrations/20260401_000001_create_core_app_platform_tables.sql`, `app/Services/AppMigrationService.php` |
+| `core_settings` | `app/Services/CoreSetupService.php` |
+| `core_setup_runs` | `app/AppManager/migrations/20260417_000002_create_core_runtime_history_and_security_tables.sql`, `app/Services/SetupStateService.php` |
+| `core_setup_steps` | `app/AppManager/migrations/20260417_000002_create_core_runtime_history_and_security_tables.sql`, `app/Services/SetupStateService.php` |
 | `daily_orders` | `apps/Manufacturing/modules/DailyOrders/migrations/001_daily_orders.sql` |
+| `data_control_approvals` | `plugins/AdminTools/Controllers/AdminToolsController.php` |
+| `data_control_audit_log` | `plugins/AdminTools/Controllers/AdminToolsController.php` |
+| `data_exchange_jobs` | `apps/Shell/Services/DataExchangeService.php` |
 | `dispatch_entries` | `apps/Manufacturing/modules/DispatchEntries/migrations/001_dispatch_entries.sql` |
-| `dispatch_entry_transitions` | `apps/Manufacturing/modules/DispatchEntries/migrations/002_dispatch_workflow.sql` |
+| `dispatch_entry_transitions` | `apps/Manufacturing/modules/DispatchEntries/Services/DispatchWorkflow.php`, `apps/Manufacturing/modules/DispatchEntries/migrations/002_dispatch_workflow.sql` |
+| `dispatch_preparation_logs` | `apps/Manufacturing/Services/DispatchOpsService.php` |
+| `handoff_tracking` | `app/Core/HandoffEngine.php`, `apps/Manufacturing/Services/HandoffBoardService.php`, `apps/Manufacturing/Services/HandoffTrackingContributionService.php`, `plugins/Base/Services/OperatorWorkboardService.php` |
 | `hosp_folio_charges` | `apps/Hospitality/migrations/20260823_0001_hospitality_core.sql` |
 | `hosp_folios` | `apps/Hospitality/migrations/20260823_0001_hospitality_core.sql` |
 | `hosp_guests` | `apps/Hospitality/migrations/20260823_0001_hospitality_core.sql` |
 | `hosp_housekeeping_status` | `apps/Hospitality/migrations/20260823_0001_hospitality_core.sql` |
 | `hosp_reservations` | `apps/Hospitality/migrations/20260823_0001_hospitality_core.sql` |
 | `hosp_rooms` | `apps/Hospitality/migrations/20260823_0001_hospitality_core.sql` |
+| `identity_security_events` | `app/AppManager/migrations/20260417_000002_create_core_runtime_history_and_security_tables.sql`, `app/Services/IdentitySecurityLogService.php` |
+| `implicit` | `apps/Manufacturing/modules/Ledger/LedgerMaintenance.php` |
+| `installed_plugins` | `app/Core/Application.php`, `app/Services/CoreSetupService.php` |
 | `ipm_mold_revisions` | `apps/Manufacturing/modules/InjectionMolding/migrations/001_create_ipm_mold_revisions.sql` |
 | `machine_interventions` | `apps/Manufacturing/modules/Machines/migrations/004_machine_operational_state.sql` |
 | `machines` | `apps/Manufacturing/modules/Machines/migrations/001_machines.sql` |
-| `manufacturing_bom` | `apps/Manufacturing/modules/Bom/migrations/001_bom_contract.sql`, `apps/Manufacturing/modules/Products/migrations/013_add_manufacturing_bom.sql` |
-| `manufacturing_bom_line` | `apps/Manufacturing/modules/Bom/migrations/001_bom_contract.sql`, `apps/Manufacturing/modules/Products/migrations/013_add_manufacturing_bom.sql` |
+| `manufacturing_bom` | `apps/Manufacturing/modules/Bom/BomService.php`, `apps/Manufacturing/modules/Bom/migrations/001_bom_contract.sql`, `apps/Manufacturing/modules/Products/migrations/013_add_manufacturing_bom.sql` |
+| `manufacturing_bom_line` | `apps/Manufacturing/modules/Bom/BomService.php`, `apps/Manufacturing/modules/Bom/migrations/001_bom_contract.sql`, `apps/Manufacturing/modules/Products/migrations/013_add_manufacturing_bom.sql` |
 | `manufacturing_product_item_map` | `apps/Manufacturing/modules/Products/migrations/014_product_item_map.sql` |
-| `mfg_assembly_entries` | `apps/Manufacturing/migrations/003_mfg_assembly_execution.sql`, `apps/Manufacturing/modules/AssemblyEntries/migrations/001_assembly_entries.sql` |
-| `mfg_part_demands` | `apps/Manufacturing/migrations/001_mfg_operational_model.sql`, `apps/Manufacturing/modules/AssemblyPlans/migrations/001_assembly_plan_contract.sql` |
-| `mfg_procurement_demands` | `apps/Manufacturing/migrations/005_mfg_upstream_supply_tables.sql` |
-| `mfg_production_plan_candidates` | `apps/Manufacturing/migrations/005_mfg_upstream_supply_tables.sql` |
-| `mfg_stage_readiness` | `apps/Manufacturing/migrations/002_mfg_stage_transitions.sql` |
-| `mfg_upstream_generation_links` | `apps/Manufacturing/migrations/005_mfg_upstream_supply_tables.sql` |
+| `material_capacity` | `apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php` |
+| `material_ledger` | `apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php` |
+| `material_orders` | `apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php` |
+| `material_reservations` | `apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php` |
+| `materials` | `apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php` |
+| `menus` | `plugins/Base/migrations/001_base_tables.sql` |
+| `mfg_assembly_entries` | `apps/Manufacturing/migrations/003_mfg_assembly_execution.sql`, `apps/Manufacturing/modules/AssemblyEntries/migrations/001_assembly_entries.sql`, `apps/Manufacturing/modules/AssemblyPlans/AssemblyPlanService.php` |
+| `mfg_dispatch_bundle_headers` | `apps/Manufacturing/Services/DispatchOpsService.php` |
+| `mfg_dispatch_bundle_lines` | `apps/Manufacturing/Services/DispatchOpsService.php` |
+| `mfg_order_processing_entries` | `apps/Manufacturing/Services/DemandWorkExecutionGeneratorService.php` |
+| `mfg_part_demands` | `apps/Manufacturing/Services/DemandEngineService.php`, `apps/Manufacturing/migrations/001_mfg_operational_model.sql`, `apps/Manufacturing/modules/AssemblyPlans/migrations/001_assembly_plan_contract.sql` |
+| `mfg_procurement_demands` | `apps/Manufacturing/Services/UpstreamSupplyGenerationService.php`, `apps/Manufacturing/migrations/005_mfg_upstream_supply_tables.sql` |
+| `mfg_production_plan_candidates` | `apps/Manufacturing/Services/UpstreamSupplyGenerationService.php`, `apps/Manufacturing/migrations/005_mfg_upstream_supply_tables.sql` |
+| `mfg_stage_readiness` | `apps/Manufacturing/Services/StageTransitionService.php`, `apps/Manufacturing/migrations/002_mfg_stage_transitions.sql` |
+| `mfg_upstream_generation_links` | `apps/Manufacturing/Services/UpstreamSupplyGenerationService.php`, `apps/Manufacturing/migrations/005_mfg_upstream_supply_tables.sql` |
+| `mfg_work_execution_links` | `apps/Manufacturing/Services/DemandWorkExecutionGeneratorService.php` |
+| `migrations` | `app/Core/PluginManager.php` |
+| `on` | `apps/Manufacturing/modules/ProductionEntries/Services/ProductionEntryRecordingService.php` |
+| `operator_shift_handoff` | `apps/Shell/Services/ShiftHandoffService.php` |
+| `operator_shift_handoff_ack` | `apps/Shell/Services/ShiftHandoffService.php` |
+| `operator_tasks` | `apps/Shell/Services/OperatorTaskService.php` |
 | `org_audit_log` | `apps/Platform/modules/Organization/migrations/005_create_audit_log.sql` |
 | `org_branches` | `apps/Platform/modules/Organization/migrations/001_create_organization_tables.sql` |
 | `org_companies` | `apps/Platform/modules/Organization/migrations/001_create_organization_tables.sql` |
@@ -1325,15 +1382,18 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 | `org_hierarchy` | `apps/Platform/modules/Organization/migrations/004_create_hierarchy.sql` |
 | `org_user_memberships` | `apps/Platform/modules/Organization/migrations/006_create_user_organization_memberships.sql` |
 | `part_machine_map` | `apps/Manufacturing/modules/PartMachineMap/migrations/001_part_machine_map.sql` |
-| `part_molds` | `apps/Manufacturing/modules/Products/migrations/008_part_molds_and_material_yield.sql` |
+| `part_material_map` | `apps/Manufacturing/modules/MaterialManagement/Services/MaterialSchemaService.php` |
+| `part_molds` | `apps/Manufacturing/modules/Products/Services/PartEngineeringSchemaService.php`, `apps/Manufacturing/modules/Products/migrations/008_part_molds_and_material_yield.sql` |
 | `parties` | `apps/Parties/migrations/001_create_parties.sql` |
-| `platform_widget_blueprints` | `apps/Platform/migrations/20260506_000001_create_platform_widget_blueprints.sql` |
+| `permissions` | `app/Core/AclPolicy.php`, `plugins/Base/migrations/001_base_tables.sql` |
+| `platform_design_compositions` | `apps/Platform/Services/DesignStudioService.php` |
+| `platform_widget_blueprints` | `apps/Platform/Services/WidgetBuilderService.php`, `apps/Platform/migrations/20260506_000001_create_platform_widget_blueprints.sql` |
 | `pre_orders` | `apps/Manufacturing/modules/PreOrders/migrations/001_pre_orders.sql` |
-| `procurement_purchase_order_lines` | `apps/Procurement/migrations/20260426_0001_procurement_core.sql` |
-| `procurement_purchase_orders` | `apps/Procurement/migrations/20260426_0001_procurement_core.sql` |
-| `procurement_receipts` | `apps/Procurement/migrations/20260426_0001_procurement_core.sql` |
-| `procurement_requests` | `apps/Procurement/migrations/20260426_0001_procurement_core.sql` |
-| `procurement_suppliers` | `apps/Procurement/migrations/20260426_0001_procurement_core.sql` |
+| `procurement_purchase_order_lines` | `apps/Procurement/Services/ProcurementOverviewService.php`, `apps/Procurement/migrations/20260426_0001_procurement_core.sql` |
+| `procurement_purchase_orders` | `apps/Procurement/Services/ProcurementOverviewService.php`, `apps/Procurement/migrations/20260426_0001_procurement_core.sql` |
+| `procurement_receipts` | `apps/Procurement/Services/ProcurementOverviewService.php`, `apps/Procurement/migrations/20260426_0001_procurement_core.sql` |
+| `procurement_requests` | `apps/Procurement/Services/ProcurementOverviewService.php`, `apps/Procurement/migrations/20260426_0001_procurement_core.sql` |
+| `procurement_suppliers` | `apps/Procurement/Services/ProcurementOverviewService.php`, `apps/Procurement/migrations/20260426_0001_procurement_core.sql` |
 | `production_dispositions` | `apps/Manufacturing/modules/ProductionEntries/migrations/004_production_dispositions.sql` |
 | `production_entries` | `apps/Manufacturing/modules/ProductionEntries/migrations/001_production_entries.sql` |
 | `production_plans` | `apps/Manufacturing/modules/ProductionPlans/migrations/001_production_plans.sql` |
@@ -1342,6 +1402,7 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 | `qc_plans` | `apps/Manufacturing/modules/QCPlans/migrations/001_qc_plans.sql` |
 | `qc_progress_entry_ownership` | `apps/Manufacturing/modules/QCEntries/migrations/004_qc_progress_entry_ownership.sql` |
 | `qr_stock_updates` | `apps/Platform/modules/QRCode/migrations/001_qr_stock_updates.sql` |
+| `role_permissions` | `app/Core/AclPolicy.php`, `plugins/Base/migrations/001_base_tables.sql` |
 | `sbaio_attendance_daily` | `apps/Hr/migrations/001_hr_core_tables.sql`, `apps/Hr/modules/Attendance/install.php` |
 | `sbaio_customers` | `apps/SBAIO/modules/Customers/install.php` |
 | `sbaio_expenses` | `apps/SBAIO/modules/Expenses/install.php` |
@@ -1360,10 +1421,45 @@ Regenerate: `python3 scripts/architecture/generate_code_index.py`
 | `sbaio_timecard_periods` | `apps/SBAIO/modules/Timecards/install.php` |
 | `sbaio_timecards_daily` | `apps/SBAIO/modules/Timecards/install.php` |
 | `shared_items` | `apps/Shared/migrations/20261123_000001_create_shared_items.sql` |
-| `stock_ledger_entries` | `apps/Manufacturing/modules/Ledger/migrations/001_stock_ledger_entries.sql` |
-| `studio_visual_customizer_requests` | `apps/Studio/migrations/20260530_000001_create_visual_customizer_tables.sql` |
-| `studio_visual_customizer_snapshots` | `apps/Studio/migrations/20260530_000001_create_visual_customizer_tables.sql` |
-| `workflow_approval_events` | `apps/Manufacturing/modules/DispatchEntries/migrations/003_workflow_governance.sql` |
+| `stock_ledger_entries` | `apps/Manufacturing/modules/Ledger/LedgerMaintenance.php`, `apps/Manufacturing/modules/Ledger/migrations/001_stock_ledger_entries.sql` |
+| `studio_notifications` | `apps/Studio/Services/StudioNotificationService.php` |
+| `studio_visual_customizer_requests` | `apps/Studio/Tools/CustomizationStudio/Services/VisualCustomizerApprovalRequestService.php`, `apps/Studio/migrations/20260530_000001_create_visual_customizer_tables.sql` |
+| `studio_visual_customizer_snapshots` | `apps/Studio/Tools/CustomizationStudio/Services/VisualCustomizerSnapshotService.php`, `apps/Studio/migrations/20260530_000001_create_visual_customizer_tables.sql` |
+| `user_2fa_recovery_codes` | `app/Services/MyAccountService.php` |
+| `user_account_setup_tokens` | `app/AppManager/migrations/20260417_000002_create_core_runtime_history_and_security_tables.sql`, `app/Services/InviteLifecycleService.php` |
+| `user_app_roles` | `plugins/Base/Services/UserDashboardAssignmentService.php`, `plugins/Base/migrations/008_user_app_roles.sql` |
+| `user_dashboard_assignments` | `plugins/Base/Services/UserDashboardAssignmentService.php`, `plugins/Base/migrations/004_dashboard_assignment_model.sql` |
+| `user_module_visibility` | `plugins/Base/Services/UserDashboardAssignmentService.php`, `plugins/Base/migrations/004_dashboard_assignment_model.sql` |
+| `user_operational_scopes` | `plugins/Base/Services/UserDashboardAssignmentService.php`, `plugins/Base/migrations/004_dashboard_assignment_model.sql` |
+| `user_passkeys` | `app/AppManager/migrations/20260417_000002_create_core_runtime_history_and_security_tables.sql`, `app/Services/InviteLifecycleService.php` |
+| `user_password_reset_tokens` | `app/AppManager/migrations/20260417_000002_create_core_runtime_history_and_security_tables.sql`, `app/Services/PasswordResetService.php` |
+| `user_role_duties` | `plugins/Base/Services/UserDashboardAssignmentService.php`, `plugins/Base/migrations/006_user_assignment_runtime_columns.sql` |
+| `user_surface_overrides` | `plugins/Base/migrations/009_user_surface_overrides.sql` |
+| `users` | `app/Core/Application.php`, `app/Services/CoreSetupService.php` |
+| `workflow_approval_events` | `apps/Manufacturing/modules/DispatchEntries/migrations/003_workflow_governance.sql`, `apps/Manufacturing/modules/Workflow/Services/WorkflowGovernance.php` |
+| `workflow_escalation_runs` | `apps/Manufacturing/Services/EscalationContributionService.php`, `plugins/Base/migrations/007_workflow_runtime_tables.sql` |
+| `workflow_notifications` | `plugins/Base/Services/NotificationService.php`, `plugins/Base/migrations/007_workflow_runtime_tables.sql` |
+| `workflow_transition_events` | `apps/Manufacturing/modules/Workflow/Services/WorkflowTransitionEngine.php` |
+| `workspace_profiles` | `plugins/Base/Services/UserDashboardAssignmentService.php` |
+| `would` | `apps/Manufacturing/modules/Ledger/LedgerMaintenance.php` |
+
+## Cross-App imports (static `use Apps\...` file counts)
+
+| Consumer app | Imported app | Files |
+|---|---|---|
+| Catalog | Platform | 4 |
+| Manufacturing | Catalog | 28 |
+| Manufacturing | Platform | 32 |
+| Manufacturing | Procurement | 1 |
+| Platform | Studio | 5 |
+| Procurement | Platform | 1 |
+| Shell | Hospitality | 1 |
+| Shell | Manufacturing | 9 |
+| Shell | Platform | 7 |
+| Shell | Procurement | 1 |
+| Shell | Studio | 1 |
+| Studio | Platform | 1 |
+| Studio | Shell | 3 |
 
 ## Tests / Probes
 
