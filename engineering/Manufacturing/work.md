@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-28 — Pass 351 Code index generator
+
+- Code indexing increment: new deterministic stdlib-only generator `scripts/architecture/generate_code_index.py` producing `docs/architecture/code-index.md` (1,377 lines): summary counts, services (375) and controllers (70) with public-method lists and class-docblock coverage, routes (818), tables from migrations/installers (68), and test/probe inventory (361 files). Excludes vendor/public/storage/generated caches; no secrets-bearing config read. Verified: independent shell count cross-checks agree (apps services 329 + plugins/platform/shared 46 = 375), regeneration is byte-idempotent, repo-layout gate PASS (2 documented warnings), served-bootstrap-loading PASS (35/35). Remaining undocumented classes: 32, all in Studio/platform/plugins (outside Manufacturing Track 2 scope; listed in the index itself).
+
+
 ## 2026-12-28 — Pass 350 Risk-lane dispatch-stage ownership
 
 - Completing the Pass 346 work: `MachinesAdapter` now enriches risk exceptions from actual dispatch-stage evidence — blocked-hold and release-candidate product sets from owning `DispatchLeaderDashboardService::build` for the same actor — following the documented order-risk precedence (blocked/releasable → Dispatch Leader first, then Pass 346 QC/machine signals). Pure helper `applyDispatchStageOwnership` (probe-asserted) plus fail-open wiring in `getData` (enrichment errors yield empty sets, never page failure; one wiring ArgumentCountError was caught by the machine-availability suite and fixed in-pass). Exception rows now also carry `product_id` for matching/drill-down. Localized `Dispatch Leader` label added (en/ja/ne). Verified: shift-exceptions probe 18/18 incl. dispatch-precedence assertions; `machine-availability` PASS; `manufacturing-e2e-cycle` PASS; served-bootstrap-loading PASS (35/35); served Machines renders (demo delayed rows unchanged — no blocked dispatch evidence there); PHPStan/CS clean.

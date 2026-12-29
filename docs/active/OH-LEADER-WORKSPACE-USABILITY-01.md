@@ -8292,6 +8292,13 @@ Status: Pass 349 implemented and pushed directly on `main`. Umbrella technically
 
 Status: Pass 347 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 351 — Code index generator (2026-12-28)
+
+- New reproducible index: `scripts/architecture/generate_code_index.py` → `docs/architecture/code-index.md` (375 services, 70 controllers, 2,456 public methods, 818 routes, 68 tables, 361 test/probe files; 32 undocumented classes remain, all in Studio/platform/plugins). Verified idempotent regeneration and independent count cross-checks; repo-layout PASS; served-bootstrap-loading PASS.
+- Next: significant-method docblocks (production lifecycle first).
+
+Status: Pass 351 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 348 — Locale cleanup under Owner delegation (2026-12-28)
 
 - Owner delegation recorded in the register before implementation (decisions: Locale cleanup approved narrowly; reorder semantics confirmed; exception ownership mappings kept with Dispatch Leader only on dispatch-stage evidence; `sbaio_*` names retained; Accounting retained; Deptrac only on concrete gap; isolated Playwright for browser acceptance). Executed the Locale cleanup: `app/locales/en_US.php` deleted after zero-consumer verification (static/dynamic/bootstrap/CI/deployment); active `app/Locale/` and plugin catalogs preserved. Repo-layout warnings now 2.
