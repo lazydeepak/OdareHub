@@ -18,11 +18,21 @@ final class GuiStudioSnapshotPersistenceService
 {
     private const APPSTUDIO_STORAGE_ROOT = 'storage/appstudio';
 
+    /** Join APP_ROOT (when defined) with a storage-relative path; leading slashes on the relative part are stripped. */
     public static function storageAbsolutePath(string $relativePath): string
     {
         return rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/' . ltrim($relativePath, '/');
     }
 
+    /**
+     * Persist the snapshot index record atomically under storage/appstudio/snapshots.
+     *
+     * The filename is sanitized from snapshot_id and the payload is the
+     * index projection (ids/hash/summaries/integrity/artifact_ids), not
+     * full artifact bodies. Written via temp file + rename (LOCK_EX);
+     * JSON-encode failure returns without writing or recording history.
+     * A snapshot_persisted history event is recorded afterwards.
+     */
     public static function persistSnapshot(array $snapshot): void
     {
         $snapshotId = preg_replace('/[^a-zA-Z0-9\-:_]/', '_', (string)($snapshot['snapshot_id'] ?? 'unknown'));
@@ -70,6 +80,14 @@ final class GuiStudioSnapshotPersistenceService
         ]);
     }
 
+    /**
+     * Load one persisted snapshot record by snapshot_id or compile_id.
+     *
+     * Fast path is the sanitized direct filename; on miss, snapshot JSONs
+     * are scanned for a snapshot_id/compile_id match (legacy/manual
+     * placements). Empty/missing/corrupt storage returns [] — unavailable,
+     * never an exception.
+     */
     public static function loadSnapshotRecord(string $snapshotId): array
     {
         $safeId = preg_replace('/[^a-zA-Z0-9\-:_]/', '_', $snapshotId);
@@ -128,6 +146,13 @@ final class GuiStudioSnapshotPersistenceService
         return $results;
     }
 
+    /**
+     * Append one event to storage/appstudio/history.json (atomic rewrite, last 500 kept).
+     *
+     * Corrupt/missing history restarts from [] rather than fataling; event
+     * defaults are merged under caller keys. The read-modify-write cycle
+     * is not cross-process locked — last writer wins (single-host tooling).
+     */
     public static function recordHistoryEvent(array $event): void
     {
         $storageDir = rtrim((string)(defined('APP_ROOT') ? APP_ROOT : ''), '/') . '/storage/appstudio';
@@ -261,6 +286,14 @@ final class GuiStudioSnapshotPersistenceService
         return ['applied' => false, 'apply_id' => ''];
     }
 
+    /**
+     * Persist one apply record atomically under storage/appstudio/applies.
+     *
+     * Filename is sanitized from apply_id; the payload whitelists
+     * identity/status/integrity/results/steps/rollback_binding/
+     * verification fields only. Temp file + rename (LOCK_EX); JSON
+     * failure silently skips the write.
+     */
     public static function persistApplyRecord(array $apply): void
     {
         $applyId = preg_replace('/[^a-zA-Z0-9\-]/', '_', (string)($apply['apply_id'] ?? 'unknown'));
@@ -300,6 +333,14 @@ final class GuiStudioSnapshotPersistenceService
         }
     }
 
+    /**
+     * Backfill per-apply JSON records from legacy apply_log.ndjson events.
+     *
+     * Only apply_applied/apply_failed lines with an apply_id convert, and
+     * existing per-apply files are never overwritten. With $targetApplyId
+     * only that record is considered and the scan returns after
+     * creating/finding it. Idempotent across repeated loads.
+     */
     public static function backfillLegacyApplyRecords(?string $targetApplyId = null): void
     {
         $logPath = self::storageAbsolutePath(self::APPSTUDIO_STORAGE_ROOT . '/apply_log.ndjson');
@@ -374,6 +415,7 @@ final class GuiStudioSnapshotPersistenceService
             ],
         ];
     }
+    /** Read + decode a JSON file to an array, or null for missing/unreadable/blank/non-array payloads (never throws). */
     public static function readJsonFileSafely(string $filePath): ?array
     {
         if (!is_file($filePath)) {

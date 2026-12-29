@@ -20,6 +20,16 @@ final class GuiStudioApprovalSnapshotService
 {
     private const ARTIFACT_TYPES = StudioMetadataService::ARTIFACT_TYPES;
 
+    /**
+     * Build the governed approval payload for a compile plan.
+     *
+     * Decision defaults/collapses to rejected (only approved/rejected
+     * survive); high-risk items collect HIGH artifacts plus structured
+     * field_removed and view.route_path changes, and blocked items collect
+     * BLOCKED artifacts. approval_id is content-derived from
+     * compile/approver/decision/reason. Planning-only: validation and
+     * persistence live in validateApproval()/the persistence service.
+     */
     public static function buildApprovalPayload(array $compilePlan, array $input, array $changeIntelligence = [], array $migrationPlan = [], array $impactAnalysis = [], array $simulationPreview = []): array
     {
         $compileMeta = is_array($compilePlan['compile_meta'] ?? null) ? $compilePlan['compile_meta'] : [];
@@ -94,6 +104,13 @@ final class GuiStudioApprovalSnapshotService
         ];
     }
 
+    /**
+     * Validate an approval payload before snapshot/apply use (stable error keys).
+     *
+     * Approved decisions are refused with blocked items present, and
+     * approved-with-high-risk additionally requires risk_acknowledged plus
+     * a non-empty reason. Rejected decisions need no risk evidence.
+     */
     public static function validateApproval(array $approvalPayload): array
     {
         $errors = [];
@@ -124,6 +141,7 @@ final class GuiStudioApprovalSnapshotService
         ];
     }
 
+    /** Approval counters/decision projection for snapshot summaries (counts only; no validation). */
     public static function summarizeApproval(array $approvalPayload): array
     {
         $highRiskItems = is_array($approvalPayload['high_risk_items'] ?? null) ? $approvalPayload['high_risk_items'] : [];
@@ -137,6 +155,16 @@ final class GuiStudioApprovalSnapshotService
         ];
     }
 
+    /**
+     * Build the integrity-hashed snapshot for a compile plan + approval.
+     *
+     * Artifacts are projected to the snapshot schema and sorted by
+     * artifact_id so the hash is independent of compile order; risk_summary
+     * counts normalized levels (unknown -> low). snapshot_hash binds
+     * compile/approval ids to artifact content hashes and is self-verified
+     * by recomputation + hash_equals. Migration/impact/simulation fall back
+     * to the approval payload when absent from the compile plan.
+     */
     public static function buildSnapshot(array $compilePlan, array $approvalPayload): array
     {
         $compileMeta = is_array($compilePlan['compile_meta'] ?? null) ? $compilePlan['compile_meta'] : [];
@@ -222,6 +250,13 @@ final class GuiStudioApprovalSnapshotService
         return $snapshot;
     }
 
+    /**
+     * Publish-gate precondition failures for a snapshot (empty = gate passed).
+     *
+     * publish_approved, gate status PASSED, decision id, approver, and
+     * approval timestamp are checked independently so callers see every
+     * missing precondition at once (deduped stable keys).
+     */
     public static function publishGatePreconditionFailures(array $snapshot): array
     {
         $failures = [];
@@ -243,6 +278,14 @@ final class GuiStudioApprovalSnapshotService
         return array_values(array_unique($failures));
     }
 
+    /**
+     * Simulate execution actions without mutating any files.
+     *
+     * can_execute requires approval_valid + approved decision + zero
+     * blocked items; when preconditions fail every non-blocked action is
+     * forced to blocked, and any blocked result makes the overall status
+     * BLOCKED. execution_id is a random preview UUID, not a replay key.
+     */
     public static function simulateExecution(array $snapshot): array
     {
         $artifacts = is_array($snapshot['artifacts'] ?? null) ? $snapshot['artifacts'] : [];
@@ -301,6 +344,7 @@ final class GuiStudioApprovalSnapshotService
         ];
     }
 
+    /** Snapshot summary projection (artifact total prefers the integrity count; includes approval flag, risk counts, hash). */
     public static function summarizeSnapshot(array $snapshot): array
     {
         $riskSummary = is_array($snapshot['risk_summary'] ?? null) ? $snapshot['risk_summary'] : [];
@@ -315,6 +359,7 @@ final class GuiStudioApprovalSnapshotService
         ];
     }
 
+    /** Tally simulation results into total/ok/skipped/blocked (unknown statuses count as blocked — fail-closed). */
     public static function summarizeExecution(array $results): array
     {
         $summary = [
@@ -345,6 +390,14 @@ final class GuiStudioApprovalSnapshotService
         return $summary;
     }
 
+    /**
+     * Per-artifact simulated action with governed precedence.
+     *
+     * Core-owned (owning_app=core or app/ target) and BLOCKED-risk artifacts
+     * block; unmanaged drift and unsupported types skip; create maps to
+     * simulation-create and update/conflict to simulation-update; anything
+     * else is a noop skip. Reasons are simulation markers, not authority.
+     */
     public static function determineExecutionAction(array $artifact): array
     {
         $owner = strtolower((string)($artifact['owning_app'] ?? ''));
@@ -375,6 +428,13 @@ final class GuiStudioApprovalSnapshotService
         return ['action' => 'skip', 'reason' => 'noop_or_unknown_change'];
     }
 
+    /**
+     * Content hash binding compile+approval to artifact content hashes.
+     *
+     * Hashes (content_hash ?? after_hash) are taken in snapshot order —
+     * buildSnapshot sorts first for stability. Any content/compile/approval
+     * change alters the hash (tamper evidence for apply/rollback binding).
+     */
     public static function computeSnapshotHash(array $snapshot): string
     {
         $artifactHashes = [];
@@ -392,6 +452,7 @@ final class GuiStudioApprovalSnapshotService
         ], $artifactHashes)));
     }
 
+    /** Compact approval-facing artifact projection (identity/owner/path/risk/dominant reason/human summary). */
     public static function approvalArtifactSummary(array $artifact): array
     {
         return [
@@ -406,17 +467,20 @@ final class GuiStudioApprovalSnapshotService
         ];
     }
 
+    /** Deterministic approval UUID from sha1 of the JSON [compile, approver, decision, reason] tuple. */
     public static function approvalId(string $compileId, string $approvedBy, string $decision, string $reason): string
     {
         $hash = sha1(json_encode([$compileId, $approvedBy, $decision, $reason], JSON_UNESCAPED_SLASHES) ?: '');
         return self::uuidFromHash($hash);
     }
 
+    /** Random preview UUID (seed + 8 random bytes): unique per call and deliberately non-deterministic, so previews are never replay/idempotency keys. */
     public static function previewUuid(string $seed): string
     {
         return self::uuidFromHash(sha1($seed . ':' . bin2hex(random_bytes(8))));
     }
 
+    /** Format a hex hash as a version-5 UUID string (variant bits forced); callers pass sha1-length hashes. */
     public static function uuidFromHash(string $hash): string
     {
         return sprintf(
