@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 507 Wording reconciliation recorded (AGENTS edit follows)
+
+- Owner instruction recorded in register before guidance edit: agreement aligns scope within recorded authority (does not create authorization); fully_accepted only via Owner acceptance of meaningful outcome, routine sub-steps close technically; technical acceptance bounded criteria vs complete-goal verification reserved for Owner review. Four exact AGENTS.md changes follow; guide/one-assignment/Git wording unchanged.
+
 ## 2026-12-30 — Pass 505 Joint-review rule recorded; UI-audit gap inventory (read-only)
 
 - Owner correction recorded in register before guidance edit: Worker report + Planner review insufficient without genuine pre-implementation agreement and joint rendered UI/UX verification; Owner review only after joint verification with usable preview.

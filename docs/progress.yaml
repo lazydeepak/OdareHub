@@ -2766,6 +2766,11 @@ resolved_owner_decisions:
   recorded_at: "2026-12-30"
   scope: "Root AGENTS.md Planner-Worker lifecycle: ground-truth selection, explicit agreement before implementation (read-only may precede), scope-change stop/re-agree, Worker criterion evidence + independent Planner inspection incl joint rendered UI/UX audit for user-facing work (no complete visual claim or Owner review without usable Planner preview), Owner review package only after joint verification, never infer Owner acceptance. Worker Guide cross-reference only; one-active-assignment and Git/standing-authorization wording unchanged."
   execution_record: "AGENTS.md Planner-Worker agreement section; docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 505 (UI-audit gap inventory, statuses unchanged)"
+- id: OWNER-INST-20261230-WORDING-RECONCILIATION
+  statement: "Planner-Worker wording reconciliation (Pass 507): agreement aligns scope within authority already recorded in the canonical register and does not create or expand authorization; fully_accepted only with recorded Owner acceptance of the meaningful outcome while routine in-scope sub-steps close on technical acceptance without an Owner request; technical acceptance judged on bounded job criteria (plus joint rendered audit for UI/UX), complete-goal verification applies before Owner review"
+  recorded_at: "2026-12-30"
+  scope: "Root AGENTS.md only: authority sentence, Relay Beacon lifecycle sentence, verification paragraph, lifecycle summary line. Worker Guide unchanged beyond existing cross-reference; one-active-assignment rule, Git authorization wording, autonomy.standing_authorization, Charter/Core/security/workspace rules unchanged; no new tracking mechanism"
+  execution_record: "AGENTS.md Planner-Worker agreement section + Relay Beacon section; docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 507"
 technical_debt: []
 decisions: []
 extensions:
