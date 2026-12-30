@@ -1157,7 +1157,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Mutation-browser blocker CLEARED (Pass 444): Passes 242-249 evidence mapped criterion-by-criterion + dispatch-leg browser check run in disposable env (granted Prepare Draft persists; foreign/ungranted denied, DB unchanged; dead legacy dispatch form removed). Served-demo mutation acceptance remains separately Owner-gated and unclaimed; tablet 834px remains honestly unverified (Pass 243 environment limitation). Reporting milestone closeout (Pass 419) limitations preserved.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Mutation-browser blocker CLEARED and technically accepted (Relay c3d5879e, f1b86bf2) on Passes 242-249 + 444 evidence; do not repeat browser qualification. Preserved separately: served-demo mutation acceptance (Owner-gated), tablet 834px verification (environment limitation), real-operator dispatch grant provisioning (Owner decision). Reporting milestone closeout (Pass 419) limitations preserved.'
   provenance:
     derived_from: []
   extensions:
