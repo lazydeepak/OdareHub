@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 469 ACCEPTED by Planner (Relay 316a5d1a, b8255d96); Owner pending. Warehouse slices technically complete in disposable envs; baseline preserved. AWAITING single Owner decision for staged persistent rollout (local target first): (1) exact DB target identity, (2) authorization to apply missing Ledger 003/004/005/007 to that target only, (3) verified-backup/rollback confirmation - fields recorded in brief Pass 470. No target identified in existing records; NOTHING executed until recorded. Post-authorization: read-only inventory -> verified backup -> governed-runner apply -> balance/NULL-preservation verification -> rollback reference. No backfill/grants/stock mutations/deployment/other targets.'
+  next_action: 'Awaiting Owner confirmation (Pass 471): recommended target is previously used odarehub_demo (@127.0.0.1:3306, this tree served DB per storage/db_config.php + recorded precedent) for staged local-first rollout of missing Ledger 003/004/005/007 only, after verified backup; no backfill/grants/deployment. Prior authorization does not name these migrations, so explicit confirmation still required. NOTHING executed until confirmation recorded; then inventory -> verified backup -> governed-runner apply -> balance/NULL-preservation verification -> rollback reference.'
   provenance:
     derived_from: []
   extensions:

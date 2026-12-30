@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 471 Rollout target candidate: odarehub_demo (awaiting explicit Owner confirmation)
+
+- Owner asked if target is previously used `odarehub_demo` or another DB; scope restated (003/004/005/007 only, after verified backup, no backfill/grants/deployment). Verified read-only from records: odarehub_demo = this tree served DB (storage/db_config.php; 127.0.0.1:3306 precedent under OWNER-DEC-20261228T101356Z-01 with backups/rollback). Recommendation: same target, local first. Explicit confirmation for THIS migration set still required (prior authorization names older inventory); nothing executed.
+
 ## 2026-12-30 — Pass 470 Staged persistent rollout decision package recorded (no execution)
 
 - Planner accepted `b8255d96` (Relay 316a5d1a); Owner pending. Baseline preserved (records only, no code/schema change).
