@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'PENDING OWNER AUTHORIZATION (Pass 456, Relay a64cf8a8): slice-1 additive location foundation package (stock_locations org-scoped unique code, nullable location_id historical NULL, optional LedgerMutationService locationId with product/location/actor org validation, admin-only, per-location reconcile incl. Unlocated). Authority verified: delegation + OWNER-DEC-20261228T101356Z-01 cover identified pending migrations/test-env qualification only - not this new schema; awaiting approval of this exact package (dev+disposable scope; persistent application separately authorized). Nothing implemented.'
+  next_action: 'Worker–Planner agreement recorded (Pass 457, user-delegated): approve slice-1 warehouse location foundation for DEVELOPMENT AND DISPOSABLE QUALIFICATION ONLY (stock_locations org-scoped unique code, nullable location_id historical NULL, optional LedgerMutationService locationId with product/location/actor org validation, admin-only, per-location reconcile incl. Unlocated). Persistent application, historical backfill, deployment, transfers and cycle counting remain separately authorized and are excluded. Implementation constrained to disposable environments until that separate decision.'
   provenance:
     derived_from: []
   extensions:
