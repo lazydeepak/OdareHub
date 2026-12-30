@@ -81,6 +81,35 @@ final class ProductionKpiReadService
     }
 
     /**
+     * Distinct critical parts (open orders with shortage or coverage
+     * below 100%) for a date, within the actor's organizations
+     * (alert-scope Pass 434; feeds the operator sidebar badge, which
+     * previously counted globally and disclosed other organizations'
+     * shortage volume to every workspace user).
+     *
+     * @param array<int,mixed> $organizationIds
+     */
+    public static function criticalShortagePartsCountForDate(string $today, array $organizationIds = []): int
+    {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
+        try {
+            $row = DB::fetchOne(
+                "SELECT COUNT(DISTINCT d.product_id) AS c
+                 FROM daily_orders d
+                 LEFT JOIN products p ON p.id = d.product_id
+                 WHERE d.order_date = ?
+                   AND " . $orgSql . "
+                   AND LOWER(COALESCE(d.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
+                   AND (COALESCE(d.shortage_qty, 0) > 0 OR COALESCE(d.coverage_pct, 100) < 100)",
+                array_merge([$today], $orgParams)
+            );
+            return (int)($row['c'] ?? 0);
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
+    /**
      * Daily orders count for a date (site-wide KPI feed read).
      */
     public static function ordersCountForDate(string $today): int

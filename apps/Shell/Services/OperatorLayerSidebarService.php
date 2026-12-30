@@ -524,15 +524,23 @@ final class OperatorLayerSidebarService
      */
     private function countCriticalItems(): int
     {
+        // Org-scoped badge (Pass 434): the count delegates to the
+        // Manufacturing-owned read with the actor's eligible
+        // organizations (unresolved evidence fails closed to legacy
+        // NULL-organization rows only). Previously this counted every
+        // organization's shortage parts for every workspace user.
         try {
-            $row = DB::fetchOne(
-                "SELECT COUNT(DISTINCT d.product_id) AS cnt
-                 FROM daily_orders d
-                 WHERE d.order_date = CURDATE()
-                   AND LOWER(COALESCE(d.status, '')) NOT IN ('closed', 'completed', 'cancelled', 'canceled')
-                   AND (COALESCE(d.shortage_qty, 0) > 0 OR COALESCE(d.coverage_pct, 100) < 100)"
-            );
-            return (int)($row['cnt'] ?? 0);
+            $organizationIds = [];
+            $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+            if (($memberships['state'] ?? '') === 'ok') {
+                foreach ((array)($memberships['ids'] ?? []) as $membershipId) {
+                    $membershipId = (int)$membershipId;
+                    if ($membershipId > 0) {
+                        $organizationIds[] = $membershipId;
+                    }
+                }
+            }
+            return \Apps\Manufacturing\Services\ProductionKpiReadService::criticalShortagePartsCountForDate(date('Y-m-d'), $organizationIds);
         } catch (\Throwable $e) {
             return 0;
         }

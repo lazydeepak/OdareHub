@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 434 Sidebar critical badge delegates to scoped Manufacturing read
+
+- OperatorLayerSidebarService::countCriticalItems no longer queries daily_orders directly/globally; it resolves eligible organizations (fail-closed) and delegates to ProductionKpiReadService::criticalShortagePartsCountForDate. Browser-verified in disposable env: planner badge 2, foreign 1, membership-less none (was 3 for everyone). Dashboard widget tiles (Platform blueprints -> Manufacturing datasets) verified end-to-end per role with overflow 0 at 375px dark. No Shell business logic added; predicate lives in the Manufacturing read service.
+
 ## 2026-12-30 — Pass 432 Alert reads resolve actor organizations in Shell callers
 
 - OperatorSurfaceComposer critical builders now pass resolveEligibleOrganizationIds() (extracted from the Pass 372 chart resolution, fail-closed to [] on unresolved evidence); OperatorDashboardInsightsComposer shortage tiles and OperatorKpiFeedService parts/processing counts resolve the same way. Disposable Playwright re-verification: org-A leader/operator A-only, org-B leader B-only, unassigned leader empty, covered fixture quiet, 375/320 light+dark overflow 0 (screenshot-verified). Evidence in docs/active/OH-LP-R10-R12-REQUIREMENTS.md Pass 432 table. No Shell-owned business logic added; scoping predicate lives in the Manufacturing read service.

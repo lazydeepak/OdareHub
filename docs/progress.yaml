@@ -501,7 +501,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'PROPOSED (Relay 04638aa3 return, awaiting Planner assignment; not yet authorized to implement): Bounded slice - actor-scope all six Manufacturing widget-blueprint datasets (qc.status/assembly.execution/machines.workboard currently load with null actor, skipping adapter assignment scoping; coverage/dispatch/materials already pass Auth::user) and prove one published blueprint tile end-to-end on the operator dashboard in a disposable env (org-A tile values only; foreign/unassigned see no org-A values). Evidence: WidgetBlueprintRuntimeContributionService passes null for 3 of 6 adapters whose scoping is gated on non-null user; registries/discovery exist but the live path is Platform blueprints -> Manufacturing datasets. Exclusions: no Core/schema/permission changes, no new blueprint CRUD, no migration of the 17 dead module widget registries (separate decision). Suites: served-bootstrap-loading, r12-management-workspace, leader-plan-intake + disposable dashboard probe.'
+  next_action: 'Bounded slice implemented technically (Pass 434, Relay 04a3449e): all six widget blueprint datasets actor-scoped/fail-closed on missing actor, machines via operator surface (display path preserved), sidebar badge org-scoped via new ProductionKpiReadService count. Disposable exact two-org probe 16/16 + published coverage/QC tiles through real dashboard (planner 15/2, foreign 5/3, unassigned 0/0, 375px overflow 0). Suites bootstrap 35/35, r12 PASS, leader-intake 188/188, hub 144/144, gates PASS. Technical acceptance pending Planner review; Owner pending. Evidence: docs/active/ROADMAP-DASHBOARD-WIDGETS.md Pass 434.'
   provenance:
     derived_from: []
   extensions:
