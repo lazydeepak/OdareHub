@@ -2776,6 +2776,11 @@ resolved_owner_decisions:
   recorded_at: "2026-12-30"
   scope: "Root AGENTS.md only: authority sentence, Relay Beacon lifecycle sentence, verification paragraph, lifecycle summary line. Worker Guide unchanged beyond existing cross-reference; one-active-assignment rule, Git authorization wording, autonomy.standing_authorization, Charter/Core/security/workspace rules unchanged; no new tracking mechanism"
   execution_record: "AGENTS.md Planner-Worker agreement section + Relay Beacon section; docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 507"
+- id: OWNER-INST-20261230-OWNER-ACCEPTANCE-RECORDING
+  statement: "Owner acceptance recording boundary (2026-12-30): worker-level technical acceptance recorded under Owner direction (status technically_accepted, verification measured with evidence in the register) is not Owner acceptance; keep acceptance.owner.state pending, report the job as technically accepted with Owner acceptance pending separately, and never record or imply fully_accepted or Owner acceptance without the Owner's explicit recorded acceptance"
+  recorded_at: "2026-12-30"
+  scope: "Root AGENTS.md Relay Beacon section only; Pass 499/504/505/507/508 boundaries unchanged; no job status changes (existing technically_accepted jobs with owner.state pending already follow this recording pattern)"
+  execution_record: "AGENTS.md Relay Beacon Managed Development section (2026-12-30 owner-directed check-and-update)"
 technical_debt: []
 decisions: []
 extensions:

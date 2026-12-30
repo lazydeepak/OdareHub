@@ -638,7 +638,13 @@ reporting complete. A job reaches lifecycle `fully_accepted` only with
 recorded Owner acceptance of its meaningful delivered outcome. Routine
 in-scope sub-steps close on technical acceptance without an Owner
 request under the Pass 499 boundaries. Do not repeatedly surface
-technically accepted jobs as Owner-acceptance action items. Independent
+technically accepted jobs as Owner-acceptance action items. Worker-level
+technical acceptance recorded under Owner direction (status
+`technically_accepted`, verification measured with evidence in the
+register) is not Owner acceptance: keep `acceptance.owner.state` pending
+and report the job as technically accepted with Owner acceptance pending
+separately. Never record or imply `fully_accepted` or Owner acceptance
+without the Owner's explicit recorded acceptance. Independent
 jobs may be promoted around Owner-acceptance waits, dependent
 jobs wait at their recorded dependency level. Agents fill roles (Planner,
 Worker, Reviewer, Verifier, Master, Host) — role is an assignment, never
