@@ -1,0 +1,166 @@
+{
+    "database": "odarehub_demo",
+    "server_version": "9.6.0",
+    "core_app_migrations_exists": true,
+    "ledger_migration_records": [
+        {
+            "migration_name": "001_stock_ledger_entries.sql",
+            "version": "1.0.0",
+            "status": "applied",
+            "checksum": "d9a50f62366c27e4af5f8cf9ba9753de1f1450b2fcdb574e445af14c6b9eb703",
+            "applied_at": "2026-12-30 18:08:24"
+        },
+        {
+            "migration_name": "002_ledger_unique_source.sql",
+            "version": "1.0.0",
+            "status": "applied",
+            "checksum": "6191117eaeb7a4eb3aae44f082816cdaff2474fac67e6b236c2264cf9187484d",
+            "applied_at": "2026-12-30 18:08:24"
+        },
+        {
+            "migration_name": "003_stock_locations.sql",
+            "version": "1.0.0",
+            "status": "applied",
+            "checksum": "471b8951c56331c7e8a9dc7abbe56c02179d137e5cca5a8821fcac0db7b3e0ed",
+            "applied_at": "2026-12-30 18:08:24"
+        },
+        {
+            "migration_name": "004_stock_transfers.sql",
+            "version": "1.0.0",
+            "status": "applied",
+            "checksum": "6af03b5a2916c16ca816d14213002dcca70b8729fec81f1ec956ef0a3b18ff1f",
+            "applied_at": "2026-12-30 18:08:24"
+        },
+        {
+            "migration_name": "005_stock_counts.sql",
+            "version": "1.0.0",
+            "status": "applied",
+            "checksum": "962ba2f1aa9467ba8558610cc60743a23347b3d339af46221f6810d83e9f49e1",
+            "applied_at": "2026-12-30 18:08:24"
+        },
+        {
+            "migration_name": "007_stock_transfer_reversals.sql",
+            "version": "1.0.0",
+            "status": "applied",
+            "checksum": "88def8b3178c272fec01978ed9fe4dad472c76a8c07d9557bf4a8081e2119212",
+            "applied_at": "2026-12-30 18:08:24"
+        }
+    ],
+    "core_apps_ledger_rows": [
+        {
+            "app_key": "manufacturing",
+            "version": "1.0.0"
+        }
+    ],
+    "tables_present": {
+        "stock_ledger_entries": true,
+        "stock_locations": true,
+        "stock_transfers": true,
+        "stock_transfer_reversals": true,
+        "stock_counts": true,
+        "stock_count_lines": true,
+        "products": true,
+        "org_companies": true
+    },
+    "ledger_location_id_column": {
+        "COLUMN_NAME": "location_id",
+        "IS_NULLABLE": "YES",
+        "COLUMN_TYPE": "int"
+    },
+    "transfers_to_location_column": {
+        "COLUMN_NAME": "to_location_id",
+        "IS_NULLABLE": "YES",
+        "COLUMN_TYPE": "int"
+    },
+    "uniq_source_index": [
+        {
+            "Table": "stock_ledger_entries",
+            "Non_unique": "0",
+            "Key_name": "uniq_source",
+            "Seq_in_index": "1",
+            "Column_name": "source_module",
+            "Collation": "A",
+            "Cardinality": "3",
+            "Sub_part": null,
+            "Packed": null,
+            "Null": "YES",
+            "Index_type": "BTREE",
+            "Comment": "",
+            "Index_comment": "",
+            "Visible": "YES",
+            "Expression": null
+        },
+        {
+            "Table": "stock_ledger_entries",
+            "Non_unique": "0",
+            "Key_name": "uniq_source",
+            "Seq_in_index": "2",
+            "Column_name": "source_id",
+            "Collation": "A",
+            "Cardinality": "30",
+            "Sub_part": null,
+            "Packed": null,
+            "Null": "YES",
+            "Index_type": "BTREE",
+            "Comment": "",
+            "Index_comment": "",
+            "Visible": "YES",
+            "Expression": null
+        },
+        {
+            "Table": "stock_ledger_entries",
+            "Non_unique": "0",
+            "Key_name": "uniq_source",
+            "Seq_in_index": "3",
+            "Column_name": "movement_type",
+            "Collation": "A",
+            "Cardinality": "30",
+            "Sub_part": null,
+            "Packed": null,
+            "Null": "",
+            "Index_type": "BTREE",
+            "Comment": "",
+            "Index_comment": "",
+            "Visible": "YES",
+            "Expression": null
+        }
+    ],
+    "row_counts": {
+        "stock_ledger_entries": 30,
+        "stock_locations": 0,
+        "stock_transfers": 0,
+        "stock_transfer_reversals": 0,
+        "stock_counts": 0,
+        "stock_count_lines": 0,
+        "products": 6,
+        "org_companies": 0
+    },
+    "ledger_null_location_rows": 30,
+    "per_product_sums": [
+        {
+            "product_id": "1",
+            "s": "-1.20"
+        },
+        {
+            "product_id": "2",
+            "s": "-2.80"
+        },
+        {
+            "product_id": "3",
+            "s": "-3.12"
+        },
+        {
+            "product_id": "4",
+            "s": "-3.44"
+        },
+        {
+            "product_id": "5",
+            "s": "-3.76"
+        },
+        {
+            "product_id": "6",
+            "s": "-2.08"
+        }
+    ],
+    "per_product_sums_sha256": "20c3b19994a2e9b3512dffacd4e8007b71c97a8a9c28af514ebc029043017eed"
+}

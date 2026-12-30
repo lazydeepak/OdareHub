@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 481 Governed reconciliation EXECUTED on odarehub_demo (evidence handoff)
+
+- Authorization committed first (0f691c4a): Owner exact statement + Planner contextual scope (Relay d25def50). Preconditions read-only PASS: target odarehub_demo, exactly six migration files, zero ledger history rows (17 unrelated), sums sha 20c3b199.
+- Fresh backup: 675252 bytes sha256 420c5886..afb92, 124/124 + footer, session-temp rollout481-backup-20261230_180800 (not committed); restorability PASS via privileged disposable import (124 tables, sums match), instance torn down PID 2658 preserved.
+- Runner runMigrations manufacturing.ledger v1.0.0 exit 0: applied 001,002,003,004,005,007 (no 006), checksums match git, applied_at 2026-12-30 18:08:24. Post-verify: unrelated records unchanged 17->17, counts/sums/NULL 30-30 identical, uniq_source intact, nullable deviation preserved, zero mutations/backfill. Rollback: restore backup (preferred) or delete run-created rows, separate auth.
+- Evidence: engineering/Manufacturing/evidence/pass473-incident/481-*. Claimed awaiting technical review; Owner separate. Next proposal: required-location rollout bounded design.
+
 ## 2026-12-30 — Pass 481 Authorization recorded; governed reconciliation executing
 
 - Owner authorization recorded before execution (exact statement + Planner contextual-scope decision, Relay d25def50): odarehub_demo @127.0.0.1:3306, manufacturing.ledger 001/002/003/004/005/007 via governed runner after fresh verified backup; nullable deviation accepted. Incident/hold history preserved.

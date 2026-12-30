@@ -1,0 +1,138 @@
+[
+    {
+        "app_key": "catalog",
+        "migration_name": "001_products_master.sql",
+        "version": "0.1.0",
+        "status": "applied",
+        "checksum": "985e897b5b690e41ea391484a50c61fd2f4265485078191051e5cea104225311",
+        "applied_at": "2026-12-28 20:18:26"
+    },
+    {
+        "app_key": "hospitality",
+        "migration_name": "20260823_0001_hospitality_core.sql",
+        "version": "0.1.0",
+        "status": "applied",
+        "checksum": "2739b2bb149ef0fe53c48da6bdefb34c10e08eae50ab2b52e949be330a1d5449",
+        "applied_at": "2026-12-17 23:18:06"
+    },
+    {
+        "app_key": "hospitality",
+        "migration_name": "20260823_0002_hospitality_guest_status.sql",
+        "version": "0.1.0",
+        "status": "applied",
+        "checksum": "9c0aefc9682f051aef1eb263b2b9fc2d28e5c0d4c8941b34c117b57dda665a13",
+        "applied_at": "2026-12-17 23:18:06"
+    },
+    {
+        "app_key": "hr",
+        "migration_name": "001_hr_core_tables.sql",
+        "version": "0.1.0",
+        "status": "applied",
+        "checksum": "804cdf3a07d48f588ad66ffcd3498954cfd84d6a7f7977f17f6dd247a07574aa",
+        "applied_at": "2026-12-28 20:02:26"
+    },
+    {
+        "app_key": "hr",
+        "migration_name": "002_hr_organization_scope.sql",
+        "version": "0.1.0",
+        "status": "applied",
+        "checksum": "09a59dc5aefb945994870588f8a8842d7bda35f7ad91b41e3881f9d072e1062c",
+        "applied_at": "2026-12-28 20:54:36"
+    },
+    {
+        "app_key": "manufacturing",
+        "migration_name": "001_mfg_operational_model.sql",
+        "version": "1.0.0",
+        "status": "applied",
+        "checksum": "281ee0cdbd968b7eca76fb0ef28b0181d4fedc1e4abb6b7003e1b1a3fd4ade0f",
+        "applied_at": "2026-12-17 23:18:06"
+    },
+    {
+        "app_key": "manufacturing",
+        "migration_name": "002_mfg_stage_transitions.sql",
+        "version": "1.0.0",
+        "status": "applied",
+        "checksum": "0194e45df4c68a884db8ea8d57b041c47cc9d020f9b98fa78fb55c1ba608ea72",
+        "applied_at": "2026-12-17 23:18:06"
+    },
+    {
+        "app_key": "manufacturing",
+        "migration_name": "003_mfg_assembly_execution.sql",
+        "version": "1.0.0",
+        "status": "applied",
+        "checksum": "b2dea8b28042427a0d71271bf533899fd50fa38fca44235aade3c2412e1fcc11",
+        "applied_at": "2026-12-17 23:18:06"
+    },
+    {
+        "app_key": "manufacturing",
+        "migration_name": "004_add_packaging_stage.sql",
+        "version": "1.0.0",
+        "status": "applied",
+        "checksum": "13a119cdf6318c091f20ed1e5466b96978214b4309cb4659754fc84007bbd5b4",
+        "applied_at": "2026-12-17 23:18:06"
+    },
+    {
+        "app_key": "manufacturing",
+        "migration_name": "005_mfg_upstream_supply_tables.sql",
+        "version": "1.0.0",
+        "status": "applied",
+        "checksum": "adb64124c40c790878f3b379c5cb06fe4e3181bb56b91706604dee4a4b0df4f0",
+        "applied_at": "2026-12-17 23:18:06"
+    },
+    {
+        "app_key": "parties",
+        "migration_name": "001_create_parties.sql",
+        "version": "0.1.0",
+        "status": "applied",
+        "checksum": "7625a27c7fcd578cdbc48cd3e4829bfba5539e865afa057b25d2aa9eb8803d07",
+        "applied_at": "2026-12-17 23:18:07"
+    },
+    {
+        "app_key": "platform",
+        "migration_name": "20260506_000001_create_platform_widget_blueprints.sql",
+        "version": "1.0.0",
+        "status": "applied",
+        "checksum": "3230eee6bea6193ddf737073e689b17a253ffb60b15b1f1d8b86a1bf65e7791d",
+        "applied_at": "2026-12-17 23:18:06"
+    },
+    {
+        "app_key": "procurement",
+        "migration_name": "20260426_0001_procurement_core.sql",
+        "version": "0.1.0",
+        "status": "applied",
+        "checksum": "f4344b39539bad136842d47ef159a050375a15dc689838dc32ec691111a44d9b",
+        "applied_at": "2026-12-17 23:18:08"
+    },
+    {
+        "app_key": "procurement",
+        "migration_name": "20261031_000001_add_request_organization_ownership.sql",
+        "version": "0.1.0",
+        "status": "applied",
+        "checksum": "80bd84f77ab3186e703d42e262fea8f65c406dd6c868a14c4816f80b7ab21f72",
+        "applied_at": "2026-12-17 23:18:08"
+    },
+    {
+        "app_key": "procurement",
+        "migration_name": "20261031_000002_add_purchase_order_organization_ownership.sql",
+        "version": "0.1.0",
+        "status": "applied",
+        "checksum": "a533f3ac106c11718b407778b509940dc961f6c46d2069e8e7a80d62774161a5",
+        "applied_at": "2026-12-17 23:18:08"
+    },
+    {
+        "app_key": "shared",
+        "migration_name": "20261123_000001_create_shared_items.sql",
+        "version": "0.1.0",
+        "status": "applied",
+        "checksum": "e6153ff22b878087629f64874d5423118ee82db6d4870fc1149b68420b1bec07",
+        "applied_at": "2026-12-17 23:47:31"
+    },
+    {
+        "app_key": "studio",
+        "migration_name": "20260530_000001_create_visual_customizer_tables.sql",
+        "version": "0.1.0",
+        "status": "applied",
+        "checksum": "e0d73aa397584ab0274d02b9a0910a9560d0f8af39c89b1487a29d8271abfc22",
+        "applied_at": "2026-12-17 23:47:05"
+    }
+]

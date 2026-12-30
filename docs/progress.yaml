@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 481 AUTHORIZED EXECUTING: Owner contextual approval recorded in resolved_owner_decisions (exact statement preserved) for odarehub_demo @127.0.0.1:3306 manufacturing.ledger 001/002/003/004/005/007 via governed runner after fresh verified backup, nullable deviation accepted. Preconditions read-only first (target identity, six files, zero ledger history); stop on discrepancy. Execution claim recorded in brief when run; technical review + Owner acceptance remain separate. Unit/CI repairs separately Planner-accepted this pass.'
+  next_action: 'Pass 481 EXECUTED (claimed, awaiting technical review; Owner separate): authorization recorded pre-execution (0f691c4a, OWNER-REC-20261230-RECONCILIATION). Fresh backup verified+restore-tested (sha256 420c5886..afb92, 124/124, session-temp not committed). Governed runner on odarehub_demo applied exactly 001/002/003/004/005/007 (no 006, checksums match, applied_at 2026-12-30 18:08:24); unrelated records unchanged 17->17, counts/sums/NULL identical, nullable deviation preserved, zero mutations. Rollback ref in brief. Evidence: evidence/pass473-incident/481-*. Proposed next job: required-location rollout bounded DESIGN (Planner-Worker agreement before implementation).'
   provenance:
     derived_from: []
   extensions:
