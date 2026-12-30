@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 497 Migration 008 EXECUTED on odarehub_demo (008-only isolated runner)
+
+- Authorization recorded+committed first (c0fa21da). Preconditions PASS: odarehub_demo, 6 prior records, no 008/009, isolated dir exactly one file sha1386f9db match.
+- Fresh backup 679328B sha09b16f60..081e7 126/126 + tested restore (disposable import sums match, teardown PID2658 ok). Runner on isolated dir exit0 applied exactly 008 (2026-12-30 20:57:02); tables pre-existed via ensureSchema (0 rows).
+- Post: +1 record only (checksum match), 009 absent, unrelated 17 unchanged, counts/sums/NULL identical, zero mutations. Rollback: restore backup (preferred) or delete run-created 008 record - separate auth. Claimed pending review; 009/grants still gated.
+
 ## 2026-12-30 — Pass 497 Migration 008 rollout AUTHORIZED (008-only, isolated-dir runner)
 
 - Owner latest instruction recorded in register/brief before DB contact: proceed for 008 only on odarehub_demo. Isolated temp dir with only 008 (sha-verified) -> fresh verified backup + restore test -> governed runner -> verification. No 009/grants/manual history. Executing.

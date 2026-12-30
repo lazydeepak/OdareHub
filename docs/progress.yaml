@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 497 AUTHORIZED EXECUTING: Owner contextual authorization for migration 008 ONLY on odarehub_demo (recorded in resolved_owner_decisions OWNER-REC-20261230-MIG008 before DB contact). Isolated-dir runner (never full migrations dir - 009 must stay untouched), fresh verified backup + restore test first, stop on any failed precondition. 009/grants remain separately gated. Execution evidence recorded in brief when run.'
+  next_action: 'Pass 497 EXECUTED (claimed, awaiting technical review; Owner separate): migration 008 applied alone on odarehub_demo via isolated-dir governed runner (exit 0, 2026-12-30 20:57:02, checksum 1386f9db match); fresh backup sha256 09b16f60..081e7 restore-tested; post-verify +1 record only, 009 absent/unrecorded, counts/sums/NULL identical, zero mutations. Rollback ref in brief. Evidence: evidence/pass473-incident/497-*. 009 persistent + live grants remain separately gated.'
   provenance:
     derived_from: []
   extensions:
