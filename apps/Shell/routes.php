@@ -1159,6 +1159,41 @@ $router->post('/u/production/plan/create', function () use ($resolveOperatorPost
     exit;
 });
 
+$router->post('/u/stock-transfers/draft', function () use ($resolveOperatorPostRoute, $normalizeOperatorRedirect, $operatorRouteTr) {
+    $operatorRoute = $resolveOperatorPostRoute('production', false, 'manufacturing');
+    $normalized = $operatorRoute['username'];
+    $redirectTo = $normalizeOperatorRedirect($normalized, 'production', (string)($_POST['redirect_to'] ?? ''));
+
+    try {
+        \App\Core\Auth::requireCsrf((string)($_POST['csrf'] ?? ''), $redirectTo);
+
+        $user = $operatorRoute['user'];
+        if (!\App\Core\AclPolicy::can('manufacturing.stock_transfer.create', $user)) {
+            throw new \RuntimeException($operatorRouteTr('operator.production.transfer.error_forbidden', 'You are not authorized to create stock transfer drafts.'));
+        }
+
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockTransferService.php';
+        // Trusted session actor only (Pass 485): product/quantity/locations
+        // are the sole accepted inputs; actor and organization authority
+        // are never taken from request parameters. Draft creation only —
+        // posting and reversal remain on the admin surfaces.
+        \Plugins\Ledger\Services\StockTransferService::createDraft([
+            'product_id' => (int)($_POST['product_id'] ?? 0),
+            'qty' => (float)($_POST['qty'] ?? 0),
+            'from_location_id' => trim((string)($_POST['from_location_id'] ?? '')),
+            'to_location_id' => (int)($_POST['to_location_id'] ?? 0),
+            'reference_no' => trim((string)($_POST['reference_no'] ?? '')),
+        ], $user);
+
+        $_SESSION['operator_production_flash_ok'] = $operatorRouteTr('operator.production.transfer.flash_created', 'Stock transfer draft created. Postings are handled by an administrator.');
+    } catch (\Throwable $e) {
+        $_SESSION['operator_production_flash_err'] = $operatorRouteTr('operator.production.transfer.error_failed', 'Unable to create this stock transfer draft.');
+    }
+
+    header('Location: ' . $redirectTo, true, 302);
+    exit;
+});
+
 $router->post('/u/coverage/draft-plan', function () use ($resolveOperatorPostRoute, $operatorRouteTr) {
     $operatorRoute = $resolveOperatorPostRoute('coverage', false, 'manufacturing');
     $normalized = $operatorRoute['username'];

@@ -1,5 +1,13 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 485 Confined stock-transfer draft route implemented (claimed)
+
+- POST /u/stock-transfers/draft via resolveOperatorPostRoute('production', manufacturing) + CSRF + AclPolicy manufacturing.stock_transfer.create; composer supplies org-scoped form data only when capable. Confinement gate PASS; phpstan baseline router 88->89. No new view token. Claimed pending review.
+
+## 2026-12-30 — Pass 485 IN PROGRESS confined stock-transfer draft route/form
+
+- Adding confined POST /u/stock-transfers/draft following operator POST pattern (session resolver, manufacturing assignment, production view admission, CSRF, AclPolicy capability manufacturing.stock_transfer.create, confined redirect) + embedded form in Manufacturing operator production view. Draft-only; admin post/reverse unchanged; no grants.
+
 ## 2026-12-30 — Pass 444 Mutation-browser blocker resolved; dead legacy dispatch form removed
 
 - Evidence mapping vs Passes 242-249 showed only the dispatch leg never browser-driven. Disposable run: granted leader Prepare Draft via Production-surface form persisted (Draft row); foreign + ungranted direct POSTs denied with DB unchanged; 375px overflow 0. Legacy Dispatch-queue create form (product_id-based, can never satisfy governed production_entry_id handler, unreachable in current canonical routing) removed from Manufacturing operator dispatch view; governed anchored creation on Production surface unchanged and re-verified post-fix. Register mutation-browser blocker cleared on Passes 242-249 + 444 evidence; served-demo mutation acceptance remains separately Owner-gated. Suites: e2e-cycle PASS, dispatch-continuity 48/48, bootstrap 35/35.

@@ -1549,12 +1549,53 @@ final class OperatorSurfaceComposer
             $leaveAlerts = [];
         }
 
+        // Pass 485: confined stock-transfer draft form data. Shown only to
+        // actors holding the explicit create capability; options are scoped
+        // to the actor's active organization memberships here and remain
+        // server-authoritative in StockTransferService::createDraft().
+        $transferCanCreate = false;
+        $transferProducts = [];
+        $transferLocations = [];
+        try {
+            $transferActor = Auth::user();
+            $transferCanCreate = is_array($transferActor) && \App\Core\AclPolicy::can('manufacturing.stock_transfer.create', $transferActor);
+            if ($transferCanCreate) {
+                $transferActorId = (int)($transferActor['id'] ?? 0);
+                $transferOrgIds = [];
+                if ($transferActorId > 0 && DB::fetchOne("SHOW TABLES LIKE 'org_user_memberships'") !== null) {
+                    foreach ((DB::fetchAll("SELECT organization_id FROM org_user_memberships WHERE user_id=? AND status='active'", [$transferActorId]) ?: []) as $orgRow) {
+                        $orgIdValue = (int)($orgRow['organization_id'] ?? 0);
+                        if ($orgIdValue > 0) {
+                            $transferOrgIds[] = $orgIdValue;
+                        }
+                    }
+                }
+                $transferOrgIds = array_values(array_unique($transferOrgIds));
+                if ($transferOrgIds !== []) {
+                    $transferPlaceholders = implode(',', array_fill(0, count($transferOrgIds), '?'));
+                    if (DB::fetchOne("SHOW TABLES LIKE 'products'") !== null) {
+                        $transferProducts = DB::fetchAll("SELECT id, parts_name, parts_number, organization_id FROM products WHERE is_active=1 AND organization_id IN ($transferPlaceholders) ORDER BY organization_id ASC, parts_name ASC LIMIT 500", $transferOrgIds) ?: [];
+                    }
+                    if (DB::fetchOne("SHOW TABLES LIKE 'stock_locations'") !== null) {
+                        $transferLocations = DB::fetchAll("SELECT id, organization_id, code, name FROM stock_locations WHERE is_active=1 AND organization_id IN ($transferPlaceholders) ORDER BY organization_id ASC, code ASC LIMIT 500", $transferOrgIds) ?: [];
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            $transferCanCreate = false;
+            $transferProducts = [];
+            $transferLocations = [];
+        }
+
         return [
             'title' => $this->tr('operator.production.title', 'Production'),
             'subtitle' => $this->tr('operator.production.subtitle', 'Plans queue, coverage, and quick plan creation in one workspace.'),
             'authorized' => !empty($projection['authorized']),
             'can_mutate' => !empty($projection['can_mutate']),
             'can_prepare_dispatch_draft' => !empty($projection['can_prepare_dispatch_draft']),
+            'transfer_can_create' => $transferCanCreate,
+            'transfer_products' => $transferProducts,
+            'transfer_locations' => $transferLocations,
             'summary' => (array)($projection['summary'] ?? []),
             'coverage_rows' => (array)($projection['coverage_rows'] ?? []),
             'queue_rows' => (array)($projection['queue_rows'] ?? []),

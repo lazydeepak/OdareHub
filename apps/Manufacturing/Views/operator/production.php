@@ -411,6 +411,54 @@
                         </section>
                         <?php endif; ?>
 
+                        <?php if (!empty($production['transfer_can_create'])): ?>
+                        <section class="recent-focus" aria-label="<?php echo htmlspecialchars($this->tr('operator.production.transfer.title', 'Stock Transfer Draft')); ?>">
+                            <h3 class="dashboard-top-title"><?php echo htmlspecialchars($this->tr('operator.production.transfer.title', 'Stock Transfer Draft')); ?></h3>
+                            <form method="post" action="/u/<?php echo $_prodSubUser; ?>/stock-transfers/draft" class="production-focus-form">
+                                <input type="hidden" name="csrf" value="<?php echo htmlspecialchars((string)\App\Core\Auth::csrfToken()); ?>">
+                                <input type="hidden" name="redirect_to" value="/u/<?php echo $_prodSubUser; ?>/production">
+                                <label class="production-focus-field">
+                                    <span><?php echo htmlspecialchars($this->tr('operator.production.transfer.product', 'Part')); ?> *</span>
+                                    <select class="daily-order-select" name="product_id" required>
+                                        <option value=""><?php echo htmlspecialchars($this->tr('select_part', 'Select Part')); ?></option>
+                                        <?php foreach ((array)($production['transfer_products'] ?? []) as $transferProduct): ?>
+                                            <option value="<?php echo (int)($transferProduct['id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($transferProduct['parts_name'] ?? '')) . ' (' . trim((string)($transferProduct['parts_number'] ?? '-')) . ')'); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                                <label class="production-focus-field">
+                                    <span><?php echo htmlspecialchars($this->tr('operator.production.transfer.from_location', 'From Location')); ?></span>
+                                    <select class="daily-order-select" name="from_location_id">
+                                        <option value=""><?php echo htmlspecialchars($this->tr('operator.production.transfer.unlocated', 'Unlocated (put-away source)')); ?></option>
+                                        <?php foreach ((array)($production['transfer_locations'] ?? []) as $transferLocation): ?>
+                                            <option value="<?php echo (int)($transferLocation['id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($transferLocation['code'] ?? '')) . ' - ' . trim((string)($transferLocation['name'] ?? ''))); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                                <label class="production-focus-field">
+                                    <span><?php echo htmlspecialchars($this->tr('operator.production.transfer.to_location', 'To Location')); ?> *</span>
+                                    <select class="daily-order-select" name="to_location_id" required>
+                                        <option value=""><?php echo htmlspecialchars($this->tr('operator.production.transfer.to_location', 'To Location')); ?></option>
+                                        <?php foreach ((array)($production['transfer_locations'] ?? []) as $transferLocation): ?>
+                                            <option value="<?php echo (int)($transferLocation['id'] ?? 0); ?>"><?php echo htmlspecialchars(trim((string)($transferLocation['code'] ?? '')) . ' - ' . trim((string)($transferLocation['name'] ?? ''))); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                                <label class="production-focus-field">
+                                    <span><?php echo htmlspecialchars($this->tr('operator.production.transfer.quantity', 'Quantity')); ?> *</span>
+                                    <input class="daily-order-date-input" type="number" step="0.01" min="0.01" name="qty" required>
+                                </label>
+                                <label class="production-focus-field">
+                                    <span><?php echo htmlspecialchars($this->tr('operator.production.transfer.reference', 'Reference (Optional)')); ?></span>
+                                    <input class="header-search" type="text" name="reference_no" maxlength="120">
+                                </label>
+                                <div class="production-focus-actions">
+                                    <button class="btn ok" type="submit"><?php echo htmlspecialchars($this->tr('operator.production.transfer.submit', 'Create Draft')); ?></button>
+                                </div>
+                            </form>
+                        </section>
+                        <?php endif; ?>
+
                         <?php if (!empty($production['plan_filter_invalid'])): ?>
                             <p class="u-muted-compact"><?php echo htmlspecialchars($this->tr('operator.production.plan_filter.invalid', 'The selected production plan is not available.')); ?> <a href="<?php echo htmlspecialchars((string)($production['list_url'] ?? '/u/' . urlencode((string)($data['username'] ?? '')) . '/production')); ?>"><?php echo htmlspecialchars($this->tr('operator.production.plan_filter.clear', 'Clear filter')); ?></a></p>
                         <?php elseif ((int)($production['production_plan_id'] ?? 0) > 0): ?>

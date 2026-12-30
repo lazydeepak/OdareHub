@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 485 Confined-operator transfer drafts implemented (claimed, disposable-qualified)
+
+- Embedded draft form in operator production view (capability-gated, org-scoped options) + confined POST /u/stock-transfers/draft -> StockTransferService::createDraft (session actor). Browser matrix PASS: capable draft + put-away created, nocap assigned-denied, CSRF/foreign/inactive/missing-dest zero rows, direct admin 403s, admin post + replay exact. No live grants (synthetic disposable only), admin-only post/reverse, no maker!=poster policy. Claimed pending review.
+
+## 2026-12-30 — Pass 485 IN PROGRESS confined-operator transfer drafts (Option A agreed)
+
+- Implementing embedded operator draft creation: confined POST route + production-view form gated by manufacturing.stock_transfer.create, existing createDraft service, admin-only post/reverse, no maker!=poster policy this slice, no live grants. Disposable browser qualification planned.
+
 ## 2026-12-30 — Pass 484 Receipt-location TECHNICALLY ACCEPTED; confined-operator design recorded
 
 - Planner accepted OH-MFG-RECEIPT-LOCATION-REQUIRED-01 (edf91c2c, Relay f847e628); Owner pending. Wording corrected: missing-product receipt creation admits (received, no stock), posting REJECTS at Ledger product lock (rollback) — not silent omission. UI limitation noted (form has no line selector; server authoritative).

@@ -2116,6 +2116,61 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-MFG-STOCK-TRANSFER-OPERATOR-DRAFT-01
+  milestone: null
+  title: "Confined operator stock-transfer draft creation (admin posts)"
+  objective: "Allow an explicitly authorized confined operator to create a stock transfer draft via /u/* using existing Ledger contracts; posting/reversal remain admin-only"
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on:
+  - id: OH-MFG-INVENTORY-MUTATION-01
+    min_level: technically_accepted
+    kind: hard
+  authorization:
+    ref: Relay f847e628 Planner-Worker design agreement (Pass 485)
+    text: "Option A embedded confined draft creation only; capability manufacturing.stock_transfer.create declared but NO live grants (named recipients/org scopes separate Owner decision); no maker!=poster policy this slice; posting/reversal admin-only; no schema/Core/deployment/persistent writes"
+    scope_in:
+    - apps/Shell/routes.php confined operator draft route
+    - apps/Manufacturing/Views/operator/production.php embedded form
+    - apps/Shell/Composers/OperatorSurfaceComposer.php form data
+    - apps/Manufacturing/manifest.json capability declaration
+    - Existing disposable qualification fixtures
+    scope_out: []
+  acceptance:
+    criteria:
+    - Authorized operator creates exactly one draft (own-org, correct created_by, zero ledger movement); NULL-source put-away draft valid
+    - Missing capability / missing manufacturing assignment / invalid CSRF denied with zero transfer and ledger rows
+    - Foreign product/location, inactive location, missing destination and identical locations denied with zero writes
+    - Operator direct POST to admin create/post/reverse denied 403; no confined posting operation exists
+    - Authorized admin posts operator draft with existing paired legs; posting replay no duplicates; reversal admin-only unchanged
+    - Existing admin creation still works; operator-confinement gate PASS; transfer/reversal suites PASS; PHPStan exit 0
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: measured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - OH_TEST_ONLY=ledger-transfer bash scripts/testing/run_business_integrity_regression.sh
+  - composer analyse
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-MFG-INVENTORY-MUTATION-01.md
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'IMPLEMENTED + disposable-qualified (Pass 485): confined POST /u/stock-transfers/draft (production surface, manufacturing.stock_transfer.create declared ungranted live), embedded operator form, admin-only post/reverse, no maker!=poster policy. Browser matrix PASS (capable draft + put-away, capability/CSRF/assignment/foreign/inactive denials zero rows, direct admin 403, admin post + replay). Claimed pending Planner technical review; Owner acceptance separate. Live grants need separate Owner named-recipient decision.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-MFG-DISPATCH-EXECUTE-01
   milestone: OH-IPM-LIFECYCLE
   title: Physical dispatch execution (exactly-once posting)

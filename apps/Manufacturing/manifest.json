@@ -65,6 +65,7 @@
     "manufacturing.dispatch.preparation.draft",
     "manufacturing.dispatch.release",
     "manufacturing.dispatch.execution",
+    "manufacturing.stock_transfer.create",
     "materials.admin",
     "materials.master.manage",
     "materials.planning.manage",
