@@ -169,6 +169,41 @@ $sumByLoc = array_sum($byLocMap);
 $check(abs($sumByLoc - $total) < 0.001 && abs(($byLocMap['NULL'] ?? -1) - 12.0) < 0.001 && abs(($byLocMap[(string)$locA] ?? -1) - 5.0) < 0.001,
     'per-location balances incl. Unlocated reconcile to product total', json_encode([$byLocMap, $total]));
 
+// Replay with a DIFFERENT valid location cannot move stock or duplicate: identity replay wins.
+DB::query('INSERT INTO stock_locations (organization_id, code, name, location_type, is_active) VALUES (?, ?, ?, ?, 1)', [$orgA, 'WH1-A2', 'Main Aisle A2', 'bin']);
+$locA2 = (int)DB::conn()->insert_id;
+$firstPost = $post($productOwned, 4.0, 9201, $locA, $actorA);
+$replay = $post($productOwned, 4.0, 9201, $locA2, $actorA);
+$identityRows = DB::fetchAll('SELECT id, location_id FROM stock_ledger_entries WHERE source_module=? AND source_id=9201', ['Ledger']);
+$check(($firstPost['posted'] ?? false) === true && ($replay['replayed'] ?? false) === true && count($identityRows) === 1 && (int)($identityRows[0]['location_id'] ?? 0) === $locA,
+    'replay with different location replays original row (no silent move, no duplicate)', json_encode([$firstPost, $replay, $identityRows]));
+
+// Existing caller compatibility: controller postEntry without a location posts unlocated.
+require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Controllers/LedgerController.php';
+\Plugins\Ledger\Controllers\LedgerController::postEntry($productOwned, 'IN', 3.0, 'EXIST-1', 'Ledger', null, 'existing caller compat');
+$compatRow = DB::fetchOne("SELECT location_id FROM stock_ledger_entries WHERE reference_no='EXIST-1' LIMIT 1");
+$afterCompat = \Plugins\Ledger\LedgerMaintenance::balancesByLocation($productOwned);
+$compatTotal = 0.0;
+foreach ($afterCompat as $entry) { $compatTotal += (float)$entry['balance']; }
+$dbTotal = (float)(DB::fetchOne('SELECT COALESCE(SUM(qty_delta),0) AS t FROM stock_ledger_entries WHERE product_id=?', [$productOwned])['t'] ?? 0);
+$check(array_key_exists('location_id', $compatRow) && $compatRow['location_id'] === null && abs($compatTotal - $dbTotal) < 0.001,
+    'existing unlocated caller remains compatible and per-location sums still reconcile to product total', json_encode([$compatRow, $afterCompat, $dbTotal]));
+
+// Location-master management through the existing admin controller surface.
+\Plugins\Ledger\Controllers\LedgerController::createLocation(['organization_id' => $orgB, 'code' => 'WH1-B2', 'name' => 'Foreign Aisle 2', 'location_type' => 'zone']);
+$createdLoc = DB::fetchOne("SELECT id FROM stock_locations WHERE organization_id=? AND code='WH1-B2'", [$orgB]);
+$check(is_array($createdLoc), 'admin createLocation persists org-scoped location');
+$_SESSION = [];
+\Plugins\Ledger\Controllers\LedgerController::createLocation(['organization_id' => $orgB, 'code' => 'WH1-B2', 'name' => 'Duplicate', 'location_type' => 'bin']);
+$dupCount = (int)(DB::fetchOne("SELECT COUNT(*) AS c FROM stock_locations WHERE organization_id=? AND code='WH1-B2'", [$orgB])['c'] ?? 0);
+$check($dupCount === 1, 'duplicate location code per organization rejected (single row retained)');
+$_SESSION = [];
+\Plugins\Ledger\Controllers\LedgerController::createLocation(['organization_id' => 999999, 'code' => 'WH1-X', 'name' => 'Nowhere', 'location_type' => 'bin']);
+$check(DB::fetchOne("SELECT id FROM stock_locations WHERE code='WH1-X'") === null, 'location create for unknown organization rejected');
+\Plugins\Ledger\Controllers\LedgerController::setLocationActive((int)$createdLoc['id'], false);
+$afterToggle = DB::fetchOne('SELECT is_active FROM stock_locations WHERE id=?', [(int)$createdLoc['id']]);
+$check((int)($afterToggle['is_active'] ?? 1) === 0, 'admin deactivate toggles location inactive');
+
 // Structural: manual entry path threads location + actor into the mutation service.
 $controllerSrc = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Ledger/Controllers/LedgerController.php');
 $check(str_contains($controllerSrc, "location_id") && str_contains($controllerSrc, 'Auth::user()'), 'manual Ledger create threads location and authenticated actor');

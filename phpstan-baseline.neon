@@ -1703,12 +1703,12 @@ parameters:
 		-
 			message: '#^Variable \$router might not be defined\.$#'
 			identifier: variable.undefined
-			count: 16
+			count: 22
 			path: apps/Manufacturing/modules/Ledger/routes.php
 		-
 			message: '#^Variable \$view might not be defined\.$#'
 			identifier: variable.undefined
-			count: 5
+			count: 6
 			path: apps/Manufacturing/modules/Ledger/routes.php
 		-
 			message: '#^Anonymous function has an unused use \$view\.$#'

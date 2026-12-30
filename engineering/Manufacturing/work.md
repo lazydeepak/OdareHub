@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 459 Location-master admin management + bounded verification
+
+- Missing-check verification (Relay d01ddb93): slice-1 had no location-master management surface (table + select listing only). Added minimal Ledger-admin CRUD under existing administrator access: locations list/create/toggle routes (canonical + legacy aliases, CSRF), org-existence + per-org unique-code enforcement, en/ja/ne labels. Disposable browser proof: admin creates WH-BROWSER-1 and deactivates it via real forms.
+- Foundation probe extended to 20/20 PASS: replay with a different valid location returns original row (no silent move/duplicate), existing controller caller posts unlocated compatibly with per-location reconciliation intact, master create/duplicate/invalid-org/toggle cases pass.
+- Receiving-location design recorded in brief (design only): optional receipt location captured at creation, threaded through postReceiptToStock into the slice-1 validation inside the existing transaction; reversal compensates the ORIGINAL receipt location; legacy NULL receipts unchanged. No receipt code changed this pass.
+- Suites: location-foundation 20/20, global-rebuild + source-boundary PASS, bootstrap 35/35, composer analyse exit 0 (baseline router/view counts raised 16->22/5->6 for inherited-scope pattern in new routes).
+
 ## 2026-12-30 — Pass 457 Warehouse location foundation implemented (slice 1, disposable-qualified)
 
 - Additive Ledger-owned foundation per Pass 455 packet + Pass 457 worker-planner agreement (development/disposable only): migration 003 (stock_locations org-scoped unique code + nullable stock_ledger_entries.location_id), guarded ensureSchema, LedgerMutationService optional $locationId/$actor with in-lock product/location/actor organization validation (legacy NULL-org products confined to Unlocated), manual-entry location select (en/ja/ne), reconcile per-location balances incl. Unlocated bucket.

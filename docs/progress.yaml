@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Formal Planner-Worker agreement confirmed (Pass 458, Relay f431c52c): Owner authorized proceed-on-agreement; slice-1 implementation (Pass 457, ff4e4498) already matches accepted design exactly, no material disagreement, disposable evidence stands (probe 14/14, suites, analyse exit 0). Technical acceptance pending Planner review; Owner pending. Persistent application/backfill/transfers/cycle-counting remain separate.'
+  next_action: 'Slice-1 foundation + Pass 459 verification complete: location-master admin management implemented (list/create/toggle under existing Ledger administrator access, browser-verified), replay-different-location and existing-caller compat probe cases PASS (foundation probe 20/20), analyse exit 0. Receiving-location capture DESIGN recorded (optional receipt location threaded through posting transaction; reversal returns to original location) - implementation awaits Planner-Worker agreement. Technical acceptance pending Planner review; Owner pending.'
   provenance:
     derived_from: []
   extensions:

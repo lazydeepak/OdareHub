@@ -371,6 +371,67 @@ final class LedgerController
         return DB::fetchAll('SELECT id, organization_id, code, name FROM stock_locations WHERE is_active = 1 ORDER BY organization_id ASC, code ASC LIMIT 1000') ?: [];
     }
 
+    /**
+     * Location master management (Pass 459): existing Ledger administrator
+     * surfaces only (routes requireAdmin + CSRF). Locations are
+     * organization-scoped master data; creation validates a real
+     * organization and a per-organization unique code.
+     */
+    public static function locationsPage(View $view): void
+    {
+        LedgerMaintenance::ensureSchema();
+
+        $view->render('Ledger::locations.php', [
+            'pageTitle' => 'Stock Locations',
+            'locations' => DB::fetchAll('SELECT id, organization_id, code, name, location_type, is_active FROM stock_locations ORDER BY organization_id ASC, code ASC LIMIT 1000') ?: [],
+            'organizations' => DB::fetchAll('SELECT id, company_code, company_name FROM org_companies WHERE is_active = 1 ORDER BY company_name ASC LIMIT 1000') ?: [],
+            'flash' => self::pullFlash('ok'),
+            'error' => self::pullFlash('err'),
+        ]);
+    }
+
+    public static function createLocation(array $input): void
+    {
+        LedgerMaintenance::ensureSchema();
+
+        $organizationId = (int)($input['organization_id'] ?? 0);
+        $code = trim((string)($input['code'] ?? ''));
+        $name = trim((string)($input['name'] ?? ''));
+        $type = trim((string)($input['location_type'] ?? 'bin'));
+        if ($organizationId <= 0 || DB::fetchOne('SELECT id FROM org_companies WHERE id=? LIMIT 1', [$organizationId]) === null) {
+            self::flash('err', 'A valid organization is required.');
+            return;
+        }
+        if ($code === '') {
+            self::flash('err', 'Location code is required.');
+            return;
+        }
+        if (!in_array($type, ['warehouse', 'zone', 'bin'], true)) {
+            $type = 'bin';
+        }
+        try {
+            DB::query(
+                'INSERT INTO stock_locations (organization_id, code, name, location_type, is_active) VALUES (?, ?, ?, ?, 1)',
+                [$organizationId, $code, $name !== '' ? $name : $code, $type]
+            );
+        } catch (\Throwable $e) {
+            self::flash('err', 'Location could not be created (duplicate code for this organization?).');
+            return;
+        }
+        self::flash('ok', 'Stock location created.');
+    }
+
+    public static function setLocationActive(int $locationId, bool $active): void
+    {
+        LedgerMaintenance::ensureSchema();
+        if ($locationId <= 0) {
+            self::flash('err', 'Invalid location id.');
+            return;
+        }
+        DB::query('UPDATE stock_locations SET is_active=? WHERE id=?', [$active ? 1 : 0, $locationId]);
+        self::flash('ok', 'Stock location updated.');
+    }
+
     private static function flash(string $key, string $msg): void
     {
         $_SESSION['ledger_flash_' . $key] = $msg;
