@@ -1,5 +1,15 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 468 Schema-boundary resolved: additive stock_transfer_reversals table
+
+- Audit: ensureSchema DDL (CREATE/ADD COLUMN/ADD INDEX, formerly MODIFY) runs once per process at entry points before transactions (LedgerMutationService skips when participating); MySQL DDL implicit-commit makes mid-tx first-touch the residual pre-existing risk. AppSchemaSyncService allows only CREATE TABLE / ADD COLUMN / ADD INDEX|KEY|UNIQUE|CONSTRAINT|FK; MODIFY blocked, Core allowable-list exception not taken (Core locked).
+- Resolution: migration 007 CREATE stock_transfer_reversals (nullable to_location_id from creation, UNIQUE transfer_id) + ensureSchema CREATE IF NOT EXISTS; legs under (StockTransferReversals, reversal_id, OUT|IN) survive rebuild (only Production/Dispatch/QC/QRCode re-synthesized). Removed runtime MODIFY entirely; stock_transfers CREATE reverted to migration-004 NOT NULL. No hidden DDL, no Core change.
+- Probe ledger-transfer 31/31 PASS (29 reused + schema-boundary IS_NULLABLE=NO check + retry-after-rollback exactly-once); writer-locking/cycle-count/location/receipt suites PASS (writer-locking proves runner accepts 007), bootstrap 35/35, analyse exit 0, gates PASS. Id-namespace collision limitation recorded (contract = transfer ids).
+
+## 2026-12-30 — Pass 468 IN PROGRESS schema-boundary resolution (transfer reversal)
+
+- Removing runtime ALTER...MODIFY relaxation (implicit-commit + additive-runner bypass risk). Moving reversal documents to additive stock_transfer_reversals table (migration 007 CREATE TABLE, legs under StockTransferReversals module); stock_transfers column definitions untouched. Re-qualifying fresh/existing schemas, tx participation, failure recovery.
+
 ## 2026-12-30 — Pass 467 Transfer reversal slice 1 implemented (admin-only, disposable-qualified)
 
 - StockTransferService::reversePosted: product+transfer locks, org/actor revalidation, posted-only + not-a-reversal guards, posted-reversal replay check, in-lock original-destination sufficiency; compensating document via reversal_of_id with mirrored legs under (StockTransfers, reversal_id, OUT|IN), reversal-only allowInactiveLocation (incl. NULL-bucket put-away returns), one tx. Admin Reverse action on posted unreversed rows (en/ja/ne); transfers list destination JOIN -> LEFT JOIN for NULL-destination reversals.

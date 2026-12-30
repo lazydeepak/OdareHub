@@ -17,7 +17,8 @@ use Plugins\Ledger\LedgerMaintenance;
  * no-op, and any leg failure rolls back both legs. Unlocated source
  * (from_location_id NULL) is the legacy put-away path; named → NULL and
  * same-location transfers are denied. Compensating reversal documents
- * are created only by reversePosted() (Pass 467), never by post().
+ * live in the additive stock_transfer_reversals table and are created
+ * only by reversePosted() (Passes 467-468), never by post().
  */
 final class StockTransferService
 {
@@ -177,8 +178,10 @@ final class StockTransferService
      * Reverse a posted transfer with a compensating document (Pass 467):
      * locks product + original transfer, checks remaining reversible
      * quantity and destination sufficiency in-lock, then posts mirrored
-     * legs under the reversal document's own (StockTransfers, reversal_id,
-     * OUT|IN) identities in one transaction. Original legs are never
+     * legs under the reversal document's own (StockTransferReversals,
+     * reversal_id, OUT|IN) identities in one transaction. The reversal
+     * document lives in stock_transfer_reversals (Pass 468) so the
+     * existing stock_transfers columns are never altered. Original legs are never
      * edited. Reversal-only handling permits locations deactivated since
      * the original posting and Unlocated (NULL) returns of put-aways;
      * normal placements keep the existing denials. Full quantity only.
@@ -195,6 +198,10 @@ final class StockTransferService
         }
         $discovered = DB::fetchOne('SELECT product_id FROM stock_transfers WHERE id=? LIMIT 1', [$transferId]);
         if (!is_array($discovered)) {
+            $reversalOnly = DB::fetchOne('SELECT id FROM stock_transfer_reversals WHERE id=? LIMIT 1', [$transferId]);
+            if (is_array($reversalOnly)) {
+                throw new \RuntimeException('A reversal transfer cannot be reversed.');
+            }
             throw new \RuntimeException('Stock transfer was not found.');
         }
         $productId = (int)$discovered['product_id'];
@@ -225,7 +232,7 @@ final class StockTransferService
                 throw new \RuntimeException('Only a posted stock transfer can be reversed.');
             }
             $existingReversal = DB::fetchOne(
-                "SELECT id FROM stock_transfers WHERE reversal_of_id=? AND status='posted' LIMIT 1 FOR UPDATE",
+                'SELECT id FROM stock_transfer_reversals WHERE transfer_id=? LIMIT 1 FOR UPDATE',
                 [$transferId]
             );
             if (is_array($existingReversal)) {
@@ -255,18 +262,18 @@ final class StockTransferService
             $actorLabel = self::nullIfBlank((string)($actor['email'] ?? $actor['username'] ?? ''));
             $referenceBase = 'REV-' . $transferId;
             DB::query(
-                'INSERT INTO stock_transfers (organization_id, product_id, from_location_id, to_location_id, qty, status, reference_no, reversal_of_id, created_by, posted_by, posted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-                [$organizationId, $productId, $toLocationId, $fromLocationId, $qty, 'posted', $referenceBase, $transferId, $actorLabel, $actorLabel]
+                'INSERT INTO stock_transfer_reversals (transfer_id, organization_id, product_id, from_location_id, to_location_id, qty, reference_no, created_by, posted_by, posted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+                [$transferId, $organizationId, $productId, $toLocationId, $fromLocationId, $qty, $referenceBase, $actorLabel, $actorLabel]
             );
             $reversalId = (int)DB::conn()->insert_id;
 
             LedgerMutationService::post(
-                $productId, 'OUT', -$qty, $referenceBase . '-OUT', 'StockTransfers', $reversalId,
+                $productId, 'OUT', -$qty, $referenceBase . '-OUT', 'StockTransferReversals', $reversalId,
                 'Stock transfer reversal out (reverses transfer #' . $transferId . ').', null, false, null, null, null, null, null, null, true,
                 $toLocationId, $actor, true
             );
             LedgerMutationService::post(
-                $productId, 'IN', $qty, $referenceBase . '-IN', 'StockTransfers', $reversalId,
+                $productId, 'IN', $qty, $referenceBase . '-IN', 'StockTransferReversals', $reversalId,
                 'Stock transfer reversal in (reverses transfer #' . $transferId . ').', null, false, null, null, null, null, null, null, true,
                 $fromLocationId, $actor, true
             );

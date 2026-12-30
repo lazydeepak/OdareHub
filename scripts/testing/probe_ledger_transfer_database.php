@@ -110,7 +110,7 @@ foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/Products/migrations/*.sql'
     copy($file, $productsFixture . '/' . basename($file));
 }
 $migration->runMigrations('manufacturing.products', 'qualification', $productsFixture);
-foreach (['001_stock_ledger_entries.sql', '002_ledger_unique_source.sql', '003_stock_locations.sql', '004_stock_transfers.sql'] as $migrationFile) {
+foreach (['001_stock_ledger_entries.sql', '002_ledger_unique_source.sql', '003_stock_locations.sql', '004_stock_transfers.sql', '007_stock_transfer_reversals.sql'] as $migrationFile) {
     foreach (array_filter(array_map('trim', explode(';', (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Ledger/migrations/' . $migrationFile)))) as $statement) {
         DB::query($statement);
     }
@@ -259,17 +259,21 @@ $check($wins === 1 && abs(($byLocConc[(string)$locA] ?? -1) - 2.0) < 0.001 && ab
     json_encode([$r1['data'], $r2['data'], $byLocConc]));
 
 // 10) Pass 467: full reversal restores balances exactly; replay/invalid states denied.
-$reversalsOf = static fn (int $id): array => DB::fetchAll('SELECT * FROM stock_transfers WHERE reversal_of_id=? ORDER BY id ASC', [$id]) ?: [];
+$reversalsOf = static fn (int $id): array => DB::fetchAll('SELECT * FROM stock_transfer_reversals WHERE transfer_id=? ORDER BY id ASC', [$id]) ?: [];
+$revLegsFor = static fn (int $reversalId): array => DB::fetchAll(
+    "SELECT * FROM stock_ledger_entries WHERE source_module='StockTransferReversals' AND source_id=? ORDER BY id ASC",
+    [$reversalId]
+) ?: [];
 $tRev = StockTransferService::createDraft(['product_id' => $productId, 'qty' => 2, 'from_location_id' => $locA2, 'to_location_id' => $locA], $actorA);
 StockTransferService::post($tRev, $actorA);
 $beforeRev = $byLocation();
 $revResult = StockTransferService::reversePosted($tRev, $actorA);
 $revDocs = $reversalsOf($tRev);
 $revId = (int)($revDocs[0]['id'] ?? 0);
-$revLegs = $revId > 0 ? $legsFor($revId) : [];
+$revLegs = $revId > 0 ? $revLegsFor($revId) : [];
 $afterRev = $byLocation();
 $check(($revResult['posted'] ?? false) === true && ($revResult['reversal_id'] ?? 0) === $revId && count($revDocs) === 1
-    && ($revDocs[0]['status'] ?? '') === 'posted' && (int)($revDocs[0]['from_location_id'] ?? 0) === $locA && (int)($revDocs[0]['to_location_id'] ?? -1) === $locA2
+    && (int)($revDocs[0]['transfer_id'] ?? 0) === $tRev && (int)($revDocs[0]['from_location_id'] ?? 0) === $locA && (int)($revDocs[0]['to_location_id'] ?? -1) === $locA2
     && count($revLegs) === 2 && abs((float)($revLegs[0]['qty_delta'] ?? 0) + 2.0) < 0.001 && (int)($revLegs[0]['location_id'] ?? 0) === $locA
     && abs((float)($revLegs[1]['qty_delta'] ?? 0) - 2.0) < 0.001 && (int)($revLegs[1]['location_id'] ?? 0) === $locA2
     && count($legsFor($tRev)) === 2
@@ -277,9 +281,12 @@ $check(($revResult['posted'] ?? false) === true && ($revResult['reversal_id'] ??
     && abs(($afterRev[(string)$locA2] ?? -1) - (($beforeRev[(string)$locA2] ?? 0) + 2.0)) < 0.001,
     'full reversal posts mirrored compensating document and restores balances', json_encode([$revResult, $revDocs, $revLegs, $beforeRev, $afterRev]));
 $revReplay = StockTransferService::reversePosted($tRev, $actorA);
-$check(($revReplay['replayed'] ?? false) === true && ($revReplay['reversal_id'] ?? 0) === $revId && count($reversalsOf($tRev)) === 1 && count($legsFor($revId)) === 2,
+$check(($revReplay['replayed'] ?? false) === true && ($revReplay['reversal_id'] ?? 0) === $revId && count($reversalsOf($tRev)) === 1 && count($revLegsFor($revId)) === 2,
     'repeated reversal is a no-op replay');
-$check($throwsContaining(static fn () => StockTransferService::reversePosted($revId, $actorA), 'cannot be reversed'), 'reversal document itself cannot be reversed');
+$tGuard = StockTransferService::createDraft(['product_id' => $productId, 'qty' => 1, 'from_location_id' => $locA2, 'to_location_id' => $locA], $actorA);
+StockTransferService::post($tGuard, $actorA);
+DB::query('INSERT INTO stock_transfer_reversals (id, transfer_id, organization_id, product_id, from_location_id, to_location_id, qty) VALUES (990001, ?, ?, ?, ?, NULL, 1)', [$tGuard, $orgA, $productId, $locA]);
+$check($throwsContaining(static fn () => StockTransferService::reversePosted(990001, $actorA), 'cannot be reversed'), 'reversal document itself cannot be reversed');
 $check($throwsContaining(static fn () => StockTransferService::reversePosted($tIns, $actorA), 'Only a posted'), 'draft transfer cannot be reversed');
 
 // 11) Pass 467: concurrent reversals produce exactly one reversal document.
@@ -303,7 +310,7 @@ $rr2 = $finishChild($wr2);
 $revConcDocs = $reversalsOf($tRevConc);
 $revWins = (int)(($rr1['data']['ok'] ?? false) === true && (($rr1['data']['result']['posted'] ?? false) === true))
     + (int)(($rr2['data']['ok'] ?? false) === true && (($rr2['data']['result']['posted'] ?? false) === true));
-$check($revWins === 1 && count($revConcDocs) === 1 && count($legsFor((int)$revConcDocs[0]['id'])) === 2,
+$check($revWins === 1 && count($revConcDocs) === 1 && count($revLegsFor((int)$revConcDocs[0]['id'])) === 2,
     'concurrent reversals produce exactly one reversal document and leg pair', json_encode([$rr1['data'], $rr2['data'], $revConcDocs]));
 
 // 12) Pass 467: consumed destination stock prevents reversal with zero writes.
@@ -322,7 +329,7 @@ StockTransferService::post($tPutRev, $actorA);
 $beforePutRev = $byLocation();
 StockTransferService::reversePosted($tPutRev, $actorA);
 $putRevDocs = $reversalsOf($tPutRev);
-$putRevLegs = isset($putRevDocs[0]) ? $legsFor((int)$putRevDocs[0]['id']) : [];
+$putRevLegs = isset($putRevDocs[0]) ? $revLegsFor((int)$putRevDocs[0]['id']) : [];
 $afterPutRev = $byLocation();
 $check(count($putRevDocs) === 1 && array_key_exists('to_location_id', $putRevDocs[0]) && $putRevDocs[0]['to_location_id'] === null && count($putRevLegs) === 2
     && array_key_exists('location_id', $putRevLegs[1]) && $putRevLegs[1]['location_id'] === null
@@ -351,9 +358,9 @@ StockTransferService::reversePosted($tForeignRev, $actorA);
 // 16) Pass 467: failure on the IN leg rolls back the whole reversal (injected trigger).
 $tFailRev = StockTransferService::createDraft(['product_id' => $productId, 'qty' => 1, 'from_location_id' => $locA2, 'to_location_id' => $locA], $actorA);
 StockTransferService::post($tFailRev, $actorA);
-$nextTransferId = (int)(DB::fetchOne("SELECT AUTO_INCREMENT AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='stock_transfers'")['n'] ?? 0);
+$nextTransferId = (int)(DB::fetchOne("SELECT AUTO_INCREMENT AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='stock_transfer_reversals'")['n'] ?? 0);
 $beforeFail = $byLocation();
-DB::query("CREATE TRIGGER trg_tr_rev_fail BEFORE INSERT ON stock_ledger_entries FOR EACH ROW BEGIN IF NEW.source_module='StockTransfers' AND NEW.source_id={$nextTransferId} AND NEW.movement_type='IN' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='injected reversal IN-leg failure'; END IF; END");
+DB::query("CREATE TRIGGER trg_tr_rev_fail BEFORE INSERT ON stock_ledger_entries FOR EACH ROW BEGIN IF NEW.source_module='StockTransferReversals' AND NEW.source_id={$nextTransferId} AND NEW.movement_type='IN' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='injected reversal IN-leg failure'; END IF; END");
 $failThrew = false;
 try {
     StockTransferService::reversePosted($tFailRev, $actorA);
@@ -361,8 +368,24 @@ try {
     $failThrew = true;
 }
 DB::query('DROP TRIGGER IF EXISTS trg_tr_rev_fail');
-$check($failThrew && $reversalsOf($tFailRev) === [] && $legsFor($nextTransferId) === [] && $byLocation() === $beforeFail,
+$check($failThrew && $reversalsOf($tFailRev) === [] && $revLegsFor($nextTransferId) === [] && $byLocation() === $beforeFail,
     'failure between reversal legs rolls back the entire reversal (no document, no legs)');
+
+// 18) Pass 468 schema boundary: existing column definitions untouched; additive reversals table present.
+$toNullable = DB::fetchOne("SELECT IS_NULLABLE AS n FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='stock_transfers' AND COLUMN_NAME='to_location_id'");
+$revTable = DB::fetchOne("SELECT COUNT(*) AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='stock_transfer_reversals'");
+$revUnique = DB::fetchAll("SHOW INDEX FROM stock_transfer_reversals WHERE Key_name='uniq_stock_transfer_reversal_transfer'") ?: [];
+$check(($toNullable['n'] ?? '') === 'NO' && (int)($revTable['c'] ?? 0) === 1 && $revUnique !== [],
+    'schema boundary: stock_transfers.to_location_id definition untouched (NOT NULL), additive reversals table + unique transfer guard present');
+
+// 19) Pass 468 failure recovery: retrying after the rolled-back reversal succeeds exactly once.
+$retryResult = StockTransferService::reversePosted($tFailRev, $actorA);
+$retryDocs = $reversalsOf($tFailRev);
+$afterRetry = $byLocation();
+$check(($retryResult['posted'] ?? false) === true && count($retryDocs) === 1 && count($revLegsFor((int)$retryDocs[0]['id'])) === 2
+    && abs(($afterRetry[(string)$locA] ?? -1) - (($beforeFail[(string)$locA] ?? 0) - 1.0)) < 0.001
+    && abs(($afterRetry[(string)$locA2] ?? -1) - (($beforeFail[(string)$locA2] ?? 0) + 1.0)) < 0.001,
+    'reversal retry after rolled-back failure succeeds exactly once (no poisoned unique state)');
 
 // 17) Structural: admin reverse route + controller delegation registered.
 $check(str_contains($routesSrc, 'ledger/transfers/reverse'), 'admin reversal route registered (canonical + alias)');

@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Transfer reversal slice 1 implemented + disposable-qualified (Pass 467): compensating document via reversal_of_id, mirrored legs under reversal identities, locked sufficiency/duplicate checks, reversal-only inactive/NULL handling, admin-only; probe ledger-transfer 29/29 PASS incl. concurrent exactly-once and triggered-leg rollback, adjacent suites PASS, analyse exit 0. Schema: ALTER MODIFY blocked by additive-only sync (Core locked) - resolved via fresh-nullable CREATE + guarded ensureSchema relaxation, no Core change. No persistent application, partials, bulk, live grants; technical acceptance pending Planner review; Owner pending.'
+  next_action: 'Pass 468 schema boundary RESOLVED: runtime ALTER...MODIFY relaxation removed; additive stock_transfer_reversals table (migration 007 CREATE TABLE, runner-safe) holds reversal documents, legs under StockTransferReversals module, stock_transfers definitions untouched. Probe 31/31 PASS incl. schema-boundary + retry-after-rollback; writer-locking/cycle-count/location/receipt suites PASS, analyse exit 0, no Core change. Ready for final Planner technical acceptance recording; Owner pending. Persistent application, live grants, partials/bulk remain separate.'
   provenance:
     derived_from: []
   extensions:

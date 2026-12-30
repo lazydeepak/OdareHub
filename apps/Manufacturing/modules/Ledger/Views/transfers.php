@@ -85,7 +85,7 @@
                   <input type="hidden" name="transfer_id" value="<?= (int)$transfer['id'] ?>">
                   <button class="btn ok" type="submit"><?= e(t('post_transfer')) ?></button>
                 </form>
-              <?php elseif (($transfer['status'] ?? '') === 'posted' && empty($transfer['reversal_of_id']) && (int)($transfer['reversal_count'] ?? 0) === 0): ?>
+              <?php elseif (($transfer['status'] ?? '') === 'posted' && (int)($transfer['reversal_count'] ?? 0) === 0): ?>
                 <form method="post" action="/apps/manufacturing/ledger/transfers/reverse" style="margin:0">
                   <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
                   <input type="hidden" name="transfer_id" value="<?= (int)$transfer['id'] ?>">

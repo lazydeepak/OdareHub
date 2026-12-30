@@ -475,7 +475,7 @@ final class LedgerController
             'transfers' => DB::fetchAll(
                 "SELECT t.*, p.parts_name, p.parts_number,
                         fl.code AS from_code, tl.code AS to_code,
-                        (SELECT COUNT(*) FROM stock_transfers r WHERE r.reversal_of_id = t.id AND r.status = 'posted') AS reversal_count
+                        (SELECT COUNT(*) FROM stock_transfer_reversals r WHERE r.transfer_id = t.id) AS reversal_count
                  FROM stock_transfers t
                  INNER JOIN products p ON p.id = t.product_id
                  LEFT JOIN stock_locations fl ON fl.id = t.from_location_id

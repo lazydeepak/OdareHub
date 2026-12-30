@@ -91,7 +91,7 @@ final class LedgerMaintenance
 	organization_id INT NOT NULL,
 	product_id INT NOT NULL,
 	from_location_id INT NULL,
-	to_location_id INT NULL,
+	to_location_id INT NOT NULL,
 	qty DECIMAL(14,2) NOT NULL DEFAULT 0,
 	status ENUM('draft','posted','cancelled') NOT NULL DEFAULT 'draft',
 	reference_no VARCHAR(120) NULL,
@@ -108,19 +108,29 @@ final class LedgerMaintenance
 	KEY idx_stock_transfers_to (to_location_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
-        // Pass 467: pre-existing installs created to_location_id NOT NULL;
-        // reversal documents returning stock to the Unlocated bucket need
-        // a NULL destination. The governed migration runner blocks
-        // ALTER ... MODIFY as non-additive, so this relaxation is owned
-        // here (guarded + idempotent, like the column adds above); fresh
-        // installs already create the column nullable.
-        $destinationNullability = DB::fetchOne("SELECT IS_NULLABLE AS nullable FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'stock_transfers' AND COLUMN_NAME = 'to_location_id'");
-        if (($destinationNullability['nullable'] ?? 'YES') !== 'YES') {
-            $result = DB::query('ALTER TABLE stock_transfers MODIFY to_location_id INT NULL');
-            if ($result === false) {
-                throw new \RuntimeException('Failed to relax stock_transfers.to_location_id nullability: ' . DB::conn()->error);
-            }
-        }
+        // Pass 468: reversal documents live in their own additive table so
+        // existing stock_transfers column definitions are never altered at
+        // runtime (ALTER ... MODIFY would implicitly commit caller
+        // transactions and bypass the additive migration runner). The
+        // reversals table is nullable-by-design from creation.
+        DB::query("CREATE TABLE IF NOT EXISTS stock_transfer_reversals (
+	id INT AUTO_INCREMENT PRIMARY KEY,
+	transfer_id INT NOT NULL,
+	organization_id INT NOT NULL,
+	product_id INT NOT NULL,
+	from_location_id INT NOT NULL,
+	to_location_id INT NULL,
+	qty DECIMAL(14,2) NOT NULL DEFAULT 0,
+	reference_no VARCHAR(120) NULL,
+	created_by VARCHAR(190) NULL,
+	posted_by VARCHAR(190) NULL,
+	posted_at DATETIME NULL,
+	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+	UNIQUE KEY uniq_stock_transfer_reversal_transfer (transfer_id),
+	KEY idx_stock_transfer_reversals_org (organization_id),
+	KEY idx_stock_transfer_reversals_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
         DB::query("CREATE TABLE IF NOT EXISTS stock_counts (
 	id INT AUTO_INCREMENT PRIMARY KEY,
