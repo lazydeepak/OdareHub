@@ -2781,6 +2781,11 @@ resolved_owner_decisions:
   recorded_at: "2026-12-30"
   scope: "Root AGENTS.md Relay Beacon section only; Pass 499/504/505/507/508 boundaries unchanged; no job status changes (existing technically_accepted jobs with owner.state pending already follow this recording pattern)"
   execution_record: "AGENTS.md Relay Beacon Managed Development section (2026-12-30 owner-directed check-and-update)"
+- id: OWNER-INST-20261230-PROJECT-INSTRUCTIONS-ACCEPTANCE
+  statement: "ChatGPT project instructions carry the same owner-acceptance recording boundary (2026-12-30): worker-level technically_accepted recordings keep acceptance.owner.state pending and never imply fully_accepted without explicit recorded Owner acceptance"
+  recorded_at: "2026-12-30"
+  scope: "docs/planner-instructions/PROJECT_INSTRUCTIONS_V1.md Technical acceptance tiers bullet only; repo canonical paste-ready text updated, live GPT settings re-paste remains an operator action and is not claimed verified"
+  execution_record: "docs/planner-instructions/PROJECT_INSTRUCTIONS_V1.md (2026-12-30 owner-directed follow-up)"
 technical_debt: []
 decisions: []
 extensions:
