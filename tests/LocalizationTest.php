@@ -8,7 +8,7 @@ final class LocalizationTest extends TestCase
     public function testTranslateExisting()
     {
         LocalizationService::load('en_US');
-        $this->assertEquals('Platform Dashboard', LocalizationService::translate('action.platform_dashboard'));
+        $this->assertEquals('Platform Admin Dashboard', LocalizationService::translate('action.open_platform_admin_dashboard'));
     }
 
     public function testTranslateFallback()

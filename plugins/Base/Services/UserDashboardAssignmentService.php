@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace Plugins\Base\Services;
 
+require_once __DIR__ . '/SuitePermissionTemplateService.php';
+require_once __DIR__ . '/UserScopeResolutionService.php';
+require_once __DIR__ . '/UserAccessDefaultsService.php';
+require_once __DIR__ . '/UserPathClassificationService.php';
+require_once __DIR__ . '/UserPermissionAuditService.php';
+require_once __DIR__ . '/UserLifecycleWriteService.php';
+
 use App\Core\AclPolicy;
 use App\Core\DB;
 use App\Services\InviteLifecycleService;

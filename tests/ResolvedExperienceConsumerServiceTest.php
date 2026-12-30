@@ -56,15 +56,33 @@ final class ResolvedExperienceConsumerServiceTest extends TestCase
 
     public function testOperatorViewsEmptyOverridePreservesLegacyMinimalSet(): void
     {
+        // Legacy row without any profile signal (no dashboard_type, no
+        // workspace_profile_key) keeps the exact minimal fallback (14648ec7).
         $views = ResolvedExperienceConsumerService::operatorViews([
             'id' => 103,
+            'authority_role' => 'app_user',
+            'assigned_apps' => 'manufacturing',
+            'operator_views' => '',
+        ]);
+
+        $this->assertSame(['dashboard', 'account'], $views);
+    }
+
+    public function testOperatorViewsEmptyCsvWithProfileSignalResolvesFromProfile(): void
+    {
+        // With a profile signal, an empty CSV consults profile resolution
+        // instead of short-circuiting to the minimal set (d07dcbca).
+        $views = ResolvedExperienceConsumerService::operatorViews([
+            'id' => 105,
             'authority_role' => 'app_user',
             'dashboard_type' => 'operator',
             'assigned_apps' => 'manufacturing',
             'operator_views' => '',
         ]);
 
-        $this->assertSame(['dashboard', 'account'], $views);
+        $this->assertContains('dashboard', $views);
+        $this->assertContains('account', $views);
+        $this->assertGreaterThan(2, count($views));
     }
 
     public function testOperatorViewsAppliesAliasesAndAlwaysAllow(): void

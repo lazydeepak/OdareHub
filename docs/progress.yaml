@@ -2411,6 +2411,53 @@ jobs:
     migration: leader-passes-2026-12-28
     native:
       source_file: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
+- id: OH-UNIT-BASELINE-REPAIR-01
+  milestone: OH-SHELL-SURFACE
+  title: Unit baseline repair (Cloud CI phpunit gate)
+  objective: Restore the unit suite to green after intentional refactors left stale test wiring (extracted-service requires, LocalizationService locale path, Studio analytics migration, operatorViews profile-signal contract) without changing product behavior or adding suppressions
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: Owner-directed repair of the failing Cloud CI unit gate (screenshot evidence 2026-12-30)
+    scope_in:
+      - plugins/Base/Services/UserDashboardAssignmentService.php self-requires for extracted collaborators
+      - app/Core/Localization/LocalizationService.php Locale directory + flat-key lookup
+      - tests/LocalizationTest.php, tests/ResolvedExperienceConsumerServiceTest.php, tests/PlatformAnalyticsCsrfRegressionTest.php contract updates
+    scope_out:
+      - No product behavior change, no new PHPStan suppressions, no generateCsrf reintroduction
+  acceptance:
+    criteria:
+      - 'phpunit --testsuite unit exits 0 (472 tests, 2792 assertions; was 470 tests, 7 errors, 8 failures)'
+      - 'composer analyse (PHPStan) exits 0 with no new suppressions'
+      - 'Root causes recorded in docs/history/unit-baseline-repair-2026-12-30.md'
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: measured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - php vendor/bin/phpunit --testsuite unit --no-progress
+  - composer analyse
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/history/unit-baseline-repair-2026-12-30.md
+    history: docs/history/unit-baseline-repair-2026-12-30.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Worker repair complete and locally verified (unit 472/472, PHPStan OK); Planner technical acceptance and Owner acceptance pending separately. Evidence: docs/history/unit-baseline-repair-2026-12-30.md.'
+  provenance:
+    derived_from: []
+  extensions: {}
 blockers:
 - id: OH-IPM-ATTESTATION
   owner: Owner
