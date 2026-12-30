@@ -348,7 +348,7 @@ jobs:
       mutation authority not).'
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'PENDING OWNER DECISION (packet: docs/architecture/procurement-authority-decision-request-2026-12-30.md): approve Core grant seeding (procurement.view+manage by assignment, approve explicit-only), receipt-post mapped to manage, NULL-org interim exception retained with backfill as separate authorization. No enforcement until recorded. Org predicate + lifecycle guards (Pass 425) remain the ceiling; technical acceptance pending Planner; Owner separate.'
+  next_action: 'PENDING OWNER DECISION (re-presented Relay bee0c550, 2026-12-30; packet Pass 430): single package - seed procurement.view+manage assignment grants, approve explicit-only, receipt-post to manage, legacy NULL-org interim retained with validated orgs required for new records (backfill/strict-denial separate authorization). Planner recommends approve. No Core/enforcement changes until exact Owner decision recorded; Pass 425 protections intact. Queue otherwise exhausted - no independently authorized implementation remains.'
   provenance:
     derived_from: []
   extensions: {}
