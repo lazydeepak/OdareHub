@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 498 Migration 008 rollout TECHNICALLY ACCEPTED (closeout)
+
+- Planner accepted 6ab226ad rollout (auth c0fa21da/OWNER-REC-20261230-MIG008): isolated 008-only runner, checksum independently matched, history 23->24 (+008 only), 009 absent, data/sums/NULL identical, rollback ref recorded. Owner pending. 009 persistent remains separately gated - not authorized by this acceptance. No DB contact in closeout.
+
 ## 2026-12-30 — Pass 497 Migration 008 EXECUTED on odarehub_demo (008-only isolated runner)
 
 - Authorization recorded+committed first (c0fa21da). Preconditions PASS: odarehub_demo, 6 prior records, no 008/009, isolated dir exactly one file sha1386f9db match.

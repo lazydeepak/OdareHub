@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 497 EXECUTED (claimed, awaiting technical review; Owner separate): migration 008 applied alone on odarehub_demo via isolated-dir governed runner (exit 0, 2026-12-30 20:57:02, checksum 1386f9db match); fresh backup sha256 09b16f60..081e7 restore-tested; post-verify +1 record only, 009 absent/unrecorded, counts/sums/NULL identical, zero mutations. Rollback ref in brief. Evidence: evidence/pass473-incident/497-*. 009 persistent + live grants remain separately gated.'
+  next_action: 'Pass 497 migration 008 rollout TECHNICALLY ACCEPTED by Planner (Pass 498, Relay acceptance on 6ab226ad evidence; Owner acceptance pending). Isolated-directory method + contextual authorization OWNER-REC-20261230-MIG008 preserved; 009 remains UNAPPLIED and needs its own target-specific authorization (fresh backup + isolated runner for 009 only). Live grants still need named recipients/scopes. No further DB actions authorized by this acceptance.'
   provenance:
     derived_from: []
   extensions:
