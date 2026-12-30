@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 503 Migration 009 EXECUTED on odarehub_demo (009-only isolated runner)
+
+- Authorization recorded+committed first (3b34e87f, OWNER-REC-20261230-MIG009; standing instruction basis). Prechecks PASS: odarehub_demo, 7 prior ledger records, no 009 (24 total), isolated dir exactly one file sha bd3f5a1f match; is_blind column pre-existed via ensureSchema (0 counts).
+- Fresh backup 679503B sha c9a5a3bd..2f60 126/126 + tested restore (disposable import sums match, teardown PID2658 ok). Runner isolated dir exit0 applied exactly 009 (21:56:01); statement no-oped on predated column.
+- Post: +1 record only checksum match, zero removed, counts/sums/NULL identical, column default visible, zero mutations. Rollback: restore backup (preferred) or delete run-created 009 record - separate auth. Claimed pending review; grants still gated.
+
 ## 2026-12-30 — Pass 503 Migration 009 rollout AUTHORIZED (009-only, isolated-dir runner)
 
 - Basis recorded before DB contact: Owner standing instruction (Pass 499 boundaries) + Planner determination that additive 009 on odarehub_demo is within accepted blind-count scope (Passes 492/494); no further approval request. Scope: 009 only via isolated dir, fresh backup + restore test first, stop on precondition failure. Executing.

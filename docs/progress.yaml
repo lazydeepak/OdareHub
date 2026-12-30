@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 503 AUTHORIZED EXECUTING: standing Owner instruction (Pass 499) + Planner determination recorded (OWNER-REC-20261230-MIG009) - additive 009 on odarehub_demo is within accepted blind-count scope, no further approval requested. Isolated-dir runner for 009 only after fresh verified backup + restore test; stop on any failed precondition. 008 already applied/accepted; grants/Core/deployment remain separately gated.'
+  next_action: 'Pass 503 EXECUTED (claimed, awaiting technical review; Owner separate): migration 009 applied alone on odarehub_demo via isolated-dir governed runner (exit 0, 2026-12-30 21:56:01, checksum bd3f5a1f match); fresh backup sha256 c9a5a3bd..2f60 restore-tested; post-verify +1 record only (24->25), prior records unchanged, counts/sums/NULL identical, existing counts default visible, zero mutations. Rollback ref in brief. Evidence: evidence/pass473-incident/503-*. Live grants still need named recipients/scopes; no further DB actions authorized.'
   provenance:
     derived_from: []
   extensions:
