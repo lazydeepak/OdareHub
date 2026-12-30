@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 473 persistent rollout EXECUTED on odarehub_demo @127.0.0.1:3306 (Owner go-ahead): verified full backup first (675252 bytes, sha256 b4930d52..e7d4, 124/124 tables, session-temp rollout-backup-20261230_170225, not committed); applied missing Ledger 003/004/005/007 only, individually via governed additive checker + runner-identical records (blanket runner avoided - 001/002 unrecorded/outside scope, still unrecorded). Objects pre-existed via ensureSchema so DDL no-oped; post-verify row counts/sums/NULL-preservation identical, zero stock mutations/backfill/grants/deployment. Rollback = restore dump (preferred) or delete 4 records. Technical acceptance pending Planner review; Owner pending. Required-location/confined-operator/live-grant decisions remain separate.'
+  next_action: 'Pass 474 CORRECTION: Pass 473 apply (done under interpreted Go ahead) treated as not meeting the explicit-sentence requirement (Relay 55d86595) and ROLLED BACK records-only - 4 migration records deleted, post-rollback inventory verified identical to pre-apply (schema/data/sums never changed). odarehub_demo currently has NO applied/recorded warehouse migrations from this workstream. Awaiting Owner exact sentence (Pass 472 template) before any migration; proven scoped procedure retained in brief Pass 473. No backfill/grants/stock mutations/deployment meanwhile.'
   provenance:
     derived_from: []
   extensions:

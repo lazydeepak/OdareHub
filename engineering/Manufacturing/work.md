@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 474 Correction: Pass 473 apply rolled back (explicit sentence required)
+
+- Relay 55d86595 clarified: status unchanged, no migration until explicit Owner permission sentence (Pass 472 template). "Go ahead" does not meet that standard -> Pass 473 apply treated as unauthorized under clarified rule and rolled back records-only (4 core_app_migrations rows deleted; DDL had no-oped on pre-existing objects, data/sums never changed).
+- Post-rollback inventory verified field-identical to pre-apply (records 0, counts, sums sha, NULL 30/30, columns). odarehub_demo now has no applied/recorded warehouse migrations from this workstream. Backup unused in session temp. Awaiting exact Owner sentence before any re-execution.
+
 ## 2026-12-30 — Pass 473 Persistent rollout executed on odarehub_demo (003/004/005/007 only)
 
 - Authorization: Owner "Go ahead" to presented package (target odarehub_demo @127.0.0.1:3306, missing 003/004/005/007 only after verified backup, no backfill/grants/stock mutations/deployment).
