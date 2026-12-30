@@ -1,5 +1,9 @@
 # Studio — Work
 
+## 2026-12-30 — Pass 438 PHPStan baseline repair (OH-PHPSTAN-BASELINE-01)
+
+- composer analyse now surfaces exactly 2 errors (both one genuine defect) instead of invalid-configuration exit. Removed 12 stale entries (verified deletions: CORE-3 Pass 277, Pass 329, SBAIO->HR route relocation), recovered the pathless count:1315 $router catch-all as narrow per-file variable.undefined entries, classified all 366 surfaced diagnostics (method.unused 161, variable.undefined 46, nullCoalesce.offset 42, classConstant.unused 15, narrowing/type-shape debt, 50 drifted ignore.unmatched removed), and rebuilt narrow path-specific entries only for classified debt. Genuine defect NOT baselined: UserLifecycleWriteService:439/:459 call undefined self::appDisplayLabel() — proposed 2-line correction to UserAccessDefaultsService::appDisplayLabel(), reported not applied. Negative test (temporary undefined-function probe) still fails analysis. Bootstrap-loading 35/35 PASS; production code/Core unchanged.
+
 ## 2026-12-29 — Pass 417 Slice E1: single-source saved-definition contract
 
 - ReportRuntimeService rejects multi-source definitions at execution (defense-in-depth behind Platform validator rejection at save); Designer enforces single selection in addSource (replace + column reset), loads legacy multi-source definitions first-source-only without rewriting files, and shows the localized single-source hint in the selected-sources pane. probe_execution extended with validator + runtime multi-source rejection cases (93/93). Shell Builder multi-section behavior untouched.
