@@ -11,7 +11,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__, 3) . '/scripts/testing/DisposableDbTestEntryPointGuard.php';
-$ohTestContext = DisposableDbTestEntryPointGuard::authorize('OH_HOSP', dirname(__DIR__, 3));
+$ohTestContext = DisposableDbTestEntryPointGuard::authorize('OH_HOSP', trim((string)(getenv('OH_HOSP_REPO') ?: dirname(__DIR__, 3))));
 define('APP_ROOT', $ohTestContext['app_root']);
 
 require_once APP_ROOT . '/vendor/autoload.php';

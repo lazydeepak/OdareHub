@@ -8664,6 +8664,12 @@ Status: Pass 420 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 423 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 424 — Hospitality regression integration (2026-12-30)
+
+- Relay 44c1d36d executed: 11 previously-unregistered Hospitality probes each verified in the OH_HOSP disposable environment, integrated into run_all (now 32 groups), aggregate self-provisions core/Base schema in disposable DBs, guard repository roots aligned to the OH_HOSP_REPO env pattern, and the suite registered in the standard regression runner (OH_HOSP branch + hospitality-probes case). Targeted acceptance `OH_TEST_ONLY=hospitality-probes` → SUITE PASS (32/32 groups, exit 0). KPI operator-role boundary correction also recorded this cycle (bqoperator exercised; form gate = manufacturing app access). No production behavior/permission changes.
+
+Status: Pass 424 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 422 — KPI entry-form browser verification (2026-12-29)
 
 - Relay 909659fb assignment executed read-only in disposable Playwright env (1280x900, bqadmin + bqplanner): fresh production-entry full form shows Timing details collapsed, rejected_qty empty, justified defaults (date today, Day shift, Draft); a server-rejected submit carrying timing values re-renders with the group auto-opened, values retained, and the error banner visible; overflow 0, no fatals in all states. All six criteria PASS with criterion-level evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md; ledger-kpi-entry-form suite PASS. No production code changed; staged env torn down. Technical completion recorded separately from Owner acceptance.

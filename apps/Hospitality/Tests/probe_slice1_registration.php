@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -20,7 +21,7 @@ declare(strict_types=1);
  */
 
 require_once dirname(__DIR__, 3) . '/scripts/testing/DisposableDbTestEntryPointGuard.php';
-$ohTestContext = DisposableDbTestEntryPointGuard::authorize('OH_HOSP', dirname(__DIR__, 3));
+$ohTestContext = DisposableDbTestEntryPointGuard::authorize('OH_HOSP', trim((string)(getenv('OH_HOSP_REPO') ?: dirname(__DIR__, 3))));
 define('APP_ROOT', $ohTestContext['app_root']);
 
 require_once APP_ROOT . '/vendor/autoload.php';
@@ -140,10 +141,10 @@ $c = new Container();
 $router = new Router();
 $view = new View(APP_ROOT . '/public/views');
 $bus = new \App\Core\EventBus();
-$c->set('router', fn() => $router);
-$c->set('view', fn() => $view);
-$c->set('bus', fn() => $bus);
-$c->set('plugins', fn() => new \App\Core\PluginManager(APP_ROOT . '/plugins', $c, $router, $view, $bus));
+$c->set('router', fn () => $router);
+$c->set('view', fn () => $view);
+$c->set('bus', fn () => $bus);
+$c->set('plugins', fn () => new \App\Core\PluginManager(APP_ROOT . '/plugins', $c, $router, $view, $bus));
 
 AppRuntimeLoader::resetLoadedRoutes();
 (new AppRuntimeLoader($registry))->loadEnabledApps($c, $router, $view);

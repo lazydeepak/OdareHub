@@ -175,6 +175,9 @@ SQL
     elif [ "$prefix" = "OH_EXACT" ]; then
         OH_EXACT_REPO="$REPO" OH_EXACT_APP_ROOT="$app_root" OH_EXACT_DB_PID="$pid" OH_EXACT_DB_SOCKET="$socket" OH_EXACT_DB_DATADIR="$data" OH_EXACT_DB_RESOURCE_ROOT="$root" OH_EXACT_DB_PORT="$port" OH_EXACT_DB_NAME="$db" OH_EXACT_DB_USER="$user" "$PHP_BIN" "$app_root/$probe"
         rc=$?
+    elif [ "$prefix" = "OH_HOSP" ]; then
+        OH_HOSP_REPO="$REPO" OH_HOSP_APP_ROOT="$app_root" OH_HOSP_DB_PID="$pid" OH_HOSP_DB_SOCKET="$socket" OH_HOSP_DB_DATADIR="$data" OH_HOSP_DB_RESOURCE_ROOT="$root" OH_HOSP_DB_PORT="$port" OH_HOSP_DB_NAME="$db" OH_HOSP_DB_USER="$user" "$PHP_BIN" "$app_root/$probe"
+        rc=$?
     elif [ "$prefix" = "OH_IPM" ]; then
         OH_IPM_REPO="$REPO" OH_IPM_APP_ROOT="$app_root" OH_IPM_DB_PID="$pid" OH_IPM_DB_SOCKET="$socket" OH_IPM_DB_DATADIR="$data" OH_IPM_DB_RESOURCE_ROOT="$root" OH_IPM_DB_PORT="$port" OH_IPM_DB_NAME="$db" OH_IPM_DB_USER="$user" "$PHP_BIN" "$app_root/$probe" ${4:+"$4"}
         rc=$?
@@ -485,6 +488,9 @@ case "${OH_TEST_ONLY:-}" in
         ;;
     machine-availability)
         run_disposable_probe "machine-availability" "OH_IPM" "scripts/testing/probe_machine_availability_database.php"
+        ;;
+    hospitality-probes)
+        run_disposable_probe "hospitality-probes" "OH_HOSP" "apps/Hospitality/Tests/run_all_hospitality_probes.php"
         ;;
     exact-step-migrations)
         run_disposable_probe "exact-step-migrations" "OH_EXACT" "platform/Updates/tests/probe_controlled_exact_step_migrations.php"

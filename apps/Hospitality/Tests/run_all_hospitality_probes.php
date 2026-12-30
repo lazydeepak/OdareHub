@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -14,10 +15,43 @@ declare(strict_types=1);
 $root = dirname(__DIR__, 3);
 require_once $root . '/scripts/testing/DisposableDbTestEntryPointGuard.php';
 try {
-    $ohTestContext = DisposableDbTestEntryPointGuard::authorize('OH_HOSP', $root);
+    $ohTestContext = DisposableDbTestEntryPointGuard::authorize('OH_HOSP', trim((string)(getenv('OH_HOSP_REPO') ?: $root)));
 } catch (Throwable $e) {
     fwrite(STDERR, "SKIP: Hospitality DB probe suite is blocked before child bootstrap: {$e->getMessage()}\n");
     exit(2);
+}
+
+// Disposable provisioning (Pass 424): hospitality probes assume core +
+// Base tables exist (they were authored against a provisioned DB).
+// Ensure them idempotently in the disposable database only, so the
+// aggregate suite is self-sufficient under the regression runner.
+if (!defined('APP_ROOT')) {
+    define('APP_ROOT', $ohTestContext['app_root']);
+}
+require_once APP_ROOT . '/vendor/autoload.php';
+(new \App\Services\AppMigrationService())->ensureCoreTables();
+\App\Core\DB::query("CREATE TABLE IF NOT EXISTS installed_plugins (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    version VARCHAR(20) NOT NULL,
+    type ENUM('engine','business') DEFAULT 'business',
+    status ENUM('active','inactive') DEFAULT 'active',
+    requires_json JSON NULL,
+    installed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+(new \App\Services\AppLocalDiscoveryService())->syncLocalApps();
+$probeRegistry = new \App\Services\AppRegistryService();
+$probeRegistry->setStatus('shell', \App\Services\AppRegistryService::STATUS_ENABLED);
+$probeRegistry->setStatus('hospitality', \App\Services\AppRegistryService::STATUS_ENABLED);
+$baseTablesSql = (string)file_get_contents(APP_ROOT . '/plugins/Base/migrations/001_base_tables.sql');
+if ($baseTablesSql !== '') {
+    $probeConn = \App\Core\DB::conn();
+    if (!$probeConn->multi_query($baseTablesSql)) {
+        throw new \RuntimeException('Base tables provisioning failed: ' . $probeConn->error);
+    }
+    do {
+        $probeConn->store_result();
+    } while ($probeConn->more_results() && $probeConn->next_result());
 }
 $probes = [
     'slice1 registration' => 'apps/Hospitality/Tests/probe_slice1_registration.php',
@@ -41,6 +75,17 @@ $probes = [
     'operator reservation lookup' => 'apps/Hospitality/Tests/probe_operator_reservation_lookup.php',
     'operator reservation search validation' => 'apps/Hospitality/Tests/probe_operator_reservation_search_validation.php',
     'operator reservation search' => 'apps/Hospitality/Tests/probe_operator_reservation_search.php',
+    'frontdesk void readiness' => 'apps/Hospitality/Tests/probe_frontdesk_void_readiness.php',
+    'install admin lifecycle' => 'apps/Hospitality/Tests/probe_install_admin_lifecycle.php',
+    'operator created reservation continuation' => 'apps/Hospitality/Tests/probe_operator_created_reservation_continuation.php',
+    'operator housekeeping handoff' => 'apps/Hospitality/Tests/probe_operator_housekeeping_handoff.php',
+    'operator reservation continuity' => 'apps/Hospitality/Tests/probe_operator_reservation_continuity.php',
+    'operator room assignment' => 'apps/Hospitality/Tests/probe_operator_room_assignment.php',
+    'reservation create concurrency' => 'apps/Hospitality/Tests/probe_reservation_create_concurrency.php',
+    'reservation identity continuity' => 'apps/Hospitality/Tests/probe_reservation_identity_continuity.php',
+    'reservation modification integrity' => 'apps/Hospitality/Tests/probe_reservation_modification_integrity.php',
+    'reservation transition authorization' => 'apps/Hospitality/Tests/probe_reservation_transition_authorization.php',
+    'reservation transition concurrency' => 'apps/Hospitality/Tests/probe_reservation_transition_concurrency.php',
 ];
 
 $passed = 0;

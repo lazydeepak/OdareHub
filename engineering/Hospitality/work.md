@@ -1,5 +1,9 @@
 # Hospitality Work Log
 
+## 2026-12-30 — Pass 424 Regression integration: all probes in run_all + runner suite
+
+- run_all_hospitality_probes.php now lists all 32 probe groups (11 previously missing integrated after individual disposable verification: void readiness 23, install lifecycle 45, created-reservation continuation 21, housekeeping handoff 20, reservation continuity 27, room assignment 30, create concurrency 3, identity continuity 6, modification integrity 33, transition authorization 62, transition concurrency 6). Aggregate runner self-provisions disposable schema (ensureCoreTables, installed_plugins boot DDL, Base 001 tables, discovery+enable shell/hospitality). Registered in the standard regression runner as disposable suite `hospitality-probes` (OH_HOSP branch + case); targeted run SUITE PASS 32/32 groups. Probe guard roots now env-derived (OH_HOSP_REPO) matching runner pattern. No production code/permission changes.
+
 ## 2026-12-30 — Pass 423 Operator-actions scope reconciliation
 
 - Brief vs code vs probes reconciled: Slices 1–6 + charge void + Slice 7 reservation creation + assign-room all implemented behind the uniform confined pattern (assignment gate, own-handle binding, hospitality.manage + CSRF, single-service delegation, jailed redirects). run_all_hospitality_probes.php: **21/21 groups, 553 assertions PASS** (OH_HOSP disposable env; core tables + Base menus schema provisioned in the disposable DB for the run). Probe-only corrections for stale assertions (suite metadata now declares hospitality; seven canonical routes incl. POST assign-room; three managed+CSRF reservation handlers; closure-guard/POST-CSRF/jailed-anchor view contracts). Register objective corrected from Slice-1-only to the verified implemented scope. Remaining: 11 probe files outside run_all and no regression-runner registration — proposed bounded follow-up (register suite + missing probes after individual verification).

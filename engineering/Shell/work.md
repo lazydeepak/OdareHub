@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 424 Hospitality regression integration (runner + run_all)
+
+- All 11 previously-unregistered Hospitality probes verified individually in the OH_HOSP disposable env and integrated into run_all_hospitality_probes.php (now 32 groups); aggregate self-provisions core tables + installed_plugins (boot DDL) + Base 001 tables + app discovery (shell/hospitality enabled) so it passes in a fresh disposable DB; probe guard roots aligned to OH_HOSP_REPO env pattern (18 files). Runner registered: OH_HOSP elif branch + `hospitality-probes` case in run_business_integrity_regression.sh. Targeted acceptance `OH_TEST_ONLY=hospitality-probes` → SUITE PASS (32/32 groups). No production behavior/permission changes.
+
 ## 2026-12-30 — Pass 423 Hospitality reconciliation + KPI operator-role correction
 
 - Hospitality operator-actions reconciled against the brief (Relay 20b4dd20): all nine claimed slices + charge void + assign-room map to real jailed routes with the uniform manage+CSRF+own-handle pattern; run_all_hospitality_probes.php measured **21/21 groups, 553 assertions PASS** in the OH_HOSP disposable environment after correcting five stale probe assertions (suite metadata, seven-route manifest/POST assign-room, three guarded reservation handlers, closure-guard/CSRF/anchor lexical contracts) — implementation verified correct in each case, no production code changed. Brief §10 generic fix confirmed committed (f8dd0d41); Slice 7 implemented (brief said authorized-next). Remaining gap recorded: 11 probe files not in run_all and no runner registration (proposed bounded next slice). KPI brief operator-role correction also recorded: bqoperator exercised post-review with identical collapsed/reopen behavior (form gate = manufacturing app access; floor entry remains /u work-entry).

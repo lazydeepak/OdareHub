@@ -1654,7 +1654,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Reconciled (Pass 423): run_all_hospitality_probes 21/21 groups, 553 assertions PASS in OH_HOSP disposable env; brief/register corrected to verified scope (Slice 7 + assign-room implemented, section 10 generic fix committed). Remaining gap: 11 probe files not in run_all and no regression-runner registration — bounded next slice proposed (verify each missing probe individually, add to run_all, register OH_HOSP runner branch/suite). Technical acceptance pending Planner; Owner separate.'
+  next_action: 'Reconciled + integrated (Passes 423-424): run_all 32/32 groups PASS in OH_HOSP disposable env (627 Result-line assertions on original 21 groups + 276 on 11 newly integrated groups + lookup/search by exit code); registered as runner suite hospitality-probes (targeted SUITE PASS). Brief/register scope matches verified reality (Slices 1-9 + void + assign-room). Remaining deferred per brief ledger (room/guest CRUD operator mutations, housekeeping history/supply/maintenance, staff scheduling) need Planner scoping. Technical acceptance pending Planner; Owner separate.'
   provenance:
     derived_from: []
   extensions:
