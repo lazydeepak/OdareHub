@@ -291,6 +291,374 @@ final class StockTransferService
         }
     }
 
+    /**
+     * Multi-line transfer documents (Pass 488, admin-only slice): one
+     * header (shared organization/source/destination) with per-product
+     * lines. Posting locks distinct products in ascending ID order, then
+     * the document, and posts per-line OUT/IN legs under
+     * (StockTransferDocuments, line_id, OUT|IN) identities inside one
+     * transaction — uniq_source has no product component, so identities
+     * are per line, never per document. Reversal is full-document only
+     * via a linked compensating document with its own lines.
+     *
+     * @param array<string,mixed> $input from_location_id (optional), to_location_id (required), reference_no (optional), lines: array<int,array{product_id:int,qty:float}>
+     * @param array<string,mixed> $actor authenticated actor row
+     */
+    public static function createDocumentDraft(array $input, array $actor): int
+    {
+        LedgerMaintenance::ensureSchema();
+
+        $fromRaw = trim((string)($input['from_location_id'] ?? ''));
+        $fromLocationId = $fromRaw === '' ? null : (int)$fromRaw;
+        $toLocationId = (int)($input['to_location_id'] ?? 0);
+        if ($toLocationId <= 0) {
+            throw new \InvalidArgumentException('Transfer destination location is required.');
+        }
+        if ($fromLocationId !== null && $fromLocationId <= 0) {
+            throw new \InvalidArgumentException('Transfer source location is invalid.');
+        }
+        if ($fromLocationId === $toLocationId) {
+            throw new \InvalidArgumentException('Transfer source and destination must differ.');
+        }
+
+        $rawLines = $input['lines'] ?? null;
+        if (!is_array($rawLines) || $rawLines === []) {
+            throw new \InvalidArgumentException('Transfer document requires at least one line.');
+        }
+        $lines = [];
+        $seenProducts = [];
+        foreach ($rawLines as $rawLine) {
+            if (!is_array($rawLine)) {
+                throw new \InvalidArgumentException('Transfer document line is invalid.');
+            }
+            $lineProductId = (int)($rawLine['product_id'] ?? 0);
+            $lineQty = round((float)($rawLine['qty'] ?? 0), 2);
+            if ($lineProductId <= 0 || $lineQty <= 0) {
+                throw new \InvalidArgumentException('Transfer document lines require a product and positive quantity.');
+            }
+            if (isset($seenProducts[$lineProductId])) {
+                throw new \InvalidArgumentException('Duplicate product in transfer document.');
+            }
+            $seenProducts[$lineProductId] = true;
+            $lines[] = ['product_id' => $lineProductId, 'qty' => $lineQty];
+        }
+
+        $organizationId = null;
+        foreach ($lines as $line) {
+            $product = DB::fetchOne('SELECT id, organization_id FROM products WHERE id=? LIMIT 1', [$line['product_id']]);
+            if (!is_array($product)) {
+                throw new \RuntimeException('Transfer product was not found.');
+            }
+            $productOrganizationId = (int)($product['organization_id'] ?? 0);
+            if ($productOrganizationId <= 0) {
+                throw new \RuntimeException('Stock transfers require an organization-owned product.');
+            }
+            if ($organizationId === null) {
+                $organizationId = $productOrganizationId;
+            } elseif ($organizationId !== $productOrganizationId) {
+                throw new \RuntimeException('Transfer document products must share one organization.');
+            }
+        }
+        self::assertActorInOrganization($actor, $organizationId);
+        if ($fromLocationId !== null) {
+            self::assertUsableLocation($fromLocationId, $organizationId);
+        }
+        self::assertUsableLocation($toLocationId, $organizationId);
+
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the stock transfer document transaction.');
+        }
+        try {
+            DB::query(
+                'INSERT INTO stock_transfer_documents (organization_id, from_location_id, to_location_id, status, reference_no, created_by) VALUES (?, ?, ?, ?, ?, ?)',
+                [$organizationId, $fromLocationId, $toLocationId, 'draft', self::nullIfBlank((string)($input['reference_no'] ?? '')), self::nullIfBlank((string)($actor['email'] ?? $actor['username'] ?? ''))]
+            );
+            $documentId = (int)DB::conn()->insert_id;
+            foreach ($lines as $line) {
+                DB::query(
+                    'INSERT INTO stock_transfer_document_lines (document_id, product_id, qty) VALUES (?, ?, ?)',
+                    [$documentId, $line['product_id'], $line['qty']]
+                );
+            }
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the stock transfer document transaction.');
+            }
+            return $documentId;
+        } catch (\Throwable $e) {
+            try {
+                $db->rollback();
+            } catch (\Throwable) {
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Post a multi-line document atomically (all lines or none).
+     *
+     * @param array<string,mixed> $actor authenticated actor row
+     * @return array{posted:bool,replayed:bool,document_id:int,lines:int}
+     */
+    public static function postDocument(int $documentId, array $actor): array
+    {
+        LedgerMaintenance::ensureSchema();
+
+        if ($documentId <= 0) {
+            throw new \InvalidArgumentException('Transfer document identity is required.');
+        }
+        $discovered = DB::fetchAll('SELECT product_id FROM stock_transfer_document_lines WHERE document_id=? ORDER BY product_id ASC', [$documentId]) ?: [];
+        $productIds = [];
+        foreach ($discovered as $row) {
+            $productIds[(int)$row['product_id']] = true;
+        }
+        $productIds = array_keys($productIds);
+        sort($productIds, SORT_NUMERIC);
+
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the stock transfer document posting transaction.');
+        }
+        try {
+            $lockedProducts = [];
+            foreach ($productIds as $productId) {
+                $lockedProduct = DB::fetchOne('SELECT id, organization_id FROM products WHERE id=? LIMIT 1 FOR UPDATE', [$productId]);
+                if (!is_array($lockedProduct)) {
+                    throw new \RuntimeException('Transfer product was not found.');
+                }
+                $lockedProducts[$productId] = $lockedProduct;
+            }
+            $document = DB::fetchOne('SELECT * FROM stock_transfer_documents WHERE id=? LIMIT 1 FOR UPDATE', [$documentId]);
+            if (!is_array($document)) {
+                throw new \RuntimeException('Stock transfer document was not found.');
+            }
+            $lines = DB::fetchAll('SELECT * FROM stock_transfer_document_lines WHERE document_id=? ORDER BY id ASC FOR UPDATE', [$documentId]) ?: [];
+            if ($lines === []) {
+                throw new \RuntimeException('Stock transfer document has no lines.');
+            }
+            $status = strtolower(trim((string)($document['status'] ?? '')));
+            if ($status === 'posted') {
+                $db->commit();
+                return ['posted' => false, 'replayed' => true, 'document_id' => $documentId, 'lines' => count($lines)];
+            }
+            if ($status !== 'draft') {
+                throw new \RuntimeException('Stock transfer document is not in a draft state.');
+            }
+            [$organizationId, $fromLocationId, $toLocationId] = self::validatedDocumentContext($document, $lockedProducts, $actor, false);
+            foreach ($lines as $line) {
+                $lineProductId = (int)$line['product_id'];
+                $lineQty = round((float)$line['qty'], 2);
+                if ($lineQty <= 0) {
+                    throw new \RuntimeException('Transfer document line quantity must be positive.');
+                }
+                if (self::locationBalance($lineProductId, $fromLocationId) + 0.0001 < $lineQty) {
+                    throw new \RuntimeException('Insufficient stock at the source location.');
+                }
+            }
+            self::postDocumentLegs($document, $lines, $fromLocationId, $toLocationId, $actor, false);
+            DB::query(
+                "UPDATE stock_transfer_documents SET status='posted', posted_by=?, posted_at=NOW() WHERE id=?",
+                [self::nullIfBlank((string)($actor['email'] ?? $actor['username'] ?? '')), $documentId]
+            );
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the stock transfer document posting transaction.');
+            }
+            return ['posted' => true, 'replayed' => false, 'document_id' => $documentId, 'lines' => count($lines)];
+        } catch (\Throwable $e) {
+            try {
+                $db->rollback();
+            } catch (\Throwable) {
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Reverse a posted multi-line document in full via a compensating
+     * document (distinct per-line identities; originals never edited).
+     *
+     * @param array<string,mixed> $actor authenticated actor row
+     * @return array{posted:bool,replayed:bool,document_id:int,reversal_id:int|null}
+     */
+    public static function reverseDocument(int $documentId, array $actor): array
+    {
+        LedgerMaintenance::ensureSchema();
+
+        if ($documentId <= 0) {
+            throw new \InvalidArgumentException('Transfer document identity is required.');
+        }
+        $reversalOnly = DB::fetchOne('SELECT id FROM stock_transfer_documents WHERE reversal_of_id=? LIMIT 1', [$documentId]);
+        $discovered = DB::fetchAll('SELECT product_id FROM stock_transfer_document_lines WHERE document_id=? ORDER BY product_id ASC', [$documentId]) ?: [];
+        $productIds = [];
+        foreach ($discovered as $row) {
+            $productIds[(int)$row['product_id']] = true;
+        }
+        $productIds = array_keys($productIds);
+        sort($productIds, SORT_NUMERIC);
+
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the stock transfer document reversal transaction.');
+        }
+        try {
+            $lockedProducts = [];
+            foreach ($productIds as $productId) {
+                $lockedProduct = DB::fetchOne('SELECT id, organization_id FROM products WHERE id=? LIMIT 1 FOR UPDATE', [$productId]);
+                if (!is_array($lockedProduct)) {
+                    throw new \RuntimeException('Transfer product was not found.');
+                }
+                $lockedProducts[$productId] = $lockedProduct;
+            }
+            $original = DB::fetchOne('SELECT * FROM stock_transfer_documents WHERE id=? LIMIT 1 FOR UPDATE', [$documentId]);
+            if (!is_array($original)) {
+                if (is_array($reversalOnly)) {
+                    throw new \RuntimeException('A reversal transfer document cannot be reversed.');
+                }
+                throw new \RuntimeException('Stock transfer document was not found.');
+            }
+            $organizationId = (int)($original['organization_id'] ?? 0);
+            if ($organizationId <= 0) {
+                throw new \RuntimeException('Stock transfer document organization is invalid.');
+            }
+            self::assertActorInOrganization($actor, $organizationId);
+            if (($original['reversal_of_id'] ?? null) !== null) {
+                throw new \RuntimeException('A reversal transfer document cannot be reversed.');
+            }
+            if (strtolower(trim((string)($original['status'] ?? ''))) !== 'posted') {
+                throw new \RuntimeException('Only a posted stock transfer document can be reversed.');
+            }
+            $existingReversal = DB::fetchOne('SELECT id FROM stock_transfer_documents WHERE reversal_of_id=? LIMIT 1 FOR UPDATE', [$documentId]);
+            if (is_array($existingReversal)) {
+                $db->commit();
+                return ['posted' => false, 'replayed' => true, 'document_id' => $documentId, 'reversal_id' => (int)$existingReversal['id']];
+            }
+            $lines = DB::fetchAll('SELECT * FROM stock_transfer_document_lines WHERE document_id=? ORDER BY id ASC FOR UPDATE', [$documentId]) ?: [];
+            if ($lines === []) {
+                throw new \RuntimeException('Stock transfer document has no lines.');
+            }
+            $fromLocationId = $original['from_location_id'] === null ? null : (int)$original['from_location_id'];
+            $toLocationId = (int)$original['to_location_id'];
+            if ($fromLocationId === $toLocationId) {
+                throw new \RuntimeException('Transfer source and destination must differ.');
+            }
+            self::assertReversalUsableLocation($toLocationId, $organizationId);
+            if ($fromLocationId !== null) {
+                self::assertReversalUsableLocation($fromLocationId, $organizationId);
+            }
+            foreach ($lines as $line) {
+                $lockedProduct = $lockedProducts[(int)$line['product_id']] ?? null;
+                if (!is_array($lockedProduct) || (int)($lockedProduct['organization_id'] ?? 0) !== $organizationId) {
+                    throw new \RuntimeException('Stock transfer document organization does not match the product organization.');
+                }
+                $lineQty = round((float)$line['qty'], 2);
+                if ($lineQty <= 0) {
+                    throw new \RuntimeException('Transfer document line quantity must be positive.');
+                }
+                if (self::locationBalance((int)$line['product_id'], $toLocationId) + 0.0001 < $lineQty) {
+                    throw new \RuntimeException('Insufficient stock at the original destination to reverse this transfer.');
+                }
+            }
+
+            $actorLabel = self::nullIfBlank((string)($actor['email'] ?? $actor['username'] ?? ''));
+            $referenceBase = 'REV-DOC-' . $documentId;
+            DB::query(
+                'INSERT INTO stock_transfer_documents (organization_id, from_location_id, to_location_id, status, reference_no, reversal_of_id, created_by, posted_by, posted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+                [$organizationId, $toLocationId, $fromLocationId, 'posted', $referenceBase, $documentId, $actorLabel, $actorLabel]
+            );
+            $reversalId = (int)DB::conn()->insert_id;
+            $reversalLines = [];
+            foreach ($lines as $line) {
+                DB::query(
+                    'INSERT INTO stock_transfer_document_lines (document_id, product_id, qty) VALUES (?, ?, ?)',
+                    [$reversalId, (int)$line['product_id'], round((float)$line['qty'], 2)]
+                );
+                $reversalLines[] = ['id' => (int)DB::conn()->insert_id, 'product_id' => (int)$line['product_id'], 'qty' => round((float)$line['qty'], 2)];
+            }
+            $reversalDocument = $original;
+            $reversalDocument['reference_no'] = $referenceBase;
+            self::postDocumentLegs($reversalDocument, $reversalLines, $toLocationId, $fromLocationId, $actor, true);
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the stock transfer document reversal transaction.');
+            }
+            return ['posted' => true, 'replayed' => false, 'document_id' => $documentId, 'reversal_id' => $reversalId];
+        } catch (\Throwable $e) {
+            try {
+                $db->rollback();
+            } catch (\Throwable) {
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Document-level posting context validation against locked products.
+     *
+     * @param array<string,mixed> $document
+     * @param array<int,array<string,mixed>> $lockedProducts
+     * @param array<string,mixed> $actor
+     * @return array{0:int,1:int|null,2:int}
+     */
+    private static function validatedDocumentContext(array $document, array $lockedProducts, array $actor, bool $allowInactiveLocations): array
+    {
+        $organizationId = (int)($document['organization_id'] ?? 0);
+        if ($organizationId <= 0) {
+            throw new \RuntimeException('Stock transfer document organization is invalid.');
+        }
+        foreach ($lockedProducts as $lockedProduct) {
+            if ((int)($lockedProduct['organization_id'] ?? 0) !== $organizationId) {
+                throw new \RuntimeException('Stock transfer document organization does not match the product organization.');
+            }
+        }
+        self::assertActorInOrganization($actor, $organizationId);
+        $fromLocationId = $document['from_location_id'] === null ? null : (int)$document['from_location_id'];
+        $toLocationId = (int)$document['to_location_id'];
+        if ($fromLocationId === $toLocationId) {
+            throw new \RuntimeException('Transfer source and destination must differ.');
+        }
+        if ($allowInactiveLocations) {
+            self::assertReversalUsableLocation($toLocationId, $organizationId);
+            if ($fromLocationId !== null) {
+                self::assertReversalUsableLocation($fromLocationId, $organizationId);
+            }
+        } else {
+            if ($fromLocationId !== null) {
+                self::assertUsableLocation($fromLocationId, $organizationId);
+            }
+            self::assertUsableLocation($toLocationId, $organizationId);
+        }
+        return [$organizationId, $fromLocationId, $toLocationId];
+    }
+
+    /**
+     * Post OUT/IN leg pairs for every line (caller transaction/locks held).
+     *
+     * @param array<string,mixed> $document
+     * @param array<int,array<string,mixed>> $lines
+     * @param array<string,mixed> $actor
+     */
+    private static function postDocumentLegs(array $document, array $lines, ?int $fromLocationId, ?int $toLocationId, array $actor, bool $allowInactiveLocation): void
+    {
+        $documentId = (int)($document['id'] ?? 0);
+        $referenceBase = trim((string)($document['reference_no'] ?? '')) !== ''
+            ? trim((string)$document['reference_no'])
+            : 'TD-' . $documentId;
+        foreach ($lines as $line) {
+            $lineId = (int)$line['id'];
+            $lineProductId = (int)$line['product_id'];
+            $lineQty = round((float)$line['qty'], 2);
+            LedgerMutationService::post(
+                $lineProductId, 'OUT', -$lineQty, $referenceBase . '-L' . $lineId . '-OUT', 'StockTransferDocuments', $lineId,
+                'Stock transfer document out.', null, false, null, null, null, null, null, null, true,
+                $fromLocationId, $actor, $allowInactiveLocation
+            );
+            LedgerMutationService::post(
+                $lineProductId, 'IN', $lineQty, $referenceBase . '-L' . $lineId . '-IN', 'StockTransferDocuments', $lineId,
+                'Stock transfer document in.', null, false, null, null, null, null, null, null, true,
+                $toLocationId, $actor, $allowInactiveLocation
+            );
+        }
+    }
+
     private static function locationBalance(int $productId, ?int $locationId): float
     {
         $row = $locationId === null

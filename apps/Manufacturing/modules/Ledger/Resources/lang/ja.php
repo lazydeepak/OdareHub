@@ -47,4 +47,9 @@ return [
     'count_expected' => '期待数',
     'count_counted' => '実数',
     'transfer_reverse' => '振替を取消',
+    'transfer_documents_title' => '在庫振替伝票',
+    'create_transfer_document' => '振替伝票を作成',
+    'post_transfer_document' => '伝票を確定',
+    'reverse_transfer_document' => '伝票を取消',
+    'transfer_document_lines' => '明細行',
 ];

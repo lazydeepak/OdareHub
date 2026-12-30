@@ -104,4 +104,9 @@ return [
     'count_expected' => 'Expected',
     'count_counted' => 'Counted',
     'transfer_reverse' => 'Reverse Transfer',
+    'transfer_documents_title' => 'Stock Transfer Documents',
+    'create_transfer_document' => 'Create Transfer Document',
+    'post_transfer_document' => 'Post Document',
+    'reverse_transfer_document' => 'Reverse Document',
+    'transfer_document_lines' => 'Lines',
 ];

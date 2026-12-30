@@ -2171,6 +2171,62 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-MFG-STOCK-TRANSFER-MULTILINE-01
+  milestone: null
+  title: "Multi-line stock transfer documents (admin-only)"
+  objective: "One transfer document with multiple product lines, shared organization/source/destination, atomic posting and full-document reversal via per-line ledger identities"
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on:
+  - id: OH-MFG-INVENTORY-MUTATION-01
+    min_level: technically_accepted
+    kind: hard
+  authorization:
+    ref: Relay 30338960 Planner-Worker design agreement (Pass 488)
+    text: "Bounded admin-only Option B implementation; additive migration 008 + guarded ensureSchema; disposable qualification only; no operator multi-line, grants, persistent writes, schema tightening of existing tables, Core changes or deployment"
+    scope_in:
+    - apps/Manufacturing/modules/Ledger/migrations/008_stock_transfer_documents.sql
+    - apps/Manufacturing/modules/Ledger/LedgerMaintenance.php guarded creation
+    - apps/Manufacturing/modules/Ledger/Services/StockTransferService.php document methods
+    - Existing Ledger admin routes/controller/view/lang conventions
+    - New governed disposable multi-line probe
+    scope_out: []
+  acceptance:
+    criteria:
+    - Three-line document creation persists header+lines with zero ledger movements; posting writes six correct legs; replay duplicates none
+    - Duplicate product, foreign product/location, inactive location, missing destination rejected with zero writes
+    - Insufficient stock on any line or injected mid-posting failure rolls back every movement; document stays draft
+    - Concurrent overlapping documents: no overdraw or partial posting; concurrent reversals exactly one reversal document
+    - Full reversal restores all balances; insufficient reversal stock on any line denies entire reversal
+    - Existing single-product transfer behavior unchanged; transfer/cycle-count/writer-locking/receipt-stock suites PASS; PHPStan exit 0
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: measured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - OH_TEST_ONLY=ledger-multi-transfer bash scripts/testing/run_business_integrity_regression.sh
+  - OH_TEST_ONLY=ledger-transfer bash scripts/testing/run_business_integrity_regression.sh
+  - composer analyse
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-MFG-INVENTORY-MUTATION-01.md
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'IMPLEMENTED + disposable-qualified (Pass 488): migration 008 header/lines, atomic multi-line post (ascending locks, per-line identities), full-document reversal, admin surface. New suite ledger-multi-transfer SUITE PASS (concurrency/injected-failure/reversal cases); unauthorized HTTP 403/zero rows; transfer/cycle/writer-locking/receipt PASS; analyse exit 0. Claimed pending Planner technical review; Owner acceptance separate. No persistent migration applied (disposable only).'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-MFG-DISPATCH-EXECUTE-01
   milestone: OH-IPM-LIFECYCLE
   title: Physical dispatch execution (exactly-once posting)

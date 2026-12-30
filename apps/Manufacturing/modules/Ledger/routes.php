@@ -139,6 +139,55 @@ $reverseStockTransfer = function () {
 $router->post('/apps/manufacturing/ledger/transfers/reverse', $reverseStockTransfer);
 $router->post('/ledger/transfers/reverse', $reverseStockTransfer); // compatibility alias for existing forms; canonical route above
 
+$renderStockTransferDocuments = function () use ($view) {
+	Auth::requireAdmin();
+	Auth::bootSession();
+	LedgerController::transferDocumentsPage($view);
+	return null;
+};
+$router->get('/apps/manufacturing/ledger/transfer-documents', $renderStockTransferDocuments);
+$router->get('/ledger/transfer-documents', function () { // compatibility alias redirect to canonical
+	$query = $_SERVER['QUERY_STRING'] ?? '';
+	$target = '/apps/manufacturing/ledger/transfer-documents' . ($query !== '' ? ('?' . $query) : '');
+	header('Location: ' . $target, true, 302);
+	exit;
+});
+
+$createStockTransferDocument = function () {
+	Auth::requireAdmin();
+	Auth::bootSession();
+	Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+	LedgerController::createTransferDocument($_POST);
+	header('Location: /apps/manufacturing/ledger/transfer-documents');
+	exit;
+};
+$router->post('/apps/manufacturing/ledger/transfer-documents/create', $createStockTransferDocument);
+$router->post('/ledger/transfer-documents/create', $createStockTransferDocument); // compatibility alias for existing forms; canonical route above
+
+$postStockTransferDocument = function () {
+	Auth::requireAdmin();
+	Auth::bootSession();
+	Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+	$documentId = (int)($_POST['document_id'] ?? 0);
+	LedgerController::postTransferDocument($documentId);
+	header('Location: /apps/manufacturing/ledger/transfer-documents?document_id=' . $documentId);
+	exit;
+};
+$router->post('/apps/manufacturing/ledger/transfer-documents/post', $postStockTransferDocument);
+$router->post('/ledger/transfer-documents/post', $postStockTransferDocument); // compatibility alias for existing forms; canonical route above
+
+$reverseStockTransferDocument = function () {
+	Auth::requireAdmin();
+	Auth::bootSession();
+	Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+	$documentId = (int)($_POST['document_id'] ?? 0);
+	LedgerController::reverseTransferDocument($documentId);
+	header('Location: /apps/manufacturing/ledger/transfer-documents?document_id=' . $documentId);
+	exit;
+};
+$router->post('/apps/manufacturing/ledger/transfer-documents/reverse', $reverseStockTransferDocument);
+$router->post('/ledger/transfer-documents/reverse', $reverseStockTransferDocument); // compatibility alias for existing forms; canonical route above
+
 $renderStockCounts = function () use ($view) {
 	Auth::requireAdmin();
 	Auth::bootSession();

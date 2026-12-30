@@ -521,6 +521,110 @@ final class LedgerController
         }
     }
 
+    /**
+     * Multi-line transfer documents (Pass 488): existing Ledger
+     * administrator access only (routes requireAdmin + CSRF); atomic
+     * posting/full reversal are enforced by StockTransferService.
+     */
+    public static function transferDocumentsPage(View $view): void
+    {
+        LedgerMaintenance::ensureSchema();
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockTransferService.php';
+
+        $selectedDocumentId = (int)($_GET['document_id'] ?? 0);
+        $lines = [];
+        if ($selectedDocumentId > 0) {
+            $lines = DB::fetchAll(
+                'SELECT l.*, p.parts_name, p.parts_number FROM stock_transfer_document_lines l INNER JOIN products p ON p.id = l.product_id WHERE l.document_id=? ORDER BY l.id ASC',
+                [$selectedDocumentId]
+            ) ?: [];
+        }
+
+        $view->render('Ledger::transfer-documents.php', [
+            'pageTitle' => 'Stock Transfer Documents',
+            'documents' => DB::fetchAll(
+                "SELECT d.*, fl.code AS from_code, tl.code AS to_code,
+                        (SELECT COUNT(*) FROM stock_transfer_document_lines l WHERE l.document_id = d.id) AS line_count,
+                        (SELECT COUNT(*) FROM stock_transfer_documents r WHERE r.reversal_of_id = d.id) AS reversal_count
+                 FROM stock_transfer_documents d
+                 LEFT JOIN stock_locations fl ON fl.id = d.from_location_id
+                 LEFT JOIN stock_locations tl ON tl.id = d.to_location_id
+                 ORDER BY d.id DESC LIMIT 200"
+            ) ?: [],
+            'lines' => $lines,
+            'selected_document_id' => $selectedDocumentId,
+            'products' => self::products(),
+            'locations' => self::locations(),
+            'flash' => self::pullFlash('ok'),
+            'error' => self::pullFlash('err'),
+        ]);
+    }
+
+    public static function createTransferDocument(array $input): void
+    {
+        LedgerMaintenance::ensureSchema();
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockTransferService.php';
+        try {
+            $actor = \App\Core\Auth::user();
+            if (!is_array($actor)) {
+                throw new \RuntimeException('Stock transfers require an authenticated actor.');
+            }
+            $lines = [];
+            $productIds = $input['product_id'] ?? [];
+            $qtys = $input['qty'] ?? [];
+            if (is_array($productIds) && is_array($qtys)) {
+                foreach ($productIds as $index => $rawProductId) {
+                    $rawQty = $qtys[$index] ?? '';
+                    if (trim((string)$rawProductId) === '' && trim((string)$rawQty) === '') {
+                        continue;
+                    }
+                    $lines[] = ['product_id' => (int)$rawProductId, 'qty' => (float)$rawQty];
+                }
+            }
+            \Plugins\Ledger\Services\StockTransferService::createDocumentDraft([
+                'from_location_id' => $input['from_location_id'] ?? '',
+                'to_location_id' => $input['to_location_id'] ?? 0,
+                'reference_no' => $input['reference_no'] ?? '',
+                'lines' => $lines,
+            ], $actor);
+            self::flash('ok', 'Stock transfer document draft created.');
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+        }
+    }
+
+    public static function postTransferDocument(int $documentId): void
+    {
+        LedgerMaintenance::ensureSchema();
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockTransferService.php';
+        try {
+            $actor = \App\Core\Auth::user();
+            if (!is_array($actor)) {
+                throw new \RuntimeException('Stock transfers require an authenticated actor.');
+            }
+            $result = \Plugins\Ledger\Services\StockTransferService::postDocument($documentId, $actor);
+            self::flash('ok', ($result['replayed'] ?? false) ? 'Stock transfer document already posted.' : 'Stock transfer document posted.');
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+        }
+    }
+
+    public static function reverseTransferDocument(int $documentId): void
+    {
+        LedgerMaintenance::ensureSchema();
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockTransferService.php';
+        try {
+            $actor = \App\Core\Auth::user();
+            if (!is_array($actor)) {
+                throw new \RuntimeException('Stock transfers require an authenticated actor.');
+            }
+            $result = \Plugins\Ledger\Services\StockTransferService::reverseDocument($documentId, $actor);
+            self::flash('ok', ($result['replayed'] ?? false) ? 'Stock transfer document already reversed.' : 'Stock transfer document reversed.');
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+        }
+    }
+
     public static function reverseTransfer(int $transferId): void
     {
         LedgerMaintenance::ensureSchema();

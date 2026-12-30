@@ -47,4 +47,9 @@ return [
     'count_expected' => 'अपेक्षित',
     'count_counted' => 'गणना गरिएको',
     'transfer_reverse' => 'स्थानान्तरण उल्टाउनुहोस्',
+    'transfer_documents_title' => 'स्टक स्थानान्तरण कागजातहरू',
+    'create_transfer_document' => 'स्थानान्तरण कागजात सिर्जना गर्नुहोस्',
+    'post_transfer_document' => 'कागजात पोस्ट गर्नुहोस्',
+    'reverse_transfer_document' => 'कागजात उल्टाउनुहोस्',
+    'transfer_document_lines' => 'लाइनहरू',
 ];

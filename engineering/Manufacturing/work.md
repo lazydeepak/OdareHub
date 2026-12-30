@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 488 Multi-line transfers implemented (claimed, disposable-qualified)
+
+- Migration 008 + document service (atomic post ascending locks, per-line StockTransferDocuments identities, full reversal) + admin multi-line surface (fixed slots). Disposable probe ledger-multi-transfer SUITE PASS incl concurrency/injected-failure/reversal cases; unauthorized HTTP 403/zero rows in fresh browser env; transfer/cycle/writer-locking/receipt suites PASS, analyse exit 0 (baseline router 38->46/view 8->9). Single-product paths unchanged. Claimed pending review.
+
+## 2026-12-30 — Pass 488 IN PROGRESS multi-line transfers (Option B agreed, admin-only)
+
+- Implementing migration 008 + StockTransferService document methods (create/post/reverse, ascending product locks, per-line identities, full reversal) + admin multi-line surface. Disposable qualification only; single-product paths unchanged.
+
 ## 2026-12-30 — Pass 487 Multi-line transfer DESIGN recorded (design only)
 
 - Verified Pass 486 acceptance already in register (no redundant commit). Inspected transfer service/schema/uniq_source: identity (source_module, source_id, movement_type) has NO product component -> per-line source ids mandatory.
