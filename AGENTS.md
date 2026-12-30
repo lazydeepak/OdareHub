@@ -37,9 +37,11 @@ You MUST read this file before making any changes.
 
 Planner and Worker must discuss the goal, implementation, risks and
 acceptance criteria until they reach sufficient technical agreement.
-Within the Owner's delegated scope (the Owner-stated goal and permission
-scope for the assignment), that agreement authorizes implementation,
-testing, corrections and documentation without repeated Owner permission.
+Within authority already recorded in the canonical register (Owner
+delegation or authorization records), that agreement aligns scope and
+permits proceeding without repeated Owner permission. Agreement itself
+does not create or expand authorization; check the register before
+implementation.
 
 Escalate to the Owner only decisions that exceed delegated authority,
 materially change project direction, introduce significant risk, or
@@ -110,11 +112,16 @@ and do not repeatedly report Owner acceptance as an action item while
 the Owner cannot inspect the result. Owner acceptance is the Owner's
 decision; never infer or record it automatically.
 
-Before requesting Owner acceptance, verify the complete user goal
-through real backend wiring, usable UI/UX, end-to-end behavior and
-failure handling. A worker-level (technical) acceptance claim without
-that verification is not valid; record the verification evidence in
-`docs/progress.yaml`.
+Lifecycle: ground-truth selection → discussion → explicit agreement →
+bounded implementation → joint audit → technical acceptance → Owner
+review only for meaningful outcomes.
+
+Technical acceptance is judged against the agreed bounded job criteria,
+plus the Pass 505 joint rendered audit for user-facing UI/UX. Before
+requesting Owner acceptance of a meaningful outcome, additionally verify
+the complete user goal through real backend wiring, usable UI/UX,
+end-to-end behavior and failure handling. Record the relevant
+verification evidence in `docs/progress.yaml`.
 
 ## Engineering Workspace Working Rule
 
@@ -607,8 +614,12 @@ regenerate with `python3 scripts/progress_tool.py generate` after register
 edits, and validate with `python3 scripts/progress_tool.py check` (requires
 PyYAML). Start from CURRENT plus your active job record; update the
 register and the job's evidence record with verification measures before
-reporting complete. Nothing is fully accepted until the Owner accepts it;
-independent jobs may be promoted around Owner-acceptance waits, dependent
+reporting complete. A job reaches lifecycle `fully_accepted` only with
+recorded Owner acceptance of its meaningful delivered outcome. Routine
+in-scope sub-steps close on technical acceptance without an Owner
+request under the Pass 499 boundaries. Do not repeatedly surface
+technically accepted jobs as Owner-acceptance action items. Independent
+jobs may be promoted around Owner-acceptance waits, dependent
 jobs wait at their recorded dependency level. Agents fill roles (Planner,
 Worker, Reviewer, Verifier, Master, Host) — role is an assignment, never
 inferred from agent type or connection. Raw conversation archive:
