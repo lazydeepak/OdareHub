@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 428 Dispatch mutation assessment (OH-MFG-DISPATCH-MUTATION-01)
+
+- Assessment recorded in docs/active/OH-MFG-DISPATCH-MUTATION-01.md: confined dispatch preparation/release/execution already satisfy the seven-point contract via governed Manufacturing services (Shell routes only add pipeline/CSRF/scope gates and delegate). One owning-layer correction landed in Manufacturing DispatchEntriesController::delete (refuse Ready/Partial/Dispatched deletion). No Shell code changes; no duplicate execution service built.
+
 ## 2026-12-30 — Pass 427 Procurement concurrency fixture repair (test-infra only)
 
 - probe_procurement_concurrency receipt cases fixed by provisioning owning Products/Ledger schemas in the probe fixture (products 001 + LedgerMaintenance::ensureSchema + fixture product); all assertions preserved, ledger path un-bypassed. Registered targeted runner case procurement-concurrency (SUITE PASS, probe 13/13). No production code changes.

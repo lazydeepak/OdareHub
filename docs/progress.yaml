@@ -419,7 +419,7 @@ jobs:
       by: null
   verify_commands: []
   records:
-    record: null
+    record: docs/active/OH-MFG-DISPATCH-MUTATION-01.md
     history: null
     decisions: []
   conversation: null
@@ -427,7 +427,7 @@ jobs:
   - reason: Decision-gated (OH-AUTO4-MFG-002 seven-point contract).
     owner: owner
     release_condition: Owner decision recorded
-  next_action: Decision-gated (OH-AUTO4-MFG-002 seven-point contract).
+  next_action: 'Assessed Pass 428: existing governed preparation/release/execution services satisfy the OH-AUTO4-MFG-002 seven-point contract (evidence matrix in brief); one bypass corrected (admin delete of Ready/Dispatched now refused). Technical closure recommended to Planner; Owner acceptance separate. Remaining enablement items (capability grant provisioning, partial-quantity execution, post-execution reversal) are Owner decisions, not implementation gaps.'
   provenance:
     derived_from: []
   extensions: {}

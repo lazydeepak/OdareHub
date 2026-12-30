@@ -51,6 +51,14 @@ $qcDeny = static fn(array $u): bool => false;
 
 $trustedEvidence = static fn(int $id): array => ['action_name' => DispatchReleaseAuthority::RELEASE_AUDIT_ACTION, 'new_state' => 'Ready'];
 $untrustedEvidence = static fn(int $id): array => ['action_name' => 'Release', 'new_state' => 'Ready'];
+
+// Pass 428: admin delete must refuse released/executed records (no raw
+// ledger deletion outside the governed execution boundary).
+$dispatchControllerSrc = (string)file_get_contents($root . '/apps/Manufacturing/modules/DispatchEntries/Controllers/DispatchEntriesController.php');
+$deletePos = strpos($dispatchControllerSrc, 'public static function delete(');
+$deleteBlock = $deletePos !== false ? substr($dispatchControllerSrc, $deletePos, 2600) : '';
+$check(str_contains($deleteBlock, 'ordinaryMutationBlocked') && str_contains($deleteBlock, 'dispatch_status'), 'admin delete refuses Ready/Partial/Dispatched records via governed-release guard');
+$check(DispatchReleaseAuthority::ordinaryMutationBlocked(['dispatch_status' => 'Dispatched'], 'Dispatched') === 'release_state_requires_governed_action', 'executed record deletion is blocked by the guard primitive');
 $run = static fn(array $record, string $action, ?array $operatorScope = null, ?callable $acl = null, ?callable $context = null, ?callable $org = null, ?callable $entryR = null, ?callable $productR = null, ?callable $qcR = null, ?callable $qcAuth = null, ?callable $transitionR = null, ?callable $assignmentR = null): array => DispatchReleaseAuthority::authorize(
     $record,
     $action,

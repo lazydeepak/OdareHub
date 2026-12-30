@@ -1,0 +1,34 @@
+# OH-MFG-DISPATCH-MUTATION-01 — Assessment brief
+
+Status: **Assessed Pass 428 (2026-12-30): existing governed implementation satisfies the job criteria; one demonstrated bypass (admin delete) corrected. Technical closure recommended to Planner; Owner acceptance remains separate.**
+
+Authority: standing delegation `OWNER-DELEGATION-20261228T172053Z` (verified in register). The register blocker (“Decision-gated OH-AUTO4-MFG-002 seven-point contract; release: Owner decision recorded”) predates the governed implementation passes (192–194, 217, 220, 286, 319) that built preparation/release/execution inside DispatchEntries — this assessment maps that contract to current code instead of rebuilding anything.
+
+## Seven-point contract → evidence
+
+| Contract point | Current implementation (verified) |
+|---|---|
+| 1. Actor eligibility | Confined POSTs (`/u/dispatch/create|release|execute`, `apps/Shell/routes.php:2380+`): operator pipeline (session + assignment) + CSRF + `operatorAssignmentScope.can_mutate` + `dispatchModuleAccessible`; services re-check capability + **explicit grant** (`ProductionEntryAuthority::explicitlyGranted`), assignment machine/part scope, and organization membership (`DispatchReleaseAuthority::authorize`, `DispatchPreparationService::admitDraft`) |
+| 2. Canonical state mapping | `DispatchReleaseAuthority::TARGETS` (release/clear→Ready, suspend→Hold, cancel→Cancelled); ordinary edits cannot enter/leave Ready/Partial/Dispatched (`ordinaryMutationBlocked`, enforced at 9 admin controller sites); `Dispatched` reachable only via execution |
+| 3. Schema readiness | `DispatchWorkflow::ensureSchema()` + `AuditLogService::ensureSchema()` complete before transactions (DDL-safe) in preparation/release/execution entry points |
+| 4. Transaction + audit | Locked-row transactions everywhere; audit evidence mandatory (preparation fails if audit fails; release writes `dispatch_release_authorized` audit action relied on by `executionBoundarySatisfied`) |
+| 5. Duplicate / replay protection | `expected_status` stale checks (`staleMutationReason`), terminal guards, execution boundary (Ready + `released_at` + latest audit evidence), ledger `uniq_source` idempotence on `(DispatchEntries, entry id, DISPATCH_OUT)` |
+| 6. Quantity allocation | Release + execution revalidate: outstanding daily-order balance, releasable QC qty excluding other released entries, and dispatch-stage allowance (`DispatchWorkflow::validateRelease`); drafts reserve nothing by design (documented in executor) |
+| 7. Import / CLI bypass | `mfg.dispatch_manifest` import hard-refused (`import_disabled`, 0 inserted — `DataExchangeService:265`); no CLI writers of `dispatch_entries` exist outside tests (grep-verified); Shell/Manufacturing consumers call only read/governed services |
+
+## Demonstrated gap found and corrected (Pass 428)
+
+Admin **delete** (`DispatchEntriesController::delete`, route `/apps/manufacturing/dispatch-entries/delete`) previously checked only the governance lock, then raw-deleted `stock_ledger_entries` and hard-deleted the record — including Ready/Dispatched records, bypassing the governed boundary and compensating-entry discipline. Fix: delete now refuses records where `ordinaryMutationBlocked` applies (Ready/Partial/Dispatched) before any write; Draft/Hold/Blocked/Cancelled deletion unchanged. Evidence: `probe_dispatch_release_authority` extended (+2 assertions PASS; note the probe’s later form-render section has a pre-existing `$this` fatal identical on baseline — unrelated harness issue, recorded not hidden).
+
+## Verification (Pass 428)
+
+- `OH_TEST_ONLY=dispatch-execution` → SUITE PASS; `OH_TEST_ONLY=dispatch-adapter-isolation` → SUITE PASS
+- `probe_dispatch_release_authority` new delete-guard assertions PASS (2/2; suite still fatals later at pre-existing form-include `$this` context, identical on unmodified baseline via stash check)
+- `php -l` clean on touched controller; core-lock gate PASS
+
+## Remaining boundaries (not gaps to invent work on)
+
+- **Served execution enablement** stays governed-only: execution requires `manufacturing.dispatch.release` capability + explicit grant + release evidence; widening who holds it is an ACL/Owner decision (same class as Procurement grant seeding, Pass 426).
+- **Partial-quantity execution** does not exist by design: execution always posts the full `dispatchable_qty`; allocation flexibility lives at preparation/release validation. A partial-execution feature would be a new Owner decision.
+- Post-execution reversal (compensating OUT) is documented future work in the executor header, unchanged here.
+- Register blocker text (“Owner decision recorded”) is superseded by this assessment for the *implementation* criteria; the *enablement* decisions above remain Owner/Planner calls. Recommended technical closure of the job on this evidence, Owner acceptance separate.

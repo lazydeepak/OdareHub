@@ -658,9 +658,18 @@ final class DispatchEntriesController
             self::flash('err', 'Invalid dispatch entry id.');
             return;
         }
-        $existing = DB::fetchOne('SELECT id, product_id, qc_entry_id FROM dispatch_entries WHERE id=? LIMIT 1', [$id]);
+        $existing = DB::fetchOne('SELECT id, product_id, qc_entry_id, dispatch_status FROM dispatch_entries WHERE id=? LIMIT 1', [$id]);
         if (!$existing) {
             self::flash('err', 'Dispatch entry not found.');
+            return;
+        }
+
+        // Released/executed records are governed-terminal: deletion would
+        // raw-delete ledger rows instead of reversing through compensating
+        // entries, so it is refused here (Draft/Hold/Blocked/Cancelled
+        // remain deletable, subject to the governance lock below).
+        if (DispatchReleaseAuthority::ordinaryMutationBlocked($existing, (string)($existing['dispatch_status'] ?? '')) !== null) {
+            self::flash('err', 'Released or executed dispatch entries cannot be deleted. Correct them through the governed release/execution workflow.');
             return;
         }
 

@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 428 Dispatch mutation assessment + delete-guard fix (OH-MFG-DISPATCH-MUTATION-01)
+
+- Traced preparation/admission, release authority/executor, execution service, admin generic-save gates, confined operator routes, import and CLI consumers against the OH-AUTO4-MFG-002 seven-point contract: eligibility, state mapping, schema readiness, transaction/audit, duplicate/replay, and quantity allocation are all implemented in the governed DispatchEntries services (capability + explicit grant + org membership + assignment scope; execution boundary Ready+released_at+audit evidence; ledger uniq_source idempotence; release/execution quantity revalidation vs outstanding order, releasable QC qty excluding other released entries, and stage allowance). Import path hard-refuses dispatch_manifest; no CLI writers exist.
+- One demonstrated bypass corrected: admin delete previously raw-deleted ledger rows and hard-deleted Ready/Dispatched records (only governance-lock checked). Controller::delete now refuses ordinaryMutationBlocked states (Ready/Partial/Dispatched) before any write, reusing the existing authority primitive; Draft/Hold/Blocked/Cancelled deletion unchanged. Evidence: docs/active/OH-MFG-DISPATCH-MUTATION-01.md; dispatch-execution + dispatch-adapter-isolation suites PASS; release-authority probe +2 delete-guard assertions PASS (later pre-existing $this-context fatal in that probe's form-render section identical on baseline, unrelated).
+
 ## 2026-12-29 — Pass 413 Slice A: Machines canonical report/export aliases
 
 - `modules/Machines/routes.php`: canonical `/apps/manufacturing/machines/report|export` registered with the original handlers (`requireAppAccess('manufacturing')` preserved verbatim); legacy `/machines/report|export` now 302-redirects to canonical with query string (sibling precedent). Fixes demonstrated hub 404s (inventory F1). No view/controller/permission changes. Live-verified authorized 200s + legacy redirects; anonymous denied to /login.
