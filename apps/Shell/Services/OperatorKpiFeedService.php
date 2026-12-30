@@ -31,10 +31,10 @@ final class OperatorKpiFeedService
         return [
             ['key' => 'orders',    'value' => (string)self::ordersToday($today, $organizationIds)],
             ['key' => 'parts',     'value' => (string)self::criticalPartsToday($today, $organizationIds)],
-            ['key' => 'overstock', 'value' => (string)self::overstockToday($today)],
-            ['key' => 'plans',     'value' => (string)self::wasteToday($today)],
+            ['key' => 'overstock', 'value' => (string)self::overstockToday($today, $organizationIds)],
+            ['key' => 'plans',     'value' => (string)self::wasteToday($today, $organizationIds)],
             ['key' => 'processing','value' => (string)self::materialShortageToday($today, $organizationIds)],
-            ['key' => 'dispatch',  'value' => (string)self::dispatchProblemsToday($today)],
+            ['key' => 'dispatch',  'value' => (string)self::dispatchProblemsToday($today, $organizationIds)],
         ];
     }
 
@@ -84,18 +84,24 @@ final class OperatorKpiFeedService
         return \Apps\Manufacturing\Services\ProductionKpiReadService::criticalPartsCountForDate($today, $organizationIds);
     }
 
-    private static function overstockToday(string $today): int
+    /**
+     * @param array<int,int> $organizationIds
+     */
+    private static function overstockToday(string $today, array $organizationIds = []): int
     {
         // Manufacturing-owned read (Pass 253): Shell KPI tiles delegate
         // to ProductionKpiReadService (no direct Manufacturing queries).
-        return \Apps\Manufacturing\Services\ProductionKpiReadService::overstockCountForDate($today);
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::overstockCountForDate($today, $organizationIds);
     }
 
-    private static function wasteToday(string $today): string
+    /**
+     * @param array<int,int> $organizationIds
+     */
+    private static function wasteToday(string $today, array $organizationIds = []): string
     {
         // Manufacturing-owned read (Pass 251): Shell no longer queries
         // production_entries directly for this KPI.
-        return number_format(\Apps\Manufacturing\Services\ProductionKpiReadService::rejectedQuantityForDate($today), 0, '.', '');
+        return number_format(\Apps\Manufacturing\Services\ProductionKpiReadService::rejectedQuantityForDate($today, $organizationIds), 0, '.', '');
     }
 
     /**
@@ -108,10 +114,13 @@ final class OperatorKpiFeedService
         return \Apps\Manufacturing\Services\ProductionKpiReadService::materialShortageCountForDate($today, $organizationIds);
     }
 
-    private static function dispatchProblemsToday(string $today): int
+    /**
+     * @param array<int,int> $organizationIds
+     */
+    private static function dispatchProblemsToday(string $today, array $organizationIds = []): int
     {
         // Manufacturing-owned read (Pass 253): Shell KPI tiles delegate
         // to ProductionKpiReadService (no direct Manufacturing queries).
-        return \Apps\Manufacturing\Services\ProductionKpiReadService::dispatchProblemsCountForDate($today);
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::dispatchProblemsCountForDate($today, $organizationIds);
     }
 }

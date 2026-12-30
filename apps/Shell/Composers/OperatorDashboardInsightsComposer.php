@@ -140,7 +140,7 @@ final class OperatorDashboardInsightsComposer
         $strictCount = 0;
 
         try {
-            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::overstockInsights($today);
+            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::overstockInsights($today, self::resolveEligibleOrganizationIds());
             $strictCount = $insights['strict_count'];
             $topRows = $insights['rows'];
         } catch (\Throwable $e) {
@@ -169,7 +169,7 @@ final class OperatorDashboardInsightsComposer
         $today = (new \DateTimeImmutable('today'))->format('Y-m-d');
 
         try {
-            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::wasteInsights($today);
+            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::wasteInsights($today, self::resolveEligibleOrganizationIds());
             $totalRow = ['total_waste' => $insights['total']];
             $topRows = $insights['rows'];
         } catch (\Throwable $e) {
@@ -229,7 +229,7 @@ final class OperatorDashboardInsightsComposer
         $today = date('Y-m-d');
 
         try {
-            $counts = \Apps\Manufacturing\Services\ProductionKpiReadService::dispatchInsightCounts($today);
+            $counts = \Apps\Manufacturing\Services\ProductionKpiReadService::dispatchInsightCounts($today, self::resolveEligibleOrganizationIds());
             $row = [
                 'delayed_count' => $counts['delayed'],
                 'postponed_count' => $counts['postponed'],

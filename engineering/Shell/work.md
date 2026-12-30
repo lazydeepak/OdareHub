@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 436 Overstock/Waste/Dispatch tiles + feed pass actor organizations
+
+- OperatorDashboardInsightsComposer overstock/waste/dispatch builders and OperatorKpiFeedService overstock/waste/dispatch helpers now pass resolveEligibleOrganizationIds() (fail-closed) to the Manufacturing-owned reads. Browser-verified per actor (planner A-values only, foreign B-values only, membership-less legacy-only) with tile==feed agreement and 375px overflow 0; overstock tile element is not rendered for seeded profiles (must-have selection), verified via provider probe + feed instead. No Shell business logic added.
+
 ## 2026-12-30 — Pass 435 Orders tile/KPI-feed pass actor organizations
 
 - OperatorDashboardInsightsComposer order wrappers and OperatorKpiFeedService::ordersToday now pass resolveEligibleOrganizationIds() to the Manufacturing-owned orders reads (same fail-closed pattern as Passes 432/434). Disposable browser verification: Orders tile and /u/kpi-feed agree per actor (A=3, B=4, membership-less=1 legacy-only), overflow 0 at 375px dark, no fatals. No new Shell-side business logic; predicate lives in ProductionKpiReadService.

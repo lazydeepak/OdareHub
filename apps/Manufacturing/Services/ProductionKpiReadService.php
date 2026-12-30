@@ -15,17 +15,24 @@ use App\Core\DB;
 final class ProductionKpiReadService
 {
     /**
-     * Total rejected quantity recorded for a date (site-wide KPI feed).
+     * Total rejected quantity recorded for a date within the actor's
+     * organizations (dashboard-scope Pass 436; previously the
+     * site-wide KPI-feed total).
+     *
+     * @param array<int,mixed> $organizationIds
      */
-    public static function rejectedQuantityForDate(string $today): float
+    public static function rejectedQuantityForDate(string $today, array $organizationIds = []): float
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         try {
             $row = DB::fetchOne(
-                "SELECT COALESCE(SUM(COALESCE(rejected_qty, 0)), 0) AS total
-                 FROM production_entries
-                 WHERE production_date = ?
-                   AND COALESCE(rejected_qty, 0) > 0",
-                [$today]
+                "SELECT COALESCE(SUM(COALESCE(pe.rejected_qty, 0)), 0) AS total
+                 FROM production_entries pe
+                 LEFT JOIN products p ON p.id = pe.product_id
+                 WHERE pe.production_date = ?
+                   AND " . $orgSql . "
+                   AND COALESCE(pe.rejected_qty, 0) > 0",
+                array_merge([$today], $orgParams)
             );
             return (float)($row['total'] ?? 0);
         } catch (\Throwable) {
@@ -157,21 +164,27 @@ final class ProductionKpiReadService
     }
 
     /**
-     * Distinct overstocked products for a date.
+     * Distinct overstocked products for a date within the actor's
+     * organizations (dashboard-scope Pass 436).
+     *
+     * @param array<int,mixed> $organizationIds
      */
-    public static function overstockCountForDate(string $today): int
+    public static function overstockCountForDate(string $today, array $organizationIds = []): int
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         try {
             $row = DB::fetchOne(
-                'SELECT COUNT(*) AS c
+                "SELECT COUNT(*) AS c
                  FROM (
-                   SELECT product_id
-                   FROM daily_orders
-                   WHERE order_date = ?
-                   GROUP BY product_id
-                   HAVING MAX(usable_stock_qty) > SUM(qty)
-                 ) t',
-                [$today]
+                   SELECT d.product_id
+                   FROM daily_orders d
+                   LEFT JOIN products p ON p.id = d.product_id
+                   WHERE d.order_date = ?
+                     AND " . $orgSql . "
+                   GROUP BY d.product_id
+                   HAVING MAX(d.usable_stock_qty) > SUM(d.qty)
+                 ) t",
+                array_merge([$today], $orgParams)
             );
             return (int)($row['c'] ?? 0);
         } catch (\Throwable) {
@@ -180,24 +193,31 @@ final class ProductionKpiReadService
     }
 
     /**
-     * Dispatch problem count for a date (hold/blocked/delay signals).
+     * Dispatch problem count for a date (hold/blocked/delay signals)
+     * within the actor's organizations (dashboard-scope Pass 436).
      * Returns 0 when the dispatch schema lacks the probed columns
      * (prior KPI-feed behavior preserved).
+     *
+     * @param array<int,mixed> $organizationIds
      */
-    public static function dispatchProblemsCountForDate(string $today): int
+    public static function dispatchProblemsCountForDate(string $today, array $organizationIds = []): int
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         try {
             $row = DB::fetchOne(
                 "SELECT COALESCE(SUM(CASE
-                    WHEN LOWER(COALESCE(dispatch_status,'')) IN ('hold','blocked')
-                      OR LOWER(COALESCE(status_reason,'')) LIKE '%delay%'
-                      OR LOWER(COALESCE(status_note,'')) LIKE '%delay%'
-                      OR LOWER(COALESCE(remarks,'')) LIKE '%delay%'
-                      OR LOWER(COALESCE(status_reason,'')) LIKE '%postpon%'
-                      OR LOWER(COALESCE(status_reason,'')) LIKE '%cancel%'
+                    WHEN LOWER(COALESCE(de.dispatch_status,'')) IN ('hold','blocked')
+                      OR LOWER(COALESCE(de.status_reason,'')) LIKE '%delay%'
+                      OR LOWER(COALESCE(de.status_note,'')) LIKE '%delay%'
+                      OR LOWER(COALESCE(de.remarks,'')) LIKE '%delay%'
+                      OR LOWER(COALESCE(de.status_reason,'')) LIKE '%postpon%'
+                      OR LOWER(COALESCE(de.status_reason,'')) LIKE '%cancel%'
                     THEN 1 ELSE 0 END), 0) AS c
-                 FROM dispatch_entries WHERE dispatch_date = ?",
-                [$today]
+                 FROM dispatch_entries de
+                 LEFT JOIN products p ON p.id = de.product_id
+                 WHERE de.dispatch_date = ?
+                   AND " . $orgSql,
+                array_merge([$today], $orgParams)
             );
             return (int)($row['c'] ?? 0);
         } catch (\Throwable) {
@@ -367,22 +387,27 @@ final class ProductionKpiReadService
     }
 
     /**
-     * Overstock strict count + top rows for a date (moved Pass 254).
+     * Overstock strict count + top rows for a date (moved Pass 254;
+     * dashboard-scope Pass 436 restricts to the actor's organizations).
      *
+     * @param array<int,mixed> $organizationIds
      * @return array{strict_count:int,rows:array<int,array<string,mixed>>}
      */
-    public static function overstockInsights(string $today): array
+    public static function overstockInsights(string $today, array $organizationIds = []): array
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         $countRow = DB::fetchOne(
             "SELECT COUNT(*) AS c
              FROM (
                 SELECT d.product_id
                 FROM daily_orders d
+                LEFT JOIN products p ON p.id = d.product_id
                 WHERE d.order_date = ?
+                  AND " . $orgSql . "
                 GROUP BY d.product_id
                 HAVING COALESCE(MAX(d.usable_stock_qty), 0) > COALESCE(SUM(d.qty), 0)
              ) overstock",
-            [$today]
+            array_merge([$today], $orgParams)
         ) ?: [];
         $rows = DB::fetchAll(
             "SELECT
@@ -396,11 +421,12 @@ final class ProductionKpiReadService
              FROM daily_orders d
              LEFT JOIN products p ON p.id = d.product_id
              WHERE d.order_date = ?
+               AND " . $orgSql . "
              GROUP BY d.product_id, part_name
              HAVING stock_qty > demand_qty
              ORDER BY days_cover DESC, stock_qty DESC, part_name ASC
              LIMIT 4",
-            [$today]
+            array_merge([$today], $orgParams)
         ) ?: [];
         if ($rows === []) {
             $rows = DB::fetchAll(
@@ -415,11 +441,12 @@ final class ProductionKpiReadService
                  FROM daily_orders d
                  LEFT JOIN products p ON p.id = d.product_id
                  WHERE d.order_date = ?
+                   AND " . $orgSql . "
                  GROUP BY d.product_id, part_name
                  HAVING demand_qty > 0
                  ORDER BY days_cover DESC, stock_qty DESC, part_name ASC
                  LIMIT 4",
-                [$today]
+                array_merge([$today], $orgParams)
             ) ?: [];
         }
 
@@ -427,18 +454,23 @@ final class ProductionKpiReadService
     }
 
     /**
-     * Waste total + top rows for a date (moved Pass 254).
+     * Waste total + top rows for a date (moved Pass 254;
+     * dashboard-scope Pass 436 restricts to the actor's organizations).
      *
+     * @param array<int,mixed> $organizationIds
      * @return array{total:float,rows:array<int,array<string,mixed>>}
      */
-    public static function wasteInsights(string $today): array
+    public static function wasteInsights(string $today, array $organizationIds = []): array
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         $totalRow = DB::fetchOne(
-            'SELECT COALESCE(SUM(COALESCE(rejected_qty, 0)), 0) AS total_waste
-             FROM production_entries
-             WHERE production_date = ?
-               AND COALESCE(rejected_qty, 0) > 0',
-            [$today]
+            "SELECT COALESCE(SUM(COALESCE(pe.rejected_qty, 0)), 0) AS total_waste
+             FROM production_entries pe
+             LEFT JOIN products p ON p.id = pe.product_id
+             WHERE pe.production_date = ?
+               AND " . $orgSql . "
+               AND COALESCE(pe.rejected_qty, 0) > 0",
+            array_merge([$today], $orgParams)
         ) ?: [];
         $rows = DB::fetchAll(
             "SELECT
@@ -447,50 +479,56 @@ final class ProductionKpiReadService
              FROM production_entries pe
              LEFT JOIN products p ON p.id = pe.product_id
              WHERE pe.production_date = ?
+               AND " . $orgSql . "
                AND COALESCE(pe.rejected_qty, 0) > 0
              GROUP BY pe.product_id, part_name
              ORDER BY waste_qty DESC, part_name ASC
              LIMIT 4",
-            [$today]
+            array_merge([$today], $orgParams)
         ) ?: [];
 
         return ['total' => (float)($totalRow['total_waste'] ?? 0), 'rows' => $rows];
     }
 
     /**
-     * Dispatch signal counts for a date (moved Pass 254).
+     * Dispatch signal counts for a date (moved Pass 254;
+     * dashboard-scope Pass 436 restricts to the actor's organizations).
      *
+     * @param array<int,mixed> $organizationIds
      * @return array{delayed:int,postponed:int,cancelled:int,preponned:int}
      */
-    public static function dispatchInsightCounts(string $today): array
+    public static function dispatchInsightCounts(string $today, array $organizationIds = []): array
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         $row = DB::fetchOne(
             "SELECT
                 COALESCE(SUM(CASE
-                    WHEN LOWER(COALESCE(dispatch_status, '')) IN ('hold', 'blocked')
-                      OR LOWER(COALESCE(status_reason, '')) LIKE '%delay%'
-                      OR LOWER(COALESCE(status_note, '')) LIKE '%delay%'
-                      OR LOWER(COALESCE(remarks, '')) LIKE '%delay%'
+                    WHEN LOWER(COALESCE(de.dispatch_status, '')) IN ('hold', 'blocked')
+                      OR LOWER(COALESCE(de.status_reason, '')) LIKE '%delay%'
+                      OR LOWER(COALESCE(de.status_note, '')) LIKE '%delay%'
+                      OR LOWER(COALESCE(de.remarks, '')) LIKE '%delay%'
                     THEN 1 ELSE 0 END), 0) AS delayed_count,
                 COALESCE(SUM(CASE
-                    WHEN LOWER(COALESCE(status_reason, '')) LIKE '%postpon%'
-                      OR LOWER(COALESCE(status_note, '')) LIKE '%postpon%'
-                      OR LOWER(COALESCE(remarks, '')) LIKE '%postpon%'
+                    WHEN LOWER(COALESCE(de.status_reason, '')) LIKE '%postpon%'
+                      OR LOWER(COALESCE(de.status_note, '')) LIKE '%postpon%'
+                      OR LOWER(COALESCE(de.remarks, '')) LIKE '%postpon%'
                     THEN 1 ELSE 0 END), 0) AS postponed_count,
                 COALESCE(SUM(CASE
-                    WHEN LOWER(COALESCE(dispatch_status, '')) IN ('cancelled', 'canceled')
-                      OR LOWER(COALESCE(status_reason, '')) LIKE '%cancel%'
-                      OR LOWER(COALESCE(status_note, '')) LIKE '%cancel%'
-                      OR LOWER(COALESCE(remarks, '')) LIKE '%cancel%'
+                    WHEN LOWER(COALESCE(de.dispatch_status, '')) IN ('cancelled', 'canceled')
+                      OR LOWER(COALESCE(de.status_reason, '')) LIKE '%cancel%'
+                      OR LOWER(COALESCE(de.status_note, '')) LIKE '%cancel%'
+                      OR LOWER(COALESCE(de.remarks, '')) LIKE '%cancel%'
                     THEN 1 ELSE 0 END), 0) AS cancelled_count,
                 COALESCE(SUM(CASE
-                    WHEN LOWER(COALESCE(status_reason, '')) LIKE '%prepon%'
-                      OR LOWER(COALESCE(status_note, '')) LIKE '%prepon%'
-                      OR LOWER(COALESCE(remarks, '')) LIKE '%prepon%'
+                    WHEN LOWER(COALESCE(de.status_reason, '')) LIKE '%prepon%'
+                      OR LOWER(COALESCE(de.status_note, '')) LIKE '%prepon%'
+                      OR LOWER(COALESCE(de.remarks, '')) LIKE '%prepon%'
                     THEN 1 ELSE 0 END), 0) AS preponned_count
-             FROM dispatch_entries
-             WHERE dispatch_date = ?",
-            [$today]
+             FROM dispatch_entries de
+             LEFT JOIN products p ON p.id = de.product_id
+             WHERE de.dispatch_date = ?
+               AND " . $orgSql,
+            array_merge([$today], $orgParams)
         ) ?: [];
 
         return [

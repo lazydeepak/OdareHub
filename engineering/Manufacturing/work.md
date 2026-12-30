@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 436 Overstock/Waste/Dispatch dashboard reads organization-scoped
+
+- All six remaining global KPI reads (overstockInsights/Count, wasteInsights, rejectedQuantityForDate, dispatchInsightCounts/ProblemsCount) now apply the eligible-organization predicate on the record product in ProductionKpiReadService; metric definitions unchanged. Disposable two-org evidence: pre-fix every actor saw Waste=17 naming all orgs, overstock feed=4, dispatch Delayed3/Postponed2/Cancelled1. Post-fix exact: overstock A3/B2/U1(legacy), waste A10/B9/U2, dispatch items A(2/2/0) B(1/1/1) U(0/1/0), feed matches per actor. Legacy NULL-org interim preserved and documented. Suites bootstrap 35/35, r12 PASS, leader-intake 188/188.
+
 ## 2026-12-30 — Pass 435 Dashboard orders counts organization-scoped
 
 - Traced the operator Orders tile + /u/kpi-feed orders value: all three ProductionKpiReadService reads (ordersCountForDate, ordersCountBetween, orderedPartsSumBetween) were global. Disposable demonstration showed every actor (foreign, membership-less included) receiving the global count 6. Fixed at the owning read service with the shared eligible-organization predicate on the ordered product (legacy NULL-org interim preserved); no admin/display caller uses these functions, so no authorized site-wide behavior changed. Post-fix exact: org-A leader/operator 3, org-B leader 4, membership-less 1 (legacy only); tile==feed per actor, 375px overflow 0. Suites bootstrap 35/35, r12 PASS, leader-intake 188/188.

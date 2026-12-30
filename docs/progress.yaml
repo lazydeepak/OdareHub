@@ -501,7 +501,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 434 technically accepted by Planner (Relay c2710bd7); Owner pending. Pass 435 orders-tile scope slice complete technically: three global orders reads now org-scoped in ProductionKpiReadService with Shell callers resolving memberships; disposable exact counts planner/operator=3, foreign=4, membership-less=1 (legacy NULL-org interim only), tile==KPI-feed, 375px overflow 0; suites bootstrap 35/35, r12 PASS, leader-intake 188/188, hub 144/144, gates PASS. Technical acceptance pending Planner review; Owner pending. Evidence: docs/active/ROADMAP-DASHBOARD-WIDGETS.md Pass 435. Remaining non-audited tile contracts (overstock/waste/dispatch) unchanged per assignment bounds.'
+  next_action: 'Pass 435 technically accepted by Planner (Relay ac7ba17b, aacf9e29); Owner pending; legacy NULL-org interim explicitly preserved. Pass 436 complete technically: Overstock/Waste/Dispatch tile+feed reads scoped in ProductionKpiReadService (six reads, metric definitions unchanged); disposable exact per-actor evidence (overstock A3/B2/U1, waste A10/B9/U2, dispatch items A2/2/0 B1/1/1 U0/1/0, tile==feed, 375px overflow 0); suites bootstrap 35/35, r12 PASS, leader-intake 188/188, hub 144/144, gates PASS. Technical acceptance pending Planner review; Owner pending. Evidence: docs/active/ROADMAP-DASHBOARD-WIDGETS.md Pass 436.'
   provenance:
     derived_from: []
   extensions:
