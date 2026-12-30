@@ -2278,7 +2278,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'IMPLEMENTED + disposable-qualified (Pass 492): migration 009 is_blind, immutable blind mode, creator-only blind capture, server-side expected/variance redaction (creator redacted in every state incl posted/cancelled; reviewers visible from review). Probe ledger-count-blind SUITE PASS; browser visibility matrix PASS (crafted expected ignored, snapshot intact); cycle-count/writer-locking PASS; analyse exit 0. Claimed pending Planner technical review; Owner acceptance separate. Persistent 008/009 application remains separately Owner-gated.'
+  next_action: 'CORRECTION IMPLEMENTED (Pass 493, claimed pending review): countsPage enforces active in-window organization membership before any count detail/list exposure (foreign/expired denied generically, no data loaded); creator redaction preserved in every state. Disposable suites PASS (blind+cycle), browser authz matrix PASS (foreign/expired denied, DB unchanged), analyse exit 0. No persistent writes/grants/migrations. Owner acceptance separate.'
   provenance:
     derived_from: []
   extensions: {}

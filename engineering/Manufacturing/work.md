@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 493 Blind-count GET authorization correction (claimed)
+
+- countsPage now resolves actor + active in-window memberships first: list scoped to admitted orgs, foreign/expired detail denied generically with no count data loaded. Creator redaction unchanged; visible behavior unchanged for authorized actors.
+- Disposable: blind + cycle suites PASS; browser matrix (creator —/—, reviewer 37/-2 at review, foreign+expired denied/list-excluded, DB unchanged); analyse exit 0, bootstrap 35/35. No persistent writes. Claimed pending review.
+
 ## 2026-12-30 — Pass 492 Blind counting implemented (claimed, disposable-qualified)
 
 - Migration 009 is_blind (default visible) + createCount persists immutable mode + captureLine creator-only for blind + countsPage server redaction (expected/watermark stripped; creator redacted every state incl terminal, reviewers from review). Disposable probe ledger-count-blind SUITE PASS; browser visibility matrix PASS (creator —/— counting/review/posted, reviewer 37.00/-2 from review, crafted expected ignored); cycle/writer-locking PASS, analyse exit 0. No persistent application. Claimed pending review.

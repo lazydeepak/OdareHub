@@ -193,5 +193,9 @@ $check(str_contains($controllerSrc, 'expected_redacted') && str_contains($contro
 $viewSrc = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Ledger/Views/counts.php');
 $check(str_contains($viewSrc, 'name="is_blind"') && str_contains($viewSrc, 'expected_redacted'), 'view has blind creation checkbox and redacted expected/variance rendering');
 
+// Structural (Pass 493): countsPage enforces organization admission before
+// loading detail/list data.
+$check(str_contains($controllerSrc, 'admittedOrgIds') && str_contains($controllerSrc, 'detailDenied') && str_contains($controllerSrc, 'Stock count not available.'), 'countsPage scopes list and detail by admitted active memberships with generic denial');
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

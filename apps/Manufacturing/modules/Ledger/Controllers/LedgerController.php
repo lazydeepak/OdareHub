@@ -379,40 +379,74 @@ final class LedgerController
         $selectedCountId = (int)($_GET['count_id'] ?? 0);
         $lines = [];
         $expectedRedacted = false;
-        if ($selectedCountId > 0) {
-            $lines = DB::fetchAll(
-                'SELECT l.*, p.parts_name, p.parts_number FROM stock_count_lines l INNER JOIN products p ON p.id = l.product_id WHERE l.count_id=? ORDER BY l.product_id ASC',
-                [$selectedCountId]
-            ) ?: [];
-            // Blind visibility (Pass 492): server-side redaction before the
-            // view. Expected quantities (and the watermark) never reach a
-            // redacted payload — creator is redacted in every state,
-            // everyone is redacted in draft/counting.
-            $countRow = DB::fetchOne('SELECT is_blind, status, created_by FROM stock_counts WHERE id=? LIMIT 1', [$selectedCountId]);
-            if (is_array($countRow) && (int)($countRow['is_blind'] ?? 0) === 1) {
-                $actorRow = \App\Core\Auth::user();
-                $actorArr = is_array($actorRow) ? $actorRow : [];
-                $actorLabel = trim((string)($actorArr['email'] ?? $actorArr['username'] ?? ''));
-                if ($actorLabel === '') {
-                    $actorLabel = 'user:' . (int)($actorArr['id'] ?? 0);
+        $detailDenied = false;
+
+        // Organization admission for GET surfaces (Pass 493): only active,
+        // in-window memberships of active organizations admit count
+        // visibility. Admin route admission alone never establishes
+        // organization scope — foreign count IDs are denied without
+        // disclosing expected/counted/variance/snapshot data, and the
+        // list is scoped to admitted organizations.
+        $actorRow = \App\Core\Auth::user();
+        $actorArr = is_array($actorRow) ? $actorRow : [];
+        $actorId = (int)($actorArr['id'] ?? 0);
+        $admittedOrgIds = [];
+        if ($actorId > 0 && DB::fetchOne("SHOW TABLES LIKE 'org_user_memberships'") !== null) {
+            foreach ((DB::fetchAll(
+                "SELECT m.organization_id FROM org_user_memberships m INNER JOIN org_companies o ON o.id = m.organization_id WHERE m.user_id=? AND m.status='active' AND o.is_active=1 AND (m.valid_from IS NULL OR m.valid_from <= NOW()) AND (m.valid_until IS NULL OR m.valid_until >= NOW())",
+                [$actorId]
+            ) ?: []) as $orgRow) {
+                $orgIdValue = (int)($orgRow['organization_id'] ?? 0);
+                if ($orgIdValue > 0) {
+                    $admittedOrgIds[] = $orgIdValue;
                 }
-                $countStatus = strtolower(trim((string)($countRow['status'] ?? '')));
-                $expectedRedacted = in_array($countStatus, ['draft', 'counting'], true)
-                    || $actorLabel === (string)($countRow['created_by'] ?? '');
-                if ($expectedRedacted) {
-                    foreach ($lines as $lineIndex => $lineRow) {
-                        $lines[$lineIndex]['expected_qty'] = null;
-                        unset($lines[$lineIndex]['snapshot_ledger_max_id']);
+            }
+            $admittedOrgIds = array_values(array_unique($admittedOrgIds));
+        }
+
+        if ($selectedCountId > 0) {
+            $countRow = DB::fetchOne('SELECT organization_id, is_blind, status, created_by FROM stock_counts WHERE id=? LIMIT 1', [$selectedCountId]);
+            if (!is_array($countRow) || !in_array((int)($countRow['organization_id'] ?? 0), $admittedOrgIds, true)) {
+                $detailDenied = true;
+            } else {
+                $lines = DB::fetchAll(
+                    'SELECT l.*, p.parts_name, p.parts_number FROM stock_count_lines l INNER JOIN products p ON p.id = l.product_id WHERE l.count_id=? ORDER BY l.product_id ASC',
+                    [$selectedCountId]
+                ) ?: [];
+                // Blind visibility (Pass 492): server-side redaction before
+                // the view. Expected quantities (and the watermark) never
+                // reach a redacted payload — creator is redacted in every
+                // state, everyone is redacted in draft/counting.
+                if ((int)($countRow['is_blind'] ?? 0) === 1) {
+                    $actorLabel = trim((string)($actorArr['email'] ?? $actorArr['username'] ?? ''));
+                    if ($actorLabel === '') {
+                        $actorLabel = 'user:' . $actorId;
+                    }
+                    $countStatus = strtolower(trim((string)($countRow['status'] ?? '')));
+                    $expectedRedacted = in_array($countStatus, ['draft', 'counting'], true)
+                        || $actorLabel === (string)($countRow['created_by'] ?? '');
+                    if ($expectedRedacted) {
+                        foreach ($lines as $lineIndex => $lineRow) {
+                            $lines[$lineIndex]['expected_qty'] = null;
+                            unset($lines[$lineIndex]['snapshot_ledger_max_id']);
+                        }
                     }
                 }
             }
         }
 
+        $countsList = [];
+        if ($admittedOrgIds !== []) {
+            $orgPlaceholders = implode(',', array_fill(0, count($admittedOrgIds), '?'));
+            $countsList = DB::fetchAll(
+                "SELECT c.*, l.code AS location_code FROM stock_counts c LEFT JOIN stock_locations l ON l.id = c.location_id WHERE c.organization_id IN ($orgPlaceholders) ORDER BY c.id DESC LIMIT 200",
+                $admittedOrgIds
+            ) ?: [];
+        }
+
         $view->render('Ledger::counts.php', [
             'pageTitle' => 'Stock Counts',
-            'counts' => DB::fetchAll(
-                "SELECT c.*, l.code AS location_code FROM stock_counts c LEFT JOIN stock_locations l ON l.id = c.location_id ORDER BY c.id DESC LIMIT 200"
-            ) ?: [],
+            'counts' => $countsList,
             'lines' => $lines,
             'expected_redacted' => $expectedRedacted,
             'selected_count_id' => $selectedCountId,
@@ -420,7 +454,7 @@ final class LedgerController
             'locations' => self::locations(),
             'products' => self::products(),
             'flash' => self::pullFlash('ok'),
-            'error' => self::pullFlash('err'),
+            'error' => $detailDenied ? 'Stock count not available.' : self::pullFlash('err'),
         ]);
     }
 
