@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 487 Multi-line transfer DESIGN recorded (design only)
+
+- Verified Pass 486 acceptance already in register (no redundant commit). Inspected transfer service/schema/uniq_source: identity (source_module, source_id, movement_type) has NO product component -> per-line source ids mandatory.
+- Recommended Option B header+lines (008 additive tables, shared org/locations, duplicate products rejected, ascending product locks, per-line StockTransferDocuments identities, full-document reversal, admin-only, fixed-slot form). Option A batch-of-singles needs participation refactor + non-atomic reversal; Option C keep singles until need shown. Proposed job OH-MFG-STOCK-TRANSFER-MULTILINE-01 on agreement. No implementation/DB changes.
+
 ## 2026-12-30 — Pass 486 Confined-operator drafts TECHNICALLY ACCEPTED; queue evaluated
 
 - Source review PASS: handler order (session/assignment/view/CSRF/capability->createDraft), composer active-membership scoping, capability-gated canonical form, manifest single-token diff, baseline single router-count diff. Multi-org: service membership (active+window, fail-closed) == workspace scope; display superset by window is display-only; product is_active unchecked is pre-existing admin contract (limitation recorded). Zero live grants; no request idempotency claim; admin-only post/reverse.

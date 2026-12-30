@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 484/485/486 chain accepted: receipt-location rule + confined-operator drafts technically accepted (Owner pending each). Queue evaluated Pass 486: live-grant/dispatch provisioning blocked on Owner naming recipients+scopes; blind counting deferred. Recommended next job: multi-line/bulk transfer bounded DESIGN (agreement-gated, design only) under this job; implementation blocked until agreement + admin-only/capability choice. No DB actions taken in Pass 486.'
+  next_action: 'Pass 487 multi-line DESIGN recorded in brief (design only): recommend Option B header+lines admin-only (008 additive tables, shared org/locations, duplicate products rejected, ascending locks, per-line identities, full reversal) vs A batch-of-singles (post() tx refactor, non-atomic reversal) vs C keep singles. Key constraint: uniq_source has no product component - per-line source ids mandatory. Proposed job OH-MFG-STOCK-TRANSFER-MULTILINE-01 on agreement. Decisions: proceed B vs C, duplicate handling, admin-only scope, UI slots. No implementation/DB changes; prior acceptances stand.'
   provenance:
     derived_from: []
   extensions:
