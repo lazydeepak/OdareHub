@@ -427,7 +427,7 @@ jobs:
   - reason: Decision-gated (OH-AUTO4-MFG-002 seven-point contract).
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'Owner DECIDED (Relay 515d8395, 2026-12-30): no live dispatch grants at this time - release and execution share CAP_RELEASE token, so granting release alone would also open execution. Provisioning plan recorded (Pass 446) remains unapplied; revisit only with recorded execution-capability choice. Baseline preserved; partial execution/reversal separate.'
+  next_action: 'Owner DECIDED (Relay 515d8395): no live dispatch grants now (release==execution token). Pass 448 DESIGN-ONLY proposal recorded for Planner review: distinct manufacturing.dispatch.execution token as AND-requirement on execution (release unchanged), manifest declaration, Core registry entry in future implementation slice, revocation semantics + 6 disposable denial tests specified. Nothing implemented/provisioned. Awaiting Planner review of proposal.'
   provenance:
     derived_from: []
   extensions: {}
