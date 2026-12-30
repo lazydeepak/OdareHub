@@ -195,10 +195,10 @@ create shared-app debt:
 ## 9. Acceptance Checks (definition of done)
 
 - [x] Probe suite extended per slice 4 passes (existing 267 assertions stay green).
-- [ ] `/u/{user}/hospitality` renders for an assigned user with schema applied;
+- [x] `/u/{user}/hospitality` renders for an assigned user with schema applied;
       renders localized unavailable state when schema is pending; 403-equivalent
-      empty state when `hospitality.view` denied.
-- [ ] Sidebar shows the Hospitality section only for assigned users (live render pending).
+      empty state when `hospitality.view` denied. (Live-verified Pass 452, below.)
+- [x] Sidebar shows the Hospitality section only for assigned users (live-verified Pass 452 after allowlist fix, below).
 - [x] Zero links/forms outside `/u/{username}/*` in contributed views.
 - [x] `rg` needle scan: no `procurement_|sbaio_|mfg_|billing|parties|inventory`
        concepts in new Hospitality operator files.
@@ -247,3 +247,23 @@ smoke remains separate deferred acceptance evidence.
   belongs to Access Control/Studio workflows after the surface exists.
 - Widgets via `OperatorLayerWidgetService`, real-time refresh, push notifications.
 - Any Core, loader, Shell composition, or shared-app change beyond section 5.4.
+
+## 11. Live browser acceptance (Pass 452, 2026-12-30) — assignment
+
+Planner/user direction: find workable independently authorized jobs. Re-verification shows this plan's only unchecked acceptance items (section 9) are the live-render checks: assigned-user `/u/{user}/hospitality` render with schema applied, localized unavailable state when schema pending, denied (403-equivalent empty) state without `hospitality.view`, and sidebar section visible only for assigned users. The disposable staged Playwright pattern established in Passes 420-444 (isolated source root + disposable MySQL + seeded roles, torn down after) now supplies the previously missing harness. Scope: disposable-only live render + sidebar visibility for assigned vs unassigned/denied actors, schema-pending unavailable state, 375px overflow sanity. No production code changes expected; fix only demonstrated defects in Hospitality/Shell owning layers. Results recorded below when executed.
+
+### Pass 452 results (2026-12-30)
+
+Disposable staged Playwright env (fresh staged root + disposable MySQL + browser-qual seed extended with Hospitality migrations, enabled app registry row, disposable front-desk/denied fixture users with `operator_views`, and two room fixtures; torn down after — staged mysqld stopped, installed service preserved):
+
+| Criterion | Result |
+|---|---|
+| Assigned user `/u/{user}/hospitality` renders with schema applied | **PASS** — Hospitality Focus renders, rooms 101/102 visible, no fatal (desktop + 375px dark, overflow 0) |
+| Schema pending | **PASS** — with all `hosp_*` tables hidden (disposable DB only), the localized schema-pending state renders (“Hospitality operator data appears after the app schema is installed.”), no fatal, no fabricated rooms |
+| Denied (`hospitality.view` absent) | **PASS** — focus shell renders the localized forbidden message, no room data |
+| Unassigned user direct URL | **PASS** — manufacturing-only operator is redirected to own dashboard, no Hospitality data |
+| Sidebar section assigned-only | **PASS after fix** — see defect below |
+
+**Defect found and fixed (Shell-owned):** the Hospitality sidebar section never rendered for assigned users because `hospitality` was missing from `OperatorLayerSidebarService::OPERATOR_VIEW_KEYS` (the static allowlist behind `normalizeOperatorViews`), so the contributed item was filtered out even though the focus route resolved. Fix: added `hospitality` to the allowlist (following the existing `sbaio` precedent) plus the matching profile-nav assigned-app guard. Post-fix browser verification: Hospitality section + “Hospitality Focus” link appear for both hospitality-assigned fixture users (granted and view-denied — the denied user lands on the forbidden message with no data), and remain absent for the manufacturing-only operator.
+
+Suites: `hospitality-probes` SUITE PASS (32/32 groups); served-bootstrap-loading 35/35 PASS; `composer analyse` exit 0; operator-confinement + business-module-contract gates PASS. Records: this plan's section 9 live-render items are now checked; authenticated browser smoke is no longer deferred for this plan. Technical acceptance pending Planner review; Owner acceptance separate.

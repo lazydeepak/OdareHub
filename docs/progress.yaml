@@ -1690,7 +1690,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  next_action: 'Live browser acceptance COMPLETE (Pass 452): assigned render, schema-pending unavailable, denied state, sidebar assigned-only all verified in disposable Playwright env; Shell allowlist defect (hospitality token) fixed with sbaio-precedent guard. Suites hospitality-probes 32/32, bootstrap 35/35, composer analyse exit 0. Technical acceptance pending Planner review; Owner pending. Evidence: plan section 11.'
   provenance:
     derived_from: []
   extensions:

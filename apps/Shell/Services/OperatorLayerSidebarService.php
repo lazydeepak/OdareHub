@@ -39,7 +39,7 @@ final class OperatorLayerSidebarService
         'processing', 'assembly', 'qc',
         'fulfillment', 'preparation', 'dispatch',
         'materials', 'handoff', 'account', 'notifications', 'messages', 'preferences',
-        'sbaio',
+        'sbaio', 'hospitality',
     ];
 
     private function tr(string $key, string $fallback, array $params = []): string
@@ -463,6 +463,9 @@ final class OperatorLayerSidebarService
                     continue;
                 }
                 if ($focus === 'sbaio' && !in_array('sbaio', $assignedApps, true)) {
+                    continue;
+                }
+                if ($focus === 'hospitality' && !in_array('hospitality', $assignedApps, true)) {
                     continue;
                 }
                 $items[] = $item;

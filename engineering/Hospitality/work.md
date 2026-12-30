@@ -1,5 +1,11 @@
 # Hospitality Work Log
 
+## 2026-12-30 — Pass 452 Live browser acceptance complete (operator hospitality surface)
+
+- Disposable Playwright verification of the plan's sole unchecked items: assigned render (rooms visible, desktop+375 dark overflow 0), schema-pending localized unavailable state (all hosp_* tables hidden in disposable DB), view-denied forbidden message with no data, unassigned operator redirected to own dashboard with no Hospitality data.
+- Defect found+fixed (Shell-owned): Hospitality sidebar section never rendered for assigned users — `hospitality` missing from `OperatorLayerSidebarService::OPERATOR_VIEW_KEYS` allowlist filtering contributed items. Added token (+ profile-nav assigned-app guard, sbaio precedent); post-fix section shows for hospitality-assigned users only (denied fixture lands on forbidden message, unassigned sees nothing).
+- Suites: hospitality-probes 32/32 PASS, bootstrap-loading 35/35, composer analyse exit 0, operator-confinement + business-module gates PASS. Env torn down; no production data touched.
+
 ## 2026-12-30 — Pass 424 Regression integration: all probes in run_all + runner suite
 
 - run_all_hospitality_probes.php now lists all 32 probe groups (11 previously missing integrated after individual disposable verification: void readiness 23, install lifecycle 45, created-reservation continuation 21, housekeeping handoff 20, reservation continuity 27, room assignment 30, create concurrency 3, identity continuity 6, modification integrity 33, transition authorization 62, transition concurrency 6). Aggregate runner self-provisions disposable schema (ensureCoreTables, installed_plugins boot DDL, Base 001 tables, discovery+enable shell/hospitality). Registered in the standard regression runner as disposable suite `hospitality-probes` (OH_HOSP branch + case); targeted run SUITE PASS 32/32 groups. Probe guard roots now env-derived (OH_HOSP_REPO) matching runner pattern. No production code/permission changes.
