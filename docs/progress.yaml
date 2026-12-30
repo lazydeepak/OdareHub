@@ -2259,7 +2259,7 @@ jobs:
       mode: planner_required
       state: pending
       by: null
-    verification: legacy_unmeasured
+    verification: measured
     owner:
       state: pending
       by: null
@@ -2272,7 +2272,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Agreement recorded before code (Pass 512); implementation follows in next commit. Repeated-chrome Sections composition is a separate unimplemented design candidate; CSV behavior separate confirmed issue. Joint preview inspection pending after implementation.'
+  next_action: 'Implemented (Pass 512): Shell CSS min-width:0 + published asset + probe assertion. Worker evidence measured (builder probe 145/145, hub 15/15, route-drift 69/69, gates PASS; rendered desktop full summary unchanged, 375px panel right 342 within root 359/viewport 371 with visible ellipsis, no overflow). Claimed pending Planner same-preview desktop+375 inspection before technical acceptance. Repeated-chrome composition separate design candidate; sections-mode CSV separate confirmed issue.'
   provenance:
     derived_from: []
   extensions: {}

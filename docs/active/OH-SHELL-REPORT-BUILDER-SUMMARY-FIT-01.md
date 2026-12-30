@@ -29,4 +29,12 @@ No iframe/chrome changes, no shared wrapper/header changes, no destination-route
 
 ## Evidence
 
-Pending implementation (Worker rendered verification + Planner joint inspection to be recorded here after the same-preview check).
+Worker evidence (implementation commit, served demo `odarehub.local.com`, account username `admin`):
+
+- CSS: `.report-builder-sources-panel{flex:1 1 100%;min-width:0;…}` in `apps/Shell/styles/shell-navigation.css`, published asset updated by `publish_registered_css.php --apply` (exactly 1 asset changed).
+- Probe: `probe_report_hub_builder.php` 145/145 PASS exit 0 (incl. new Pass 512 min-width:0 assertion); `probe_report_hub.php` 15/15; route-drift 69/69 (65 actions); shell-CSS-ownership + operator-confinement gates PASS; progress check ok.
+- Rendered desktop (1046px): summary shows both selected names in full, panel layout unchanged, no document overflow.
+- Rendered 375px (same-origin 375px iframe emulation, innerWidth 371): panel right edge 342 == parent right 342 ≤ root right 359 ≤ viewport 371 (pre-fix panel was 407px/right 439 clipped at card edge); summary span now ellipsizes inside the panel (scrollWidth 385 > clientWidth 288, `text-overflow:ellipsis`, screenshot shows “…Material…” inside the card); `scrollWidth ≤ clientWidth`; Mode/View/Apply present and reachable without horizontal scrolling.
+- Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance (this job remains claimed, technical state pending).
+
+Separate confirmed issue preserved, not fixed here: sections-mode CSV returns a source listing instead of report data (Pass 512). Repeated-chrome Sections composition remains a separate design candidate.

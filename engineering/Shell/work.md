@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 512 Report Builder summary-fit implemented (Worker evidence; Planner joint inspection pending)
+
+- .report-builder-sources-panel gained min-width:0 (Shell CSS + published asset, exactly 1 asset via publish_registered_css --apply); probe assertion added. Evidence: builder probe 145/145, hub 15/15, route-drift 69/69, CSS-ownership + operator-confinement gates PASS, progress ok. Rendered served demo: desktop summary full/unchanged; 375px panel right 342 == parent, root 359, within 371 viewport, summary ellipsizes inside card (was 407px clipped), no document overflow, controls reachable. Job claimed pending Planner same-preview inspection for technical acceptance; repeated-chrome candidate and sections-CSV issue untouched.
+
 ## 2026-12-30 — Pass 512 Report Builder summary-fit job recorded (implementation follows)
 
 - OH-SHELL-REPORT-BUILDER-SUMMARY-FIT-01 recorded in register before code: 375px selected-source summary clipped because .report-builder-sources-panel (flex item) lacks min-width:0 and overflows its 310px parent inside overflow-hidden root (document itself does not overflow). Scope = smallest Shell CSS min-width:0 + one probe assertion + published asset. Exclusions: iframe/repeated-chrome composition (separate design candidate, not implemented), shared wrapper/header, CSV, providers, Designer/E1, DB. Joint desktop+375 preview inspection required before technical acceptance.
