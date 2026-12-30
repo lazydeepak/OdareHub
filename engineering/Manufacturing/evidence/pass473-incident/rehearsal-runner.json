@@ -1,0 +1,18 @@
+{
+    "phase": "runner",
+    "database": "recon_477",
+    "ledger_rows": 30,
+    "null_location_rows": 30,
+    "per_product_sums_sha256": "20c3b19994a2e9b3512dffacd4e8007b71c97a8a9c28af514ebc029043017eed",
+    "products": 6,
+    "tables": 124,
+    "ledger_records": [],
+    "runner_applied": [
+        "001_stock_ledger_entries.sql",
+        "002_ledger_unique_source.sql",
+        "003_stock_locations.sql",
+        "004_stock_transfers.sql",
+        "005_stock_counts.sql",
+        "007_stock_transfer_reversals.sql"
+    ]
+}

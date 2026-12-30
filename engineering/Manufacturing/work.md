@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 477 Disposable reconciliation rehearsal PASS (copy only, zero persistent writes)
+
+- Runner contract: NO verified-adoption support (status ENUM applied/failed only; runMigrations skip-applied/delete-failed-retry/sha256+now; executePlannedStep needs ReleaseMigrationPlanEvidence, executes, already_applied only with matching record). Adoption vs execution indistinguishable in history.
+- D0 restore rehearsal: backup imported as root into disposable instance recon DB - 124 tables, sums sha match pre-inventory, ledger 30/products 6/records 0. Closes restore gap (app-user CREATE DATABASE denial documented). Instance torn down, installed PID 2658 preserved.
+- Runner on copy: applied 001,002,003,004,005,007 (no 006), checksums match git sha256, data unchanged. Rollback demo on copy only: delete 6 rehearsal rows -> 0, runner re-applies identically. Ops smoke on copy PASS: transfer+reversal exact restore, cycle count lands on counted (maker!=approver), nullable deviation present.
+- Limitation/remedy: adoption unsupported; R1 runner re-run adoption (recommended, needs authorization), R2 Core adopted-status (Core approval), R3 leave blank. Smallest authorization: fresh backup + runner re-run on odarehub_demo accepting documented 004 deviation, no other writes. Artifacts in evidence/pass473-incident/.
+
 ## 2026-12-30 — Pass 476 Schema/history reconciliation design (read-only, no writes)
 
 - Matrix at engineering/Manufacturing/evidence/pass473-incident/reconciliation-476.md. Records zero for manufacturing.ledger while 001-005/007 objects pre-exist via ensureSchema (existence != execution). 001 superset-equivalent, 002 exact, 003/005/007 verified equivalent; ONLY mismatch: stock_transfers.to_location_id live NULL vs 004 NOT NULL. 006 never committed/applied persistent - intentionally absent, no row ever.

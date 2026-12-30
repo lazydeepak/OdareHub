@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 476 reconciliation DESIGN recorded (read-only, no writes): matrix in evidence/pass473-incident/reconciliation-476.md - 001/002/003/005/007 objects verified equivalent (history missing), 004 mismatched only on to_location_id nullability (compatible: sole writer enforces named dest), 006 intentionally absent/never committed. Plan: D0 privileged disposable restore rehearsal (closes restore gap; source routines/triggers/views/events=0) + D1 history-insert rehearsal on copy, then D2 persistent only after authorization. Smallest repair decision: insert 6 history rows (001,002,003,004,005,007) accepting documented deviation, no schema changes. Rollout approval NOT re-requested until reconciliation+backup gaps resolved; no replay/backfill/deletion meanwhile.'
+  next_action: 'Pass 477 disposable rehearsal PASS (copy only, zero odarehub_demo writes): runner has NO verified-adoption support (applied/failed only; sha256+now records indistinguishable adoption vs execution). D0 restore verified (124 tables, sums match); runner on copy applied 001,002,003,004,005,007 idempotently (checksums match), rollback/re-run demo on copy OK, warehouse ops (transfer/reverse/count) PASS on restored schema incl nullable deviation. Remedies: R1 runner re-run adoption (recommended), R2 Core adopted-status, R3 leave blank. Smallest authorization pending: fresh backup + runner re-run on odarehub_demo accepting documented 004 deviation, no other writes. Persistent rollout still blocked; approval not re-requested automatically.'
   provenance:
     derived_from: []
   extensions:
