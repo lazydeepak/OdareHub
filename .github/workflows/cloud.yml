@@ -3,14 +3,33 @@ on:
   pull_request:
   push:
     branches: [main]
+    # Docs-only pushes skip CI (OH-CI-PUSH-CONTROL-01, Owner decision
+    # 2026-12-30 mirroring Bot): mixed code+docs pushes still validate,
+    # and pull_request always validates.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   workflow_dispatch:
     inputs:
       deploy:
         description: Deploy this main commit to cloud.odarehub.com
         type: boolean
         default: false
+      scope:
+        description: 'Validate scope for manual runs: quick (lint+unit only) or full (all gates + payload). Always full when deploy=true.'
+        type: choice
+        default: full
+        options:
+          - quick
+          - full
 permissions:
   contents: read
+# Superseded push/PR validate runs cancel instead of queueing behind
+# each other. Manual dispatch (deploy) runs are never cancelled here;
+# the deploy job keeps its own no-cancel concurrency group below.
+concurrency:
+  group: cloud-validate-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 jobs:
   validate:
     runs-on: ubuntu-24.04
@@ -37,18 +56,24 @@ jobs:
         run: |
           find app apps platform plugins public resources scripts bin -type f -name '*.php' -print0 | xargs -0 -n1 php -l > "$RUNNER_TEMP/php-lint.log"
       - name: Static analysis (PHPStan)
+        if: ${{ !(inputs.scope == 'quick' && !inputs.deploy) }}
         run: composer analyse
       - name: Unit tests (PHPUnit)
         run: composer test
       - name: ShellCheck
+        if: ${{ !(inputs.scope == 'quick' && !inputs.deploy) }}
         run: composer shellcheck
       - name: Repository layout (case-sensitive)
+        if: ${{ !(inputs.scope == 'quick' && !inputs.deploy) }}
         run: bash scripts/architecture/check_repo_layout.sh
       - name: Repository deployment readiness (blocking)
+        if: ${{ !(inputs.scope == 'quick' && !inputs.deploy) }}
         run: bash scripts/system/check_deployment_readiness.sh
       - name: Build production payload
+        if: ${{ !(inputs.scope == 'quick' && !inputs.deploy) }}
         run: bash .github/cloud/build.sh "$RUNNER_TEMP/cloud-release"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !(inputs.scope == 'quick' && !inputs.deploy) }}
         with:
           name: cloud-${{ github.sha }}
           path: ${{ runner.temp }}/cloud-release/

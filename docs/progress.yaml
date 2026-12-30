@@ -2458,6 +2458,53 @@ jobs:
   provenance:
     derived_from: []
   extensions: {}
+- id: OH-CI-PUSH-CONTROL-01
+  milestone: OH-SHELL-SURFACE
+  title: Cloud workflow push control (docs-ignore, cancel superseded, manual quick scope)
+  objective: Apply the same CI run controls as Bot BOT-CI-PUSH-CONTROL-01 to the Cloud workflow without weakening push/PR validation or the deploy gate
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: null
+    text: Owner decision 2026-12-30 in chat ("Other repo pani hai" after Bot push=quick/weekly/docs-ignore controls) mirroring BOT-CI-PUSH-CONTROL-01; scope limited to .github/workflows/cloud.yml triggers/concurrency/manual scope plus this register/history record. No gate removed from push/PR paths; deploy always full.
+    scope_in:
+      - push paths-ignore for '**.md' and 'docs/**' (docs-only pushes skip; PRs unaffected)
+      - workflow-level concurrency cancelling superseded push/PR validate runs only
+      - workflow_dispatch scope=quick|full (default full); quick skips PHPStan/ShellCheck/layout/readiness/payload/upload only when deploy=false
+    scope_out:
+      - No changes to validate step contents, deploy job, environments, or secrets handling
+  acceptance:
+    criteria:
+      - 'Docs-only pushes create no run; mixed pushes and PRs validate fully'
+      - 'Back-to-back pushes cancel superseded validate runs instead of queueing duplicates'
+      - 'Manual quick dispatch runs lint+unit only; deploy=true always full with payload artifact'
+      - 'Workflow parses hosted-side (dispatch API accepts; push run starts validate job steps)'
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: measured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - python3 -c "import yaml; yaml.safe_load(open('.github/workflows/cloud.yml'))"
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/history/ci-push-control-2026-12-30.md
+    history: docs/history/ci-push-control-2026-12-30.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Worker change implemented and YAML-verified locally; hosted push/dispatch verification on this commit. Planner technical acceptance and Owner acceptance pending separately. Evidence: docs/history/ci-push-control-2026-12-30.md.'
+  provenance:
+    derived_from: []
+  extensions: {}
 blockers:
 - id: OH-IPM-ATTESTATION
   owner: Owner

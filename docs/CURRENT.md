@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 57 · fully_accepted: 0 · claimed: 1 · verified: 0 · technically_accepted: 20 · active: 0 · ready: 0 · proposed: 30 · blocked: 3
+- Jobs: 58 · fully_accepted: 0 · claimed: 2 · verified: 0 · technically_accepted: 20 · active: 0 · ready: 0 · proposed: 30 · blocked: 3
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -49,11 +49,12 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 - **OH-LEADER-MACHINE-BADGES-01** (technically_accepted) — Machines availability badges parity in served tree
 - **OH-LEADER-LEGACY-PLANNING-01** (technically_accepted) — Legacy null-organization planning evidence admission contract
 - **OH-UNIT-BASELINE-REPAIR-01** (claimed) — Unit baseline repair (Cloud CI phpunit gate)
+- **OH-CI-PUSH-CONTROL-01** (claimed) — Cloud workflow push control (docs-ignore, cancel superseded, manual quick scope)
 
 ## Milestones
 
 - **OH-AUTO1-FOUNDATION** (technically_accepted) — Disposable release/update foundation (OH-AUTO1)
-- **OH-SHELL-SURFACE** (active) — Shell operator surface and 2026-12-25 usability pass · fully accepted 0/12
+- **OH-SHELL-SURFACE** (active) — Shell operator surface and 2026-12-25 usability pass · fully accepted 0/13
 - **OH-IPM-LIFECYCLE** (active) — Manufacturing/IPM lifecycle implementation · fully accepted 0/4
 - **OH-LEADER-PLANNING-WORKSPACES** (active) — Interactive Manufacturing Leader Planning Workspaces (LP-R01–LP-R12, M1–M6) · fully accepted 0/4
 - **OH-ARCH-RESTRUCTURE** (proposed) — Architecture restructure convergence (Charter v1 strangler, P0-P7) · fully accepted 0/1
