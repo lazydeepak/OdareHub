@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 435 Orders tile/KPI-feed pass actor organizations
+
+- OperatorDashboardInsightsComposer order wrappers and OperatorKpiFeedService::ordersToday now pass resolveEligibleOrganizationIds() to the Manufacturing-owned orders reads (same fail-closed pattern as Passes 432/434). Disposable browser verification: Orders tile and /u/kpi-feed agree per actor (A=3, B=4, membership-less=1 legacy-only), overflow 0 at 375px dark, no fatals. No new Shell-side business logic; predicate lives in ProductionKpiReadService.
+
 ## 2026-12-30 — Pass 434 Sidebar critical badge delegates to scoped Manufacturing read
 
 - OperatorLayerSidebarService::countCriticalItems no longer queries daily_orders directly/globally; it resolves eligible organizations (fail-closed) and delegates to ProductionKpiReadService::criticalShortagePartsCountForDate. Browser-verified in disposable env: planner badge 2, foreign 1, membership-less none (was 3 for everyone). Dashboard widget tiles (Platform blueprints -> Manufacturing datasets) verified end-to-end per role with overflow 0 at 375px dark. No Shell business logic added; predicate lives in the Manufacturing read service.

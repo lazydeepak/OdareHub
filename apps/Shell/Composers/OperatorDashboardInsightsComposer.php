@@ -261,12 +261,12 @@ final class OperatorDashboardInsightsComposer
 
     private static function countOrdersBetween(string $fromDate, string $toDate): int
     {
-        return \Apps\Manufacturing\Services\ProductionKpiReadService::ordersCountBetween($fromDate, $toDate);
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::ordersCountBetween($fromDate, $toDate, self::resolveEligibleOrganizationIds());
     }
 
     private static function sumOrderedPartsBetween(string $fromDate, string $toDate): int
     {
-        return \Apps\Manufacturing\Services\ProductionKpiReadService::orderedPartsSumBetween($fromDate, $toDate);
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::orderedPartsSumBetween($fromDate, $toDate, self::resolveEligibleOrganizationIds());
     }
 
     private static function makeDeltaTrend(string $period, int $current, int $previous): array

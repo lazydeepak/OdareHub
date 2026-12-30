@@ -29,7 +29,7 @@ final class OperatorKpiFeedService
         $organizationIds = self::resolveEligibleOrganizationIds();
 
         return [
-            ['key' => 'orders',    'value' => (string)self::ordersToday($today)],
+            ['key' => 'orders',    'value' => (string)self::ordersToday($today, $organizationIds)],
             ['key' => 'parts',     'value' => (string)self::criticalPartsToday($today, $organizationIds)],
             ['key' => 'overstock', 'value' => (string)self::overstockToday($today)],
             ['key' => 'plans',     'value' => (string)self::wasteToday($today)],
@@ -64,11 +64,14 @@ final class OperatorKpiFeedService
         return $organizationIds;
     }
 
-    private static function ordersToday(string $today): int
+    /**
+     * @param array<int,int> $organizationIds
+     */
+    private static function ordersToday(string $today, array $organizationIds = []): int
     {
         // Manufacturing-owned read (Pass 253): Shell KPI tiles delegate
         // to ProductionKpiReadService (no direct Manufacturing queries).
-        return \Apps\Manufacturing\Services\ProductionKpiReadService::ordersCountForDate($today);
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::ordersCountForDate($today, $organizationIds);
     }
 
     /**

@@ -472,7 +472,7 @@ jobs:
   milestone: null
   title: Finalize widget-based dashboard system
   objective: Finalize widget-based dashboard system
-  status: proposed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -488,8 +488,8 @@ jobs:
     criteria: []
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: legacy_unmeasured
     owner:
       state: pending
@@ -501,7 +501,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Bounded slice implemented technically (Pass 434, Relay 04a3449e): all six widget blueprint datasets actor-scoped/fail-closed on missing actor, machines via operator surface (display path preserved), sidebar badge org-scoped via new ProductionKpiReadService count. Disposable exact two-org probe 16/16 + published coverage/QC tiles through real dashboard (planner 15/2, foreign 5/3, unassigned 0/0, 375px overflow 0). Suites bootstrap 35/35, r12 PASS, leader-intake 188/188, hub 144/144, gates PASS. Technical acceptance pending Planner review; Owner pending. Evidence: docs/active/ROADMAP-DASHBOARD-WIDGETS.md Pass 434.'
+  next_action: 'Pass 434 technically accepted by Planner (Relay c2710bd7); Owner pending. Pass 435 orders-tile scope slice complete technically: three global orders reads now org-scoped in ProductionKpiReadService with Shell callers resolving memberships; disposable exact counts planner/operator=3, foreign=4, membership-less=1 (legacy NULL-org interim only), tile==KPI-feed, 375px overflow 0; suites bootstrap 35/35, r12 PASS, leader-intake 188/188, hub 144/144, gates PASS. Technical acceptance pending Planner review; Owner pending. Evidence: docs/active/ROADMAP-DASHBOARD-WIDGETS.md Pass 435. Remaining non-audited tile contracts (overstock/waste/dispatch) unchanged per assignment bounds.'
   provenance:
     derived_from: []
   extensions:

@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 435 Dashboard orders counts organization-scoped
+
+- Traced the operator Orders tile + /u/kpi-feed orders value: all three ProductionKpiReadService reads (ordersCountForDate, ordersCountBetween, orderedPartsSumBetween) were global. Disposable demonstration showed every actor (foreign, membership-less included) receiving the global count 6. Fixed at the owning read service with the shared eligible-organization predicate on the ordered product (legacy NULL-org interim preserved); no admin/display caller uses these functions, so no authorized site-wide behavior changed. Post-fix exact: org-A leader/operator 3, org-B leader 4, membership-less 1 (legacy only); tile==feed per actor, 375px overflow 0. Suites bootstrap 35/35, r12 PASS, leader-intake 188/188.
+
 ## 2026-12-30 — Pass 434 Widget blueprint datasets actor-scoped
 
 - WidgetBlueprintRuntimeContributionService now fails closed on a missing actor and passes the authenticated actor to QC/assembly/machine datasets (machines via operator surface; display kiosk path unchanged). Disposable two-org probe exact: planner QC 2/2 (A2 assignment-excluded), foreign 3/3, unassigned 0; assembly A 2-in-progress/3-total, B 4/4; machines-authorized A waiting_qc=2/planned=20, B 3/30, profile-denied users 0; missing actor null on all six datasets. Published coverage+QC blueprint tiles verified through the real dashboard (planner 15/2, foreign 5/3, unassigned 0/0; 375px dark readable, overflow 0). New ProductionKpiReadService::criticalShortagePartsCountForDate backs the org-scoped sidebar badge (planner 2, foreign 1, unassigned none).

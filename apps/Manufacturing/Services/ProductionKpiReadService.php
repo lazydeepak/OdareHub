@@ -110,14 +110,20 @@ final class ProductionKpiReadService
     }
 
     /**
-     * Daily orders count for a date (site-wide KPI feed read).
+     * Daily orders count for a date within the actor's
+     * organizations (dashboard-scope Pass 435; previously a
+     * site-wide count that disclosed other organizations' order
+     * volume on every operator dashboard and KPI feed).
+     *
+     * @param array<int,mixed> $organizationIds
      */
-    public static function ordersCountForDate(string $today): int
+    public static function ordersCountForDate(string $today, array $organizationIds = []): int
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         try {
             $row = DB::fetchOne(
-                'SELECT COUNT(*) AS c FROM daily_orders WHERE order_date = ?',
-                [$today]
+                "SELECT COUNT(*) AS c FROM daily_orders d LEFT JOIN products p ON p.id = d.product_id WHERE d.order_date = ? AND " . $orgSql,
+                array_merge([$today], $orgParams)
             );
             return (int)($row['c'] ?? 0);
         } catch (\Throwable) {
@@ -283,26 +289,34 @@ final class ProductionKpiReadService
     }
 
     /**
-     * Daily-order count between dates (moved Pass 254 from the Shell
-     * dashboard-insights composer; SQL verbatim).
+     * Daily-order count between dates within the actor's
+     * organizations (moved Pass 254 from the Shell
+     * dashboard-insights composer; dashboard-scope Pass 435).
+     *
+     * @param array<int,mixed> $organizationIds
      */
-    public static function ordersCountBetween(string $fromDate, string $toDate): int
+    public static function ordersCountBetween(string $fromDate, string $toDate, array $organizationIds = []): int
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         $row = DB::fetchOne(
-            'SELECT COUNT(*) AS c FROM daily_orders WHERE order_date BETWEEN ? AND ?',
-            [$fromDate, $toDate]
+            "SELECT COUNT(*) AS c FROM daily_orders d LEFT JOIN products p ON p.id = d.product_id WHERE d.order_date BETWEEN ? AND ? AND " . $orgSql,
+            array_merge([$fromDate, $toDate], $orgParams)
         );
         return (int)($row['c'] ?? 0);
     }
 
     /**
-     * Ordered quantity sum between dates (moved Pass 254).
+     * Ordered quantity sum between dates within the actor's
+     * organizations (moved Pass 254; dashboard-scope Pass 435).
+     *
+     * @param array<int,mixed> $organizationIds
      */
-    public static function orderedPartsSumBetween(string $fromDate, string $toDate): int
+    public static function orderedPartsSumBetween(string $fromDate, string $toDate, array $organizationIds = []): int
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         $row = DB::fetchOne(
-            'SELECT COALESCE(SUM(COALESCE(qty, 0)), 0) AS total_qty FROM daily_orders WHERE order_date BETWEEN ? AND ?',
-            [$fromDate, $toDate]
+            "SELECT COALESCE(SUM(COALESCE(d.qty, 0)), 0) AS total_qty FROM daily_orders d LEFT JOIN products p ON p.id = d.product_id WHERE d.order_date BETWEEN ? AND ? AND " . $orgSql,
+            array_merge([$fromDate, $toDate], $orgParams)
         );
         return (int)round((float)($row['total_qty'] ?? 0));
     }
