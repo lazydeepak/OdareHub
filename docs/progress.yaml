@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 490: multi-line job TECHNICALLY ACCEPTED (Owner pending). Queue assessment recorded in brief: persistent 008 needs separate target-specific Owner authorization (Pass 481 covered six earlier migrations only); stock_transfer.create/stock_count/dispatch grants need Owner-named recipients+org scopes; blind counting deferred. Recommended next assignment (design-only, on agreement): blind-counting bounded design. No DB actions taken; nothing auto-requested.'
+  next_action: 'Pass 491 blind-counting DESIGN recorded in brief (design only): recommend admin-only Option A (migration 009 is_blind column, immutable from creation, server-side expected redaction by state/creator, creator-only capture for blind counts, reviewer visibility post-submit); B operator blind deferred (no operator count surface), C visible-only retained as alternative. Proposed job OH-MFG-STOCK-COUNT-BLIND-01 on agreement. Decisions: A vs C, creator-only capture, terminal visibility, 009 authorization at implementation. No implementation/DB changes; prior acceptances stand.'
   provenance:
     derived_from: []
   extensions:

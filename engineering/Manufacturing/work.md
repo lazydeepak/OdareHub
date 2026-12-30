@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 491 Blind-counting DESIGN recorded (design only, no implementation)
+
+- Inspected count service/controller/view: expected leaks via l.* payload + expected cell + derived variance; no JSON/export/operator count surface exists; capture accepts only counted_qty server-side.
+- Recommend Option A admin-only: migration 009 is_blind column (default 0 visible), immutable from creation, server-side redaction by state+creator, creator-only capture for blind, reviewer visibility post-submit, creator full at terminal states. B operator blind deferred (no operator count surface/capability); C visible-only is the no-cost alternative. Proposed job OH-MFG-STOCK-COUNT-BLIND-01 on agreement. No DB/code changes.
+
 ## 2026-12-30 — Pass 490 Multi-line transfers TECHNICALLY ACCEPTED; queue assessed
 
 - Planner accepted OH-MFG-STOCK-TRANSFER-MULTILINE-01 (0797a64a + correction 6d419d64, Relay bcdeeb97); Owner pending. Reversal semantics preserved: stored endpoints = original, reversal_of_id = compensating direction. No persistent migration/grants/operator access authorized.
