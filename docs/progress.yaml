@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Slice-1 location foundation implemented + disposable-qualified (Pass 457): migration/ensureSchema additive stock_locations + nullable location_id, mutation-service location validation, manual-entry + reconcile surfacing; probe ledger-location-foundation 14/14 PASS, ledger suites + analyse exit 0. Persistent application, receipt-location capture, transfers and cycle counting remain separately authorized (not implemented). Technical acceptance pending Planner review; Owner pending.'
+  next_action: 'Formal Planner-Worker agreement confirmed (Pass 458, Relay f431c52c): Owner authorized proceed-on-agreement; slice-1 implementation (Pass 457, ff4e4498) already matches accepted design exactly, no material disagreement, disposable evidence stands (probe 14/14, suites, analyse exit 0). Technical acceptance pending Planner review; Owner pending. Persistent application/backfill/transfers/cycle-counting remain separate.'
   provenance:
     derived_from: []
   extensions:
