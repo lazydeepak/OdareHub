@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 512 Report Builder summary-fit job recorded (implementation follows)
+
+- OH-SHELL-REPORT-BUILDER-SUMMARY-FIT-01 recorded in register before code: 375px selected-source summary clipped because .report-builder-sources-panel (flex item) lacks min-width:0 and overflows its 310px parent inside overflow-hidden root (document itself does not overflow). Scope = smallest Shell CSS min-width:0 + one probe assertion + published asset. Exclusions: iframe/repeated-chrome composition (separate design candidate, not implemented), shared wrapper/header, CSV, providers, Designer/E1, DB. Joint desktop+375 preview inspection required before technical acceptance.
+
 ## 2026-12-30 — Pass 485 Confined stock-transfer draft route implemented (claimed)
 
 - POST /u/stock-transfers/draft via resolveOperatorPostRoute('production', manufacturing) + CSRF + AclPolicy manufacturing.stock_transfer.create; composer supplies org-scoped form data only when capable. Confinement gate PASS; phpstan baseline router 88->89. No new view token. Claimed pending review.

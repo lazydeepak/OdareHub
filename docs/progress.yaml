@@ -2227,6 +2227,56 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-SHELL-REPORT-BUILDER-SUMMARY-FIT-01
+  milestone: OH-SHELL-SURFACE
+  title: "Report Builder selected-source summary fit at 375px"
+  objective: "Make the selected-source summary fit inside its panel at 375px so content wraps or ellipsizes inside the panel instead of being clipped at the card edge"
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: Planner-Worker agreement (Pass 512) under Owner direction to inspect the real workspace/report experience, agree what needs fixing first, and fix it
+    text: "Smallest Shell-only CSS correction (min-width:0 on .report-builder-sources-panel) + published Shell asset + one focused probe assertion. Joint rendered preview inspection required before technical acceptance. Creates no authority for excluded shared-wrapper or cross-module changes"
+    scope_in:
+    - apps/Shell/styles/shell-navigation.css report-builder sources panel rule
+    - Registered published Shell navigation CSS asset
+    - apps/Shell/Tests/probe_report_hub_builder.php focused regression assertion
+    scope_out:
+    - No iframe/chrome composition changes, no shared wrapper/header or destination-route changes
+    - No CSV behavior, providers, data, permissions, presets, Designer/E1, database or migration changes
+  acceptance:
+    criteria:
+    - At 375px panel right edge does not exceed parent/root and selected-source summary readable via wrapping or visible ellipsis inside panel
+    - documentElement.scrollWidth <= clientWidth; Mode/View/Apply reachable without horizontal scrolling at desktop and 375px
+    - Desktop summary still presents both selected source names; panel layout unchanged
+    - Existing Report Builder probes and relevant architecture gates pass
+    - Worker and Planner inspect same rendered preview at desktop and 375px, separate observations recorded before technical acceptance
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - /Applications/ServBay/bin/php apps/Shell/Tests/probe_report_hub_builder.php
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-SHELL-REPORT-BUILDER-SUMMARY-FIT-01.md
+    history: docs/active/OH-SHELL-REPORT-BUILDER-SUMMARY-FIT-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Agreement recorded before code (Pass 512); implementation follows in next commit. Repeated-chrome Sections composition is a separate unimplemented design candidate; CSV behavior separate confirmed issue. Joint preview inspection pending after implementation.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-MFG-STOCK-COUNT-BLIND-01
   milestone: null
   title: "Optional blind stock counting (admin-only)"
