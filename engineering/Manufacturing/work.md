@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 480 Verification handoff (unit/CI claimed repairs) + next-job proposal
+
+- Verified OH-UNIT-BASELINE-REPAIR-01 (phpunit 472/2792 exit 0, analyse exit 0, hosted fail->fix->success arc) and OH-CI-PUSH-CONTROL-01 (cloud.yml inspection: deploy=true cannot skip gates; hosted full push success, quick dispatch skipped correctly, docs-only pushes no runs, superseded cancelled). No defects, no code changes; both remain claimed pending Planner/Owner acceptance. Detail in docs/history/unit-baseline-repair-2026-12-30.md + ci-push-control-2026-12-30.md addenda.
+- Owner statement preserved verbatim in brief Pass 480 ("On approved coz it's all demo data not real production data yet.") with applicability assessment: supports demo-target rationale, does not by its terms name target/set/backup - not silently expanded; release = Planner confirms applicability to Pass 478 packet or exact sentence required.
+- Proposed next job (single, conditional): Pass 478 persistent runner execution 001/002/003/004/005/007 on odarehub_demo after fresh verified backup, iff Planner confirms applicability. Stopped at evidence handoff, no DB actions.
+
 ## 2026-12-30 — Pass 479 Packet accepted; persistent execution remains blocked
 
 - Planner accepted 0ba1a957 (Relay 5e9a931d). No DB actions assigned/taken. Rehearsal evidence + backup safeguards preserved untouched. No approval re-request, no migration-history alteration. Resume only on recorded target-specific Owner authorization (odarehub_demo + 001/002/003/004/005/007).

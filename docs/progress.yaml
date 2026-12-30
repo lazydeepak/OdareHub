@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 479: Planner accepted 0ba1a957 revised packet (Relay 5e9a931d). Persistent execution BLOCKED pending explicit Owner approval naming odarehub_demo @127.0.0.1:3306 + migrations 001/002/003/004/005/007. No DB actions assigned/taken; rehearsal evidence + backup safeguards preserved untouched; approval not re-requested; migration history not altered. Resume only on recorded target-specific authorization (then: fresh verified backup -> governed runner -> verify -> rollback reference, per Pass 478 packet).'
+  next_action: 'Pass 480: claimed unit/CI repairs verified (evidence handoff only, no acceptance claimed, no DB actions). Owner statement preserved verbatim in brief: applicability to Pass 478 revised packet assessed as supportive (demo-data rationale) but not by its terms naming target/set/backup - NOT silently expanded. Proposed next job (single, conditional): Pass 478 runner execution 001/002/003/004/005/007 on odarehub_demo after fresh verified backup, iff Planner confirms statement applicability; otherwise exact Pass 478 sentence remains the release condition. Persistent rollout still blocked meanwhile; rehearsal not repeated.'
   provenance:
     derived_from: []
   extensions:
@@ -2454,7 +2454,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Worker repair complete and locally verified (unit 472/472, PHPStan OK); Planner technical acceptance and Owner acceptance pending separately. Evidence: docs/history/unit-baseline-repair-2026-12-30.md.'
+  next_action: 'Pass 480 DEV verification handoff: phpunit unit exit 0 (472 tests, 2792 assertions), composer analyse exit 0, progress check ok; hosted arc 257cb6a failure -> 50901bd success. No defects, no code changes. Status remains claimed; Planner technical acceptance and Owner acceptance pending separately (not claimed by worker). Evidence addendum in docs/history/unit-baseline-repair-2026-12-30.md.'
   provenance:
     derived_from: []
   extensions: {}
@@ -2501,7 +2501,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Worker change implemented and YAML-verified locally; hosted push/dispatch verification on this commit. Planner technical acceptance and Owner acceptance pending separately. Evidence: docs/history/ci-push-control-2026-12-30.md.'
+  next_action: 'Pass 480 DEV verification handoff: cloud.yml inspected (paths-ignore docs-only, push/PR-only cancel, quick condition !(scope==quick && !deploy) so deploy=true always full); hosted: 51a762a push success, quick dispatch success with gated steps skipped, docs-only pushes no runs, superseded cancelled. Limitation: no hosted deploy=true run (dispatching would deploy; condition-inspection evidence instead). Status remains claimed; Planner technical + Owner acceptance pending. Evidence addendum in docs/history/ci-push-control-2026-12-30.md.'
   provenance:
     derived_from: []
   extensions: {}

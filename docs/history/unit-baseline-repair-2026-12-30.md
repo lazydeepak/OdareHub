@@ -56,3 +56,14 @@ intentional refactors, not product regressions:
 
 No behavior change beyond restoring the contracts above; no
 `generateCsrf` call or baseline entry was (re)introduced.
+
+## Pass 480 verification (2026-12-30, DEV Worker evidence handoff)
+
+Re-verified on current `main` (`5fb65c6a`) without code changes:
+
+- `php vendor/bin/phpunit --testsuite unit --no-progress` → exit 0, **OK (472 tests, 2792 assertions)** — exactly the recorded criteria (was 470 tests, 7 errors, 8 failures).
+- `composer analyse` → exit 0, PHPStan [OK] No errors; baseline therefore consistent with tree. No suppressions added by this verification (no code files changed); the repair commits themselves (`257cb6a6`, `50901bdc`) changed only the scoped files (LocalizationService, UserDashboardAssignmentService, three test files, gate-boundary ShellCheck script, plus records) — no `generateCsrf` reintroduced (grep: no production matches).
+- Hosted arc (separate from local): push run for `257cb6a` **failure** (ShellCheck SC2164 surfaced, item 4 above), follow-up `50901bd` **success**. Current tree also passes locally what hosted validates.
+- `python3 scripts/progress_tool.py check` → ok, exit 0.
+
+Status remains **claimed**; Planner technical acceptance and Owner acceptance pending their respective decisions. No defect demonstrated in this pass; nothing fixed.
