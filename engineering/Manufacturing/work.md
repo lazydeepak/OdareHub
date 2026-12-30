@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 466 Queue check + transfer-reversal design (design only)
+
+- Passes 464-465 technically accepted by Planner (`b390281b`, Relay 21cdfdb0); Owner pending. 17 cycle-count checks + regressions preserved.
+- Queue: no proposed/blocked job independently authorized (roadmap=Owner prioritization; dispatch=named recipients; operator-token=Workspace Profile decision; attestation=Owner evidence). Strongest candidate = transfer reversal: bounded design recorded in brief (reversal document via reserved reversal_of_id, mirrored legs under reversal id, in-lock sufficiency at original destination, reversal-only inactive/NULL exceptions mirroring receipt reversal, admin-only). NOT implemented; awaits Planner-Worker agreement. Persistent application/live grants remain separate.
+
 ## 2026-12-30 — Pass 465 Final verification: cycle-count concurrency, atomicity, unauthorized HTTP
 
 - Probe sections 8–12: concurrent posts of one count -> exactly one adjustment set; concurrent movement vs posting -> serialized outcome only (posted-then-move or stale-denied, never overwritten); zero-variance count posts zero movements; later-line failure (product deleted mid-posting) rolls back earlier adjustments completely, count stays approved; stale watermarks are per product+location (other-location and named-vs-NULL movements do not stale correctly scoped counts; same-scope movement still does).

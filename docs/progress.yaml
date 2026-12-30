@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Cycle counting slice 1 implemented + disposable-qualified (Pass 464): stock_counts/lines schema, StockCountService state machine (maker!=approver/poster, per-line watermark stale-reject, atomic per-line ADJUST posting), admin-only surfaces; probe ledger-cycle-count 11/11 PASS, adjacent suites PASS, analyse exit 0. Count/approve tokens NOT provisioned (recorded for later named-holder authorization); blind counting, transfers reversal, required-location rollout and persistent application remain separate. Technical acceptance pending Planner review; Owner pending. Pass 465 final verification COMPLETE (concurrent posting exactly-once, movement race serialized, later-line rollback, zero-variance no-op, unauthorized HTTP 403/no-rows, stale scope correct); ready for final Planner technical acceptance recording. Transfer reversal/confined creation/multi-line/required-location/blind counting remain separately staged; no persistent application.'
+  next_action: 'Passes 464-465 TECHNICALLY ACCEPTED by Planner (Relay 21cdfdb0, b390281b); Owner pending. 17 cycle-count checks preserved. Queue check (Pass 466): no proposed/blocked job independently authorized. Strongest candidate = transfer reversal - bounded design recorded in brief (mirrored compensating document via reserved reversal_of_id, in-lock destination sufficiency, reversal-only inactive/NULL exceptions, admin-only); awaiting Planner-Worker agreement before any implementation. Persistent application, live grants, required-location rollout, blind counting remain separate.'
   provenance:
     derived_from: []
   extensions:
