@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 494: blind-count job TECHNICALLY ACCEPTED (Owner pending). Queue assessed: no independently eligible implementation job remains. Blockers: persistent 008 and 009 each need separate target-specific Owner authorization (Pass 481 covered 001-005,007 only); stock_transfer/stock_count/dispatch live grants need Owner-named recipients+org scopes. Smallest outstanding Owner decision: authorize persistent 008 on odarehub_demo after fresh verified backup (governed runner, rollback reference). No DB actions taken; nothing auto-requested.'
+  next_action: 'Pass 496 runner-scope caveat VERIFIED (source read-only): blanket runMigrations on the real Ledger dir would also apply unrecorded 009 - scoped execution must use an isolated dir containing only 008 (checksum-verified), so 009 stays untouched/unrecorded. Persistent 008 execution still NOT authorized (awaiting target-specific Owner authorization + fresh backup); 009/grants separately blocked. Prior acceptances stand.'
   provenance:
     derived_from: []
   extensions:
