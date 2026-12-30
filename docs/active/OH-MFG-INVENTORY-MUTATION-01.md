@@ -716,3 +716,7 @@ Planner accepted `c949cc11` (Relay d25def50) on reported evidence; persistent ro
 4. Rollback plan preserving unrelated data and genuine history: preferred rollback = delete only the six rows created by the authorized run (identified by app_key + migration_name + run timestamp), leaving all pre-existing records of other app_keys untouched; full backup restore reserved for unexpected DDL/data effects. Executing rollback itself requires authorization.
 
 **Exclusions:** no manual history insertion/deletion (outside the rollback in (4)), no schema tightening, no backfill, no live grants, no stock mutations, no deployment, no other targets. The Pass 477 rehearsal is not repeated and approval is not requested automatically beyond this recorded packet; execution waits for the explicit approval in (1).
+
+## Planner review — Pass 478 packet accepted; execution blocked (Pass 479, 2026-12-30)
+
+Planner accepted `0ba1a957` as recorded (Relay 5e9a931d): the revised scope stands, and persistent execution remains **blocked** pending explicit Owner approval naming `odarehub_demo` @127.0.0.1:3306 and migrations 001/002/003/004/005/007. No database actions are assigned or taken in this pass. Rehearsal evidence (`engineering/Manufacturing/evidence/pass473-incident/`) and backup safeguards (verified dump, sha256, session-temp path in Pass 473/475 records) are preserved untouched. Approval is not re-requested, migration history is not altered, and work resumes only upon the recorded target-specific authorization.

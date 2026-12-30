@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 479 Packet accepted; persistent execution remains blocked
+
+- Planner accepted 0ba1a957 (Relay 5e9a931d). No DB actions assigned/taken. Rehearsal evidence + backup safeguards preserved untouched. No approval re-request, no migration-history alteration. Resume only on recorded target-specific Owner authorization (odarehub_demo + 001/002/003/004/005/007).
+
 ## 2026-12-30 — Pass 478 Revised decision packet: governed runner execution of six migrations (pending Owner approval)
 
 - Planner accepted c949cc11 rehearsal (Relay d25def50); rollout still blocked, this review authorizes nothing persistent.

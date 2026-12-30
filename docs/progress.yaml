@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 478: rehearsal ACCEPTED by Planner (Relay d25def50, c949cc11); rollout STILL BLOCKED, nothing persistent authorized. Revised decision packet recorded (supersedes Pass 470/473 scope): after explicit Owner approval for odarehub_demo @127.0.0.1:3306, governed runner executes exact set 001/002/003/004/005/007 only (idempotent no-ops rehearsed), records state objects predated execution; nullable to_location_id deviation preserved; no manual history fabrication, Core adoption, tightening, backfill, grants or deployment. Preconditions: fresh verified backup w/ tested restoration, runner scoping confirmed (app_key+dir only, zero ledger rows so no failed-row deletion), rollback deletes only run-created rows under separate authorization. Approval not re-requested automatically; rehearsal not repeated.'
+  next_action: 'Pass 479: Planner accepted 0ba1a957 revised packet (Relay 5e9a931d). Persistent execution BLOCKED pending explicit Owner approval naming odarehub_demo @127.0.0.1:3306 + migrations 001/002/003/004/005/007. No DB actions assigned/taken; rehearsal evidence + backup safeguards preserved untouched; approval not re-requested; migration history not altered. Resume only on recorded target-specific authorization (then: fresh verified backup -> governed runner -> verify -> rollback reference, per Pass 478 packet).'
   provenance:
     derived_from: []
   extensions:
