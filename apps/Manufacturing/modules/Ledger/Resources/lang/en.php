@@ -110,4 +110,5 @@ return [
     'reverse_transfer_document' => 'Reverse Document',
     'transfer_document_lines' => 'Lines',
     'transfer_document_reverses' => 'Reverses',
+    'count_blind_mode' => 'Blind count (counters do not see expected quantities)',
 ];

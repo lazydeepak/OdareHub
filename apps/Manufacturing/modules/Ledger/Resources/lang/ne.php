@@ -53,4 +53,5 @@ return [
     'reverse_transfer_document' => 'कागजात उल्टाउनुहोस्',
     'transfer_document_lines' => 'लाइनहरू',
     'transfer_document_reverses' => 'उल्टाउँछ',
+    'count_blind_mode' => 'ब्लाइन्ड गणना (गणकले अपेक्षित परिमाण देख्दैनन्)',
 ];

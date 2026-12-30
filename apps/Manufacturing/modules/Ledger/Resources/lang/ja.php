@@ -53,4 +53,5 @@ return [
     'reverse_transfer_document' => '伝票を取消',
     'transfer_document_lines' => '明細行',
     'transfer_document_reverses' => '取消対象',
+    'count_blind_mode' => 'ブラインドカウント（担当者は期待数を見られません）',
 ];

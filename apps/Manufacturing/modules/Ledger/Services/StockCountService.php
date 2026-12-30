@@ -42,9 +42,12 @@ final class StockCountService
             self::assertUsableLocation($locationId, $organizationId);
         }
 
+        // Blind mode (Pass 492): selected at creation, persisted, immutable.
+        // Normalized strictly server-side; default remains visible (0).
+        $isBlind = in_array($input['is_blind'] ?? 0, [1, '1', true, 'true', 'on'], true) ? 1 : 0;
         DB::query(
-            'INSERT INTO stock_counts (organization_id, location_id, status, reference_no, created_by) VALUES (?, ?, ?, ?, ?)',
-            [$organizationId, $locationId, 'draft', self::nullIfBlank((string)($input['reference_no'] ?? '')), self::actorLabel($actor)]
+            'INSERT INTO stock_counts (organization_id, location_id, is_blind, status, reference_no, created_by) VALUES (?, ?, ?, ?, ?, ?)',
+            [$organizationId, $locationId, $isBlind, 'draft', self::nullIfBlank((string)($input['reference_no'] ?? '')), self::actorLabel($actor)]
         );
         return (int)DB::conn()->insert_id;
     }
@@ -127,6 +130,11 @@ final class StockCountService
             throw new \RuntimeException('Stock count is not in a counting state.');
         }
         self::assertActorInOrganization($actor, (int)$count['organization_id']);
+        // Blind counts (Pass 492): only the creator may capture, so no
+        // reviewer who has seen expected quantities can recapture blind.
+        if ((int)($count['is_blind'] ?? 0) === 1 && self::actorLabel($actor) !== (string)($count['created_by'] ?? '')) {
+            throw new \RuntimeException('Only the count creator may capture quantities on a blind count.');
+        }
         $product = DB::fetchOne('SELECT id, organization_id FROM products WHERE id=? LIMIT 1', [$productId]);
         if (!is_array($product) || (int)($product['organization_id'] ?? 0) !== (int)$count['organization_id']) {
             throw new \RuntimeException('Counted product does not belong to the count organization.');

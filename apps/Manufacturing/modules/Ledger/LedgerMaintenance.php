@@ -170,6 +170,7 @@ final class LedgerMaintenance
 	id INT AUTO_INCREMENT PRIMARY KEY,
 	organization_id INT NOT NULL,
 	location_id INT NULL,
+	is_blind TINYINT(1) NOT NULL DEFAULT 0,
 	status ENUM('draft','counting','review','approved','posted','cancelled') NOT NULL DEFAULT 'draft',
 	reference_no VARCHAR(120) NULL,
 	review_note VARCHAR(500) NULL,
@@ -199,6 +200,15 @@ final class LedgerMaintenance
 	KEY idx_stock_count_lines_count (count_id),
 	KEY idx_stock_count_lines_product (product_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+        // Pass 492: blind-mode column for pre-existing installs (guarded,
+        // additive; existing counts default to visible).
+        if (DB::fetchOne("SHOW COLUMNS FROM stock_counts LIKE 'is_blind'") === null) {
+            $result = DB::query('ALTER TABLE stock_counts ADD COLUMN is_blind TINYINT(1) NOT NULL DEFAULT 0 AFTER location_id');
+            if ($result === false) {
+                throw new \RuntimeException('Failed to add is_blind to stock_counts: ' . DB::conn()->error);
+            }
+        }
     }
 
     /**

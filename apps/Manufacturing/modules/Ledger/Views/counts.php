@@ -37,6 +37,9 @@
       <label class="field-label"><?= e(t('reference_no')) ?></label>
       <input class="input" name="reference_no" maxlength="120">
     </div>
+    <div class="form-field">
+      <label class="field-label"><input type="checkbox" name="is_blind" value="1"> <?= e(t('count_blind_mode')) ?></label>
+    </div>
     <div class="form-actions">
       <button class="btn ok" type="submit"><?= e(t('create_count')) ?></button>
     </div>
@@ -110,7 +113,7 @@
         <?php foreach (($lines ?? []) as $line): ?>
           <tr>
             <td><?= e((string)($line['parts_name'] ?? '')) ?> (<code><?= e((string)($line['parts_number'] ?? '')) ?></code>)</td>
-            <td><?= e((string)$line['expected_qty']) ?></td>
+            <td><?= !empty($expected_redacted) ? '—' : e((string)$line['expected_qty']) ?></td>
             <td>
               <form method="post" action="/apps/manufacturing/ledger/counts/capture" style="margin:0">
                 <input type="hidden" name="csrf" value="<?= e(\App\Core\Auth::csrfToken()) ?>">
@@ -120,7 +123,7 @@
                 <button class="btn" type="submit"><?= e(t('count_capture')) ?></button>
               </form>
             </td>
-            <td><?= $line['counted_qty'] === null ? '—' : e((string)round((float)$line['counted_qty'] - (float)$line['expected_qty'], 2)) ?></td>
+            <td><?= (!empty($expected_redacted) || $line['counted_qty'] === null || ($line['expected_qty'] ?? null) === null) ? '—' : e((string)round((float)$line['counted_qty'] - (float)$line['expected_qty'], 2)) ?></td>
             <td></td>
           </tr>
         <?php endforeach; ?>

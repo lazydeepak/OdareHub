@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 492 Blind counting implemented (claimed, disposable-qualified)
+
+- Migration 009 is_blind (default visible) + createCount persists immutable mode + captureLine creator-only for blind + countsPage server redaction (expected/watermark stripped; creator redacted every state incl terminal, reviewers from review). Disposable probe ledger-count-blind SUITE PASS; browser visibility matrix PASS (creator —/— counting/review/posted, reviewer 37.00/-2 from review, crafted expected ignored); cycle/writer-locking PASS, analyse exit 0. No persistent application. Claimed pending review.
+
+## 2026-12-30 — Pass 492 IN PROGRESS admin-only blind counting (Option A agreed)
+
+- Implementing migration 009 is_blind + service creator-only blind capture + controller/view server-side redaction (creator redacted even terminal states). Disposable qualification only; visible default unchanged.
+
 ## 2026-12-30 — Pass 491 Blind-counting DESIGN recorded (design only, no implementation)
 
 - Inspected count service/controller/view: expected leaks via l.* payload + expected cell + derived variance; no JSON/export/operator count surface exists; capture accepts only counted_qty server-side.

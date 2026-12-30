@@ -378,11 +378,34 @@ final class LedgerController
 
         $selectedCountId = (int)($_GET['count_id'] ?? 0);
         $lines = [];
+        $expectedRedacted = false;
         if ($selectedCountId > 0) {
             $lines = DB::fetchAll(
                 'SELECT l.*, p.parts_name, p.parts_number FROM stock_count_lines l INNER JOIN products p ON p.id = l.product_id WHERE l.count_id=? ORDER BY l.product_id ASC',
                 [$selectedCountId]
             ) ?: [];
+            // Blind visibility (Pass 492): server-side redaction before the
+            // view. Expected quantities (and the watermark) never reach a
+            // redacted payload — creator is redacted in every state,
+            // everyone is redacted in draft/counting.
+            $countRow = DB::fetchOne('SELECT is_blind, status, created_by FROM stock_counts WHERE id=? LIMIT 1', [$selectedCountId]);
+            if (is_array($countRow) && (int)($countRow['is_blind'] ?? 0) === 1) {
+                $actorRow = \App\Core\Auth::user();
+                $actorArr = is_array($actorRow) ? $actorRow : [];
+                $actorLabel = trim((string)($actorArr['email'] ?? $actorArr['username'] ?? ''));
+                if ($actorLabel === '') {
+                    $actorLabel = 'user:' . (int)($actorArr['id'] ?? 0);
+                }
+                $countStatus = strtolower(trim((string)($countRow['status'] ?? '')));
+                $expectedRedacted = in_array($countStatus, ['draft', 'counting'], true)
+                    || $actorLabel === (string)($countRow['created_by'] ?? '');
+                if ($expectedRedacted) {
+                    foreach ($lines as $lineIndex => $lineRow) {
+                        $lines[$lineIndex]['expected_qty'] = null;
+                        unset($lines[$lineIndex]['snapshot_ledger_max_id']);
+                    }
+                }
+            }
         }
 
         $view->render('Ledger::counts.php', [
@@ -391,6 +414,7 @@ final class LedgerController
                 "SELECT c.*, l.code AS location_code FROM stock_counts c LEFT JOIN stock_locations l ON l.id = c.location_id ORDER BY c.id DESC LIMIT 200"
             ) ?: [],
             'lines' => $lines,
+            'expected_redacted' => $expectedRedacted,
             'selected_count_id' => $selectedCountId,
             'organizations' => DB::fetchAll('SELECT id, company_code, company_name FROM org_companies WHERE is_active = 1 ORDER BY company_name ASC LIMIT 1000') ?: [],
             'locations' => self::locations(),

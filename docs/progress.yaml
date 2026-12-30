@@ -2227,6 +2227,62 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-MFG-STOCK-COUNT-BLIND-01
+  milestone: null
+  title: "Optional blind stock counting (admin-only)"
+  objective: "Add immutable blind mode to existing stock-count documents: counters capture without seeing expected quantities; reviewers see discrepancies after submission"
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on:
+  - id: OH-MFG-INVENTORY-MUTATION-01
+    min_level: technically_accepted
+    kind: hard
+  authorization:
+    ref: Relay af77f1f9 Planner-Worker design agreement (Pass 492)
+    text: "Bounded admin-only blind variant; additive migration 009 + guarded ensureSchema; disposable qualification only; persistent application separate Owner authorization; no operator surfaces, grants, backfill, Core changes or deployment"
+    scope_in:
+    - apps/Manufacturing/modules/Ledger/migrations/009_stock_count_blind.sql
+    - apps/Manufacturing/modules/Ledger/LedgerMaintenance.php guarded initialization
+    - apps/Manufacturing/modules/Ledger/Services/StockCountService.php
+    - LedgerController counts page + counts view + Ledger localization
+    - New governed disposable blind-count probe
+    scope_out: []
+  acceptance:
+    criteria:
+    - Visible counts unchanged; blind creation persists mode (default visible)
+    - Creator blind capture accepted; non-creator capture on blind denied zero changes
+    - Creator GET redacted (expected+variance absent) in draft/counting/review/approved/posted/cancelled; reviewer hidden in draft/counting, visible from review onward
+    - Crafted expected_qty cannot override frozen snapshot; cross-org denied
+    - Maker self-approval/posting and stale-count denials preserved; posting atomicity preserved
+    - Historical counts default visible unchanged; cycle-count/writer-locking/transfer suites PASS; PHPStan exit 0
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: measured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - OH_TEST_ONLY=ledger-count-blind bash scripts/testing/run_business_integrity_regression.sh
+  - OH_TEST_ONLY=ledger-cycle-count bash scripts/testing/run_business_integrity_regression.sh
+  - composer analyse
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-MFG-INVENTORY-MUTATION-01.md
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'IMPLEMENTED + disposable-qualified (Pass 492): migration 009 is_blind, immutable blind mode, creator-only blind capture, server-side expected/variance redaction (creator redacted in every state incl posted/cancelled; reviewers visible from review). Probe ledger-count-blind SUITE PASS; browser visibility matrix PASS (crafted expected ignored, snapshot intact); cycle-count/writer-locking PASS; analyse exit 0. Claimed pending Planner technical review; Owner acceptance separate. Persistent 008/009 application remains separately Owner-gated.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-MFG-DISPATCH-EXECUTE-01
   milestone: OH-IPM-LIFECYCLE
   title: Physical dispatch execution (exactly-once posting)
