@@ -348,7 +348,7 @@ jobs:
       mutation authority not).'
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'PENDING OWNER DECISION (re-presented Relay bee0c550, 2026-12-30; packet Pass 430): single package - seed procurement.view+manage assignment grants, approve explicit-only, receipt-post to manage, legacy NULL-org interim retained with validated orgs required for new records (backfill/strict-denial separate authorization). Planner recommends approve. No Core/enforcement changes until exact Owner decision recorded; Pass 425 protections intact. Queue otherwise exhausted - no independently authorized implementation remains.'
+  next_action: 'Implementation complete technically (Pass 442): Owner decision recorded (Relay 34e918e6), Core view+manage seeding landed (approve excluded), controller manage/approve enforcement on all 11 mutation handlers, NULL-org interim retained. Disposable qualification: mutation-authority 32/32, concurrency 13/13 (receipt replay), report-acceptance + read-contract PASS, composer analyse exit 0 no new ignores, bootstrap 35/35, core-lock approved-exception PASS. Technical acceptance pending Planner review; Owner pending. Backfill/strict-denial remain separate authorizations.'
   provenance:
     derived_from: []
   extensions: {}

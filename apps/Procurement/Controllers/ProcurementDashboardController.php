@@ -446,6 +446,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requirePermission('procurement.manage');
             ProcurementOverviewService::updateSupplier($id, $_POST, (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement', 'ok', 'Supplier updated.');
         } catch (\Throwable $e) {
@@ -464,6 +465,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requirePermission('procurement.manage');
             ProcurementOverviewService::createSupplier($_POST, (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement', 'ok', 'Supplier created.');
         } catch (\Throwable $e) {
@@ -482,6 +484,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requirePermission('procurement.manage');
             $organizationId = self::requireOrganizationId($_POST['organization_id'] ?? null);
             $_POST['organization_id'] = $organizationId;
             ProcurementOverviewService::createRequest($_POST, (string)(Auth::user()['email'] ?? ''));
@@ -501,6 +504,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requirePermission('procurement.manage');
             $organizationId = self::requireOrganizationId($_POST['organization_id'] ?? null);
             $result = ProcurementOverviewService::intakeFromManufacturingDemand($demandId, (string)(Auth::user()['email'] ?? ''), $organizationId);
             if ((bool)($result['already_exists'] ?? false)) {
@@ -522,6 +526,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requirePermission('procurement.approve');
             self::requireRecordOrganizationId(ProcurementOverviewService::requestOrganizationId($id));
             ProcurementOverviewService::setRequestStatusDirect($id, 'approved', (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement/requests', 'ok', 'Request approved.');
@@ -540,6 +545,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requirePermission('procurement.manage');
             self::requireRecordOrganizationId(ProcurementOverviewService::requestOrganizationId($id));
             ProcurementOverviewService::setRequestStatusDirect($id, 'cancelled', (string)(Auth::user()['email'] ?? ''), 'Request cancelled.');
             self::redirect('/apps/procurement/requests', 'ok', 'Request cancelled.');
@@ -554,6 +560,7 @@ final class ProcurementDashboardController
         Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
 
         try {
+            self::requirePermission('procurement.manage');
             $linkedRequestId = (int)($_POST['request_id'] ?? 0);
             if ($linkedRequestId > 0) {
                 self::requireRecordOrganizationId(ProcurementOverviewService::requestOrganizationId($linkedRequestId));
@@ -581,6 +588,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requirePermission('procurement.manage');
             self::requireRecordOrganizationId(ProcurementOverviewService::requestOrganizationId($requestId));
             $result = ProcurementOverviewService::createOrderFromApprovedRequest($requestId, $supplierId > 0 ? $supplierId : null, (string)(Auth::user()['email'] ?? ''));
             if ((bool)($result['already_exists'] ?? false)) {
@@ -602,6 +610,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requirePermission('procurement.manage');
             self::requireRecordOrganizationId(ProcurementOverviewService::purchaseOrderOrganizationId($id));
             ProcurementOverviewService::setOrderStatusDirect($id, 'issued', (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement/orders', 'ok', 'Purchase order issued.');
@@ -620,6 +629,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requirePermission('procurement.manage');
             self::requireRecordOrganizationId(ProcurementOverviewService::purchaseOrderOrganizationId($id));
             ProcurementOverviewService::setOrderStatusDirect($id, 'cancelled', (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement/orders', 'ok', 'Purchase order cancelled.');
@@ -639,6 +649,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requirePermission('procurement.manage');
             self::requireRecordOrganizationId(ProcurementOverviewService::purchaseOrderOrganizationId((int)($_POST['po_id'] ?? 0)));
             ProcurementOverviewService::createReceipt($_POST, (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement/receipts', 'ok', 'Receipt created.');
@@ -657,6 +668,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requirePermission('procurement.manage');
             self::requireRecordOrganizationId(ProcurementOverviewService::receiptOrganizationId($id));
             ProcurementOverviewService::setReceiptStatus($id, 'posted', (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement/receipts', 'ok', 'Receipt posted.');
@@ -669,6 +681,20 @@ final class ProcurementDashboardController
     {
         header('Location: ' . $path . '?' . $key . '=' . rawurlencode($message));
         exit;
+    }
+
+    /**
+     * Per-action permission gate (Pass 442, Owner-approved package):
+     * fail-closed before any service call or write. `procurement.approve`
+     * resolves only for platform_admin/admin-role or explicit grants;
+     * assignment-based users receive view/manage from Core seeding.
+     */
+    private static function requirePermission(string $permission): void
+    {
+        $user = Auth::user();
+        if (!is_array($user) || !\App\Core\AclPolicy::can($permission, $user)) {
+            throw new \RuntimeException('You do not have permission to perform this action.');
+        }
     }
 
     /**

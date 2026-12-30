@@ -1,5 +1,11 @@
 # Procurement — Work
 
+## 2026-12-30 — Pass 442 Per-action authority enforcement implemented (Owner-approved)
+
+- Recovery check confirmed no prior implementation (HEAD==origin 793b8f81, no Core entry, no controller checks); Owner decision recorded in packet/brief/register before coding (Relay 34e918e6 delegation + Planner package approval).
+- Core: APP_PERMISSION_GRANTS['procurement'] = view+manage (approve excluded). Controller: requirePermission() fail-closed on all 11 mutation handlers (approve=approve-permission, others manage) before service calls; org predicate/lifecycle guards unchanged; new-record org validation already enforced (verified, unchanged).
+- Qualification (disposable): mutation-authority probe extended 32/32 PASS (assignment-only view/manage true approve false; explicit approve true; tv_display all false; platform_admin approve via served-equivalent role seeding; structural manage/approve wiring); procurement-concurrency PASS (receipt replay exactly-once); report-acceptance PASS after aligning Erin fixture to approved seeding contract; read-contract PASS; composer analyse exit 0, no new ignores; bootstrap 35/35; core-lock approved-exception + business-module/capability/layout gates PASS.
+
 ## 2026-12-30 — Pass 430 Authority decision presented to Owner (no enforcement change)
 
 - Decision packet presented via the existing process: `docs/architecture/procurement-authority-decision-request-2026-12-30.md` — exact Core grant diff (view+manage by assignment, approve explicit-only), action mapping (receipt posting to manage pending Owner confirmation), NULL-org interim exception recommendation (retain now; backfill+strict denial as separate authorizations). No Core/permission/code changes made; Pass 425 org predicate + lifecycle guards remain the enforcing ceiling. Register blocker/release condition unchanged and now points at the packet.

@@ -98,6 +98,12 @@ final class AclPolicy
             'catalog.view', 'catalog.access',
             'catalog.products.view', 'catalog.products.manage',
         ],
+        // PROC-1 (Owner approved 2026-12-30, Pass 442): Procurement app
+        // grants. View/manage only — approve deliberately excluded so
+        // approval stays explicit-grant/admin only.
+        'procurement' => [
+            'procurement.view', 'procurement.manage',
+        ],
     ];
 
     /**

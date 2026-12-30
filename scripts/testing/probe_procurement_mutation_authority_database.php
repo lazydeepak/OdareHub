@@ -10,7 +10,10 @@ declare(strict_types=1);
  *    (the exact mechanism controllers enforce via requireOrganizationId);
  *  - request/PO lifecycle terminal-state guards in locked transitions;
  *  - structural wiring: every record-mutation handler gates on the
- *    record organization before calling its service.
+ *    record organization before calling its service;
+ *  - Pass 442 per-action permissions: AclPolicy resolution for
+ *    assignment-only / explicit-grant / unauthorized / platform_admin
+ *    actors and controller manage-vs-approve handler wiring.
  * No served/persistent database is touched.
  */
 
@@ -37,6 +40,12 @@ use Apps\Procurement\Services\ProcurementOverviewService;
 
 require_once APP_ROOT . '/apps/Procurement/Services/ProcurementOverviewService.php';
 require_once APP_ROOT . '/apps/Procurement/Services/ProcurementOrganizationScope.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserPathClassificationService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserAccessDefaultsService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserScopeResolutionService.php';
+require_once APP_ROOT . '/plugins/Base/Services/SuitePermissionTemplateService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserDashboardAssignmentService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserLifecycleWriteService.php';
 
 $passed = 0;
 $failed = 0;
@@ -194,6 +203,54 @@ $check(($row['request_status'] ?? '') === 'approved', 'legacy null-org request r
 // --- Structural: controller gates every record mutation on record org ---
 $controllerSrc = (string)file_get_contents(APP_ROOT . '/apps/Procurement/Controllers/ProcurementDashboardController.php');
 $check(substr_count($controllerSrc, 'requireRecordOrganizationId(') >= 8, 'all eight record-mutation handlers call the organization predicate', (string)substr_count($controllerSrc, 'requireRecordOrganizationId('));
+
+// --- Pass 442: per-action permission resolution (Owner-approved package) ---
+\Plugins\Base\Services\UserDashboardAssignmentService::ensureSchema();
+// Served-equivalent role seeding: platform_admin approval authority lives in
+// the role_permissions table (seeded from app manifests in the served DB);
+// the minimal disposable DB starts empty, so seed the equivalent row before
+// any AclPolicy resolution (results are cached per process).
+DB::query("CREATE TABLE IF NOT EXISTS role_permissions (id INT AUTO_INCREMENT PRIMARY KEY, role VARCHAR(50) NOT NULL, perm_key VARCHAR(150) NOT NULL, UNIQUE KEY uniq_role_perm (role, perm_key)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+DB::query("INSERT IGNORE INTO role_permissions (role, perm_key) VALUES ('platform_admin', 'procurement.approve')");
+$makeScopedUser = static function (string $name, int $orgId, string $assignedApps, string $permissions, string $authorityRole = 'app_user') use ($suffix): array {
+    DB::query(
+        "INSERT INTO users (email, password_hash, display_name, username, role, authority_role, role_tier, account_status) VALUES (?, 'x', ?, ?, 'Operator', ?, 'editor', 'active')",
+        ["{$name}-{$suffix}@example.test", $name, $name, $authorityRole]
+    );
+    $userId = (int)DB::conn()->insert_id;
+    DB::query(
+        "INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?, ?, 'active', NOW())",
+        [$userId, $orgId]
+    );
+    DB::query(
+        "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, default_landing_page, assigned_apps, access_profiles, permissions, account_class) VALUES (?, 'my_work', ?, 'procurement', '/', ?, '', ?, 'app_user')",
+        [$userId, $authorityRole, $assignedApps, $permissions]
+    );
+    return DB::fetchOne('SELECT * FROM users WHERE id=?', [$userId]);
+};
+
+$assignmentOnly = $makeScopedUser('mut-assign', $orgA, 'procurement', '');
+$check(\App\Core\AclPolicy::can('procurement.view', $assignmentOnly) === true, 'assignment-only procurement user resolves view (seeded grant)');
+$check(\App\Core\AclPolicy::can('procurement.manage', $assignmentOnly) === true, 'assignment-only procurement user resolves manage (seeded grant)');
+$check(\App\Core\AclPolicy::can('procurement.approve', $assignmentOnly) === false, 'assignment-only procurement user does NOT resolve approve (explicit-only)');
+
+$explicitApprover = $makeScopedUser('mut-approver', $orgA, 'procurement', 'procurement.approve');
+$check(\App\Core\AclPolicy::can('procurement.approve', $explicitApprover) === true, 'explicit-grant user resolves approve');
+$check(\App\Core\AclPolicy::can('procurement.manage', $explicitApprover) === true, 'explicit-grant user also resolves manage via assignment seeding');
+
+// Unauthorized interactive actor: tv_display kiosk accounts hold no
+// interactive permissions by explicit AclPolicy rule, even with an app assignment.
+$unauthorized = $makeScopedUser('mut-unauth', $orgA, 'procurement', '', 'tv_display');
+$check(\App\Core\AclPolicy::can('procurement.view', $unauthorized) === false, 'tv_display unauthorized actor cannot resolve view');
+$check(\App\Core\AclPolicy::can('procurement.manage', $unauthorized) === false, 'tv_display unauthorized actor cannot resolve manage');
+$check(\App\Core\AclPolicy::can('procurement.approve', $unauthorized) === false, 'tv_display unauthorized actor cannot resolve approve');
+
+$platformAdmin = $makeScopedUser('mut-admin', $orgA, 'procurement', '', 'platform_admin');
+$check(\App\Core\AclPolicy::can('procurement.approve', $platformAdmin) === true, 'platform_admin resolves approve via role authority');
+
+// Structural: controller enforces manage on mutation handlers, approve only on approve handler
+$check(substr_count($controllerSrc, "requirePermission('procurement.manage')") >= 10, 'all non-approve mutation handlers require procurement.manage', (string)substr_count($controllerSrc, "requirePermission('procurement.manage')"));
+$check(substr_count($controllerSrc, "requirePermission('procurement.approve')") === 1, 'exactly the approve handler requires procurement.approve', (string)substr_count($controllerSrc, "requirePermission('procurement.approve')"));
 
 echo "\nProcurement mutation authority: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 ? 1 : 0);

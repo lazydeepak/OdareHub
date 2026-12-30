@@ -354,14 +354,19 @@ try {
         $carolB = $get('procrep-carol.txt', '/apps/procurement/report?organization_id=12&' . $period);
         $check(str_contains($carolB, 'PROCREP-B1') && !str_contains($carolB, 'PROCREP-A1'), 'explicit second-organization selection admits only that organization');
 
-        // Erin: no procurement.view. Frank: no Procurement application access.
+        // Erin: assignment-only procurement user (no explicit permissions).
+        // Pass 442 Owner-approved seeding grants procurement.view by
+        // assignment, so her own-organization report/export are now permitted;
+        // view-denial coverage lives in the mutation-authority probe
+        // (tv_display resolves no procurement permissions). Frank: no
+        // Procurement application access.
         // (Category-module restriction over HTTP is intentionally not shaped
         // in this probe; see the fixture note above and DB-free coverage.)
         $check($loginAs('erin-procrep@example.test', 'procrep-erin.txt'), 'erin authenticated login CSRF flow');
         $erinReport = $get('procrep-erin.txt', '/apps/procurement/report?organization_id=11&' . $period);
-        $check(str_contains($erinReport, 'not authorized to view Procurement report evidence') && !str_contains($erinReport, 'PROCREP-A1'), 'actor without procurement.view is denied the report without disclosure');
+        $check(str_contains($erinReport, 'PROCREP-A1'), 'assignment-only actor resolves procurement.view by seeded grant and sees own-organization report evidence');
         $erinCsv = $get('procrep-erin.txt', '/apps/procurement/export?organization_id=11&' . $period . '&category=requests');
-        $check($statusOf($erinCsv) === 403, 'actor without procurement.view export is denied with HTTP 403');
+        $check($statusOf($erinCsv) === 200, 'assignment-only actor export succeeds for permitted organization');
         $check($loginAs('frank-procrep@example.test', 'procrep-frank.txt'), 'frank authenticated login CSRF flow');
         $frankReport = $get('procrep-frank.txt', '/apps/procurement/report?organization_id=11&' . $period);
         $check(!str_contains($frankReport, 'PROCREP-A1'), 'actor without Procurement application access receives no report evidence');
