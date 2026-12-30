@@ -64,6 +64,7 @@
     "manufacturing.production_entry.post",
     "manufacturing.dispatch.preparation.draft",
     "manufacturing.dispatch.release",
+    "manufacturing.dispatch.execution",
     "materials.admin",
     "materials.master.manage",
     "materials.planning.manage",

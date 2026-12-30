@@ -427,7 +427,7 @@ jobs:
   - reason: Decision-gated (OH-AUTO4-MFG-002 seven-point contract).
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'Owner DECIDED (Relay 515d8395): no live dispatch grants now (release==execution token). Pass 448 DESIGN-ONLY proposal recorded for Planner review: distinct manufacturing.dispatch.execution token as AND-requirement on execution (release unchanged), manifest declaration, Core registry entry in future implementation slice, revocation semantics + 6 disposable denial tests specified. Nothing implemented/provisioned. Awaiting Planner review of proposal.'
+  next_action: 'Pass 449 implemented: distinct execution token declared + dual-capability execution authority (release AND execution, each explicit); AclPolicy resolution verified without Core change (registry unions manifest-seeded DB permissions; explicit ctx grants direct). Disposable denial matrix PASS (release-only/execution-only/revoked/foreign denied; both executes once; replay no duplicate). Technical acceptance pending Planner review; Owner pending. Live grants remain withheld (Pass 447); partial execution/reversal separate.'
   provenance:
     derived_from: []
   extensions: {}

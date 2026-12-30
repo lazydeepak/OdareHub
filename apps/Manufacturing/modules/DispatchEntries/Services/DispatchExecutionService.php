@@ -28,8 +28,10 @@ require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
  * - the entry must satisfy the governed release boundary
  *   (DispatchReleaseAuthority::executionBoundarySatisfied: Ready +
  *   released_at + release-executor audit evidence);
- * - the actor must hold the release capability with an explicit grant
- *   plus organization/assignment admission on the locked row;
+ * - the actor must hold BOTH the release capability and the distinct
+ *   execution capability, each with an explicit grant (Pass 449
+ *   two-token design), plus organization/assignment admission on the
+ *   locked row;
  * - stock decrements through LedgerMutationService under the
  *   idempotent (DispatchEntries, entry id, DISPATCH_OUT) source
  *   identity, inside the same transaction as the status transition,
@@ -40,6 +42,10 @@ require_once APP_ROOT . '/apps/Catalog/Services/ProductOrganizationScope.php';
  */
 final class DispatchExecutionService
 {
+    /** Distinct execution capability (Pass 449): required in addition to
+     *  DispatchReleaseAuthority::CAP_RELEASE for physical execution. */
+    public const CAP_EXECUTION = 'manufacturing.dispatch.execution';
+
     /**
      * @param array<string,mixed>|null $actor
      * @param array{denied?:bool,can_mutate?:bool,machine_ids?:array<int,int>,part_ids?:array<int,int>}|null $operatorScope
@@ -182,11 +188,11 @@ final class DispatchExecutionService
     }
 
     /**
-     * Default execution authority: release capability + explicit grant
-     * (same governed population as release), assignment scope, and
-     * organization admission via the entry product (owned products
-     * require identity-matching membership; legacy products rely on
-     * assignment part scope).
+     * Default execution authority: release capability + distinct
+     * execution capability, each with an explicit grant (Pass 449
+     * two-token design), assignment scope, and organization admission
+     * via the entry product (owned products require identity-matching
+     * membership; legacy products rely on assignment part scope).
      *
      * @param array<string,mixed> $entry
      * @param array<string,mixed> $actor
@@ -218,6 +224,16 @@ final class DispatchExecutionService
         }
         if (!ProductionEntryAuthority::explicitlyGranted(is_array($assignmentContext) ? $assignmentContext : null, $capability)) {
             return $denied('explicit_grant_required');
+        }
+        try {
+            if (!\App\Core\AclPolicy::can(self::CAP_EXECUTION, $actor)) {
+                return $denied('execution_capability_denied');
+            }
+        } catch (\Throwable) {
+            return $denied('execution_capability_denied');
+        }
+        if (!ProductionEntryAuthority::explicitlyGranted(is_array($assignmentContext) ? $assignmentContext : null, self::CAP_EXECUTION)) {
+            return $denied('execution_grant_required');
         }
 
         if (!is_array($operatorScope) || ($operatorScope['denied'] ?? false) || !($operatorScope['can_mutate'] ?? false)) {

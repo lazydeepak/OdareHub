@@ -7,6 +7,8 @@ declare(strict_types=1);
  * priority 5). Exercises DispatchExecutionService against disposable
  * tables: release-boundary enforcement, idempotent stock decrement,
  * transition/audit recording, and refusal paths with no writes.
+ * Pass 449: two-token default authority (release-only / execution-only /
+ * both / revocation / foreign-org) exercised with no injected checker.
  * No physical dispatch is performed on any persistent database.
  */
 
@@ -35,6 +37,13 @@ use Plugins\Ledger\LedgerMaintenance;
 
 require_once APP_ROOT . '/apps/Manufacturing/modules/DispatchEntries/Services/DispatchExecutionService.php';
 require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/LedgerMaintenance.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserPathClassificationService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserAccessDefaultsService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserScopeResolutionService.php';
+require_once APP_ROOT . '/plugins/Base/Services/SuitePermissionTemplateService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserDashboardAssignmentService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserLifecycleWriteService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserSurfaceOverrideService.php';
 
 $passed = 0;
 $failed = 0;
@@ -147,6 +156,84 @@ try {
     $threw = str_contains($e->getMessage(), 'governed execution action');
 }
 $check($threw, 'generic prepareForSave refuses Dispatched targets (execution service only)');
+
+// --- Pass 449: two-token default execution authority (no injected checker) ---
+$migration->runMigrations('platform.organization', 'qualification', APP_ROOT . '/apps/Platform/modules/Organization/migrations');
+\Plugins\Base\Services\UserDashboardAssignmentService::ensureSchema();
+DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?, ?, 1)', ['EA-' . $suffix, 'Exec Org A']);
+$orgA = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?, ?, 1)', ['EB-' . $suffix, 'Exec Org B']);
+$orgB = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id, is_active) VALUES (?,?,?,1)', ['Dispatch Owned Part', 'DPO-' . $suffix, $orgA]);
+$ownedProductId = (int)DB::conn()->insert_id;
+DB::query(
+    "INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?, 'IN', 100, 100, 'OPEN', 'Probe', 2, 'opening owned')",
+    [$ownedProductId]
+);
+$makeEntryFor = static function (int $product, float $qty) use ($suffix): int {
+    DB::query(
+        "INSERT INTO dispatch_entries (dispatch_date, product_id, dispatchable_qty, destination, dispatch_status, approval_status, released_at) VALUES (?, ?, ?, 'Probe Yard', 'Ready', 'Draft', ?)",
+        [date('Y-m-d'), $product, $qty, date('Y-m-d H:i:s', strtotime('-1 hour'))]
+    );
+    $id = (int)DB::conn()->insert_id;
+    AuditLogService::logEvent('dispatch_entry', $id, AuditLogService::EVENT_WORKFLOW, 'dispatch_release_authorized', null, [
+        'app' => 'manufacturing', 'module' => 'dispatch', 'new_state' => 'Ready', 'note' => 'fixture release evidence',
+    ]);
+    return $id;
+};
+$makeTokenActor = static function (string $name, int $orgId, string $permissions) use ($suffix): array {
+    DB::query(
+        "INSERT INTO users (email, password_hash, display_name, username, role, authority_role, role_tier, account_status) VALUES (?, 'x', ?, ?, 'Dispatch Leader', 'app_user', 'editor', 'active')",
+        ["{$name}-{$suffix}@example.test", $name, $name]
+    );
+    $userId = (int)DB::conn()->insert_id;
+    DB::query("INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?, ?, 'active', NOW())", [$userId, $orgId]);
+    DB::query(
+        "INSERT INTO user_dashboard_assignments (user_id, dashboard_type, authority_role, default_app, default_landing_page, assigned_apps, access_profiles, permissions, account_class) VALUES (?, 'dispatch_leader', 'app_user', 'manufacturing', '/', 'manufacturing', '', ?, 'app_user')",
+        [$userId, $permissions]
+    );
+    return DB::fetchOne('SELECT * FROM users WHERE id=?', [$userId]);
+};
+$scope = ['denied' => false, 'can_mutate' => true, 'machine_ids' => [], 'part_ids' => []];
+$executes = static function (int $entryId, array $actor) use ($scope): array {
+    try {
+        return DispatchExecutionService::execute($entryId, $actor, $scope);
+    } catch (Throwable $e) {
+        return ['threw' => get_class($e) . ': ' . $e->getMessage()];
+    }
+};
+
+$releaseOnly = $makeTokenActor('exec-rel', $orgA, 'manufacturing.dispatch.release');
+$entryRel = $makeEntryFor($ownedProductId, 5);
+$resRel = $executes($entryRel, $releaseOnly);
+$rowRel = DB::fetchOne('SELECT dispatch_status FROM dispatch_entries WHERE id=?', [$entryRel]);
+$check(($rowRel['dispatch_status'] ?? '') === 'Ready' && $ledgerFor($entryRel) === [], 'release-only actor cannot execute (denied: ' . (string)($resRel['threw'] ?? 'no-throw') . ')');
+
+$executionOnly = $makeTokenActor('exec-only', $orgA, 'manufacturing.dispatch.execution');
+$entryExecOnly = $makeEntryFor($ownedProductId, 5);
+$resExecOnly = $executes($entryExecOnly, $executionOnly);
+$rowExecOnly = DB::fetchOne('SELECT dispatch_status FROM dispatch_entries WHERE id=?', [$entryExecOnly]);
+$check(($rowExecOnly['dispatch_status'] ?? '') === 'Ready' && $ledgerFor($entryExecOnly) === [], 'execution-only actor cannot execute without release token (denied: ' . (string)($resExecOnly['threw'] ?? 'no-throw') . ')');
+
+$bothActor = $makeTokenActor('exec-both', $orgA, 'manufacturing.dispatch.release,manufacturing.dispatch.execution');
+$entryBoth = $makeEntryFor($ownedProductId, 5);
+$resBoth = $executes($entryBoth, $bothActor);
+$rowBoth = DB::fetchOne('SELECT dispatch_status FROM dispatch_entries WHERE id=?', [$entryBoth]);
+$check(($resBoth['action'] ?? '') === 'executed' && ($rowBoth['dispatch_status'] ?? '') === 'Dispatched' && count($ledgerFor($entryBoth)) === 1, 'both-tokens actor executes exactly once');
+
+// Revocation: removing the execution token immediately prevents execution.
+DB::query("UPDATE user_dashboard_assignments SET permissions='manufacturing.dispatch.release' WHERE user_id=?", [(int)$bothActor['id']]);
+$entryRevoked = $makeEntryFor($ownedProductId, 5);
+$resRevoked = $executes($entryRevoked, $bothActor);
+$rowRevoked = DB::fetchOne('SELECT dispatch_status FROM dispatch_entries WHERE id=?', [$entryRevoked]);
+$check(($rowRevoked['dispatch_status'] ?? '') === 'Ready' && $ledgerFor($entryRevoked) === [], 'revoked execution token immediately prevents execution (denied: ' . (string)($resRevoked['threw'] ?? 'no-throw') . ')');
+
+// Foreign-org actor holding both tokens is denied by organization admission.
+$foreignBoth = $makeTokenActor('exec-foreign', $orgB, 'manufacturing.dispatch.release,manufacturing.dispatch.execution');
+$entryForeign = $makeEntryFor($ownedProductId, 5);
+$resForeign = $executes($entryForeign, $foreignBoth);
+$rowForeign = DB::fetchOne('SELECT dispatch_status FROM dispatch_entries WHERE id=?', [$entryForeign]);
+$check(($rowForeign['dispatch_status'] ?? '') === 'Ready' && $ledgerFor($entryForeign) === [], 'foreign-org both-tokens actor cannot execute (denied: ' . (string)($resForeign['threw'] ?? 'no-throw') . ')');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

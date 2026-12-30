@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 449 Two-token dispatch execution authority implemented
+
+- Manifest declares manufacturing.dispatch.execution; DispatchExecutionService default authority now requires BOTH release and execution capabilities (each can()+explicit-grant), distinct denial reasons; release/org/assignment/audit/idempotency unchanged. AclPolicy resolution verified: registry unions DB-seeded manifest permissions (AppRuntimeRegistryService sync) and explicit ctx grants resolve directly, so no Core registration genuinely required (exact diff not submitted; fallback recorded in brief).
+- Disposable qualification (extended execution probe, default authority): release-only denied, execution-only denied, both executes once, execution-token revocation immediately denies, foreign-org denied; replay creates no duplicate stock. Suites: dispatch-execution PASS, release-authority 44 PASS/0 FAIL (pre-existing form-include fatal identical on baseline), manifest-alignment 5/5, bootstrap-loading 35/35, composer analyse exit 0. Live grants remain withheld per Owner decision Pass 447.
+
 ## 2026-12-30 — Pass 436 Overstock/Waste/Dispatch dashboard reads organization-scoped
 
 - All six remaining global KPI reads (overstockInsights/Count, wasteInsights, rejectedQuantityForDate, dispatchInsightCounts/ProblemsCount) now apply the eligible-organization predicate on the record product in ProductionKpiReadService; metric definitions unchanged. Disposable two-org evidence: pre-fix every actor saw Waste=17 naming all orgs, overstock feed=4, dispatch Delayed3/Postponed2/Cancelled1. Post-fix exact: overstock A3/B2/U1(legacy), waste A10/B9/U2, dispatch items A(2/2/0) B(1/1/1) U(0/1/0), feed matches per actor. Legacy NULL-org interim preserved and documented. Suites bootstrap 35/35, r12 PASS, leader-intake 188/188.
