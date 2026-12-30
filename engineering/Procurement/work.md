@@ -1,5 +1,9 @@
 # Procurement — Work
 
+## 2026-12-30 — Pass 427 Concurrency fixture repair + targeted runner registration
+
+- Root-caused the 6 baseline concurrency failures (identical pre/post Pass 425): missing products/stock_ledger_entries in the probe's minimal disposable DB while receipt workers post through LedgerMutationService. Fixture now provisions owning schemas idempotently (products table + fixture product 1 + LedgerMaintenance::ensureSchema()); assertions unchanged. Targeted acceptance: `OH_TEST_ONLY=procurement-concurrency` SUITE PASS (probe 13/13: both concurrent posted receipts commit, distinct rows, total == ordered, order closed, duplicate ref exactly one writer). Registered as its own runner case. procurement-mutation-authority + procurement-report-acceptance re-PASS; bootstrap-loading 35/35; gates PASS.
+
 ## 2026-12-30 — Pass 426 Authority contract: mapping recorded, NULL-org tested, concurrency classified
 
 - ACL resolution traced: can() = role matrix (platform_admin/admin get all registered incl. DB core_app_permissions) + access profiles + explicit assignment permissions + APP_PERMISSION_GRANTS (no procurement entry, grep-verified). Enforceable today without Core change: nothing for app-assigned users (enforcement would lock them out) — so no permission enforcement landed; exact proposed Core grant diff + action mapping recorded in brief/decisions as the release condition.

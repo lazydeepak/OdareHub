@@ -8682,6 +8682,12 @@ Status: Pass 425 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 426 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 427 — Procurement concurrency fixture repair (2026-12-30)
+
+- Relay 3629d4e8 executed: classified the six baseline procurement-concurrency failures (identical pre/post Pass 425 by stash A/B) to a missing owning-schema fixture — posted-receipt workers delegate to LedgerMutationService (products lock + stock_ledger_entries) but the probe DB had neither table, so both workers rolled back. Fixture now provisions minimal products (001 shape + product 1) and LedgerMaintenance::ensureSchema() idempotently; assertions untouched, ledger path un-bypassed. Registered targeted runner case procurement-concurrency: SUITE PASS, probe 13/13 (both concurrent posted receipts commit, totals converge, order closed, duplicate ref exactly one writer). NULL-org final-policy recommendation recorded in the job brief for the pending Owner decision; permission enforcement remains blocked as recorded. No production/Core/schema/permission changes.
+
+Status: Pass 427 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 422 — KPI entry-form browser verification (2026-12-29)
 
 - Relay 909659fb assignment executed read-only in disposable Playwright env (1280x900, bqadmin + bqplanner): fresh production-entry full form shows Timing details collapsed, rejected_qty empty, justified defaults (date today, Day shift, Draft); a server-rejected submit carrying timing values re-renders with the group auto-opened, values retained, and the error banner visible; overflow 0, no fatals in all states. All six criteria PASS with criterion-level evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md; ledger-kpi-entry-form suite PASS. No production code changed; staged env torn down. Technical completion recorded separately from Owner acceptance.

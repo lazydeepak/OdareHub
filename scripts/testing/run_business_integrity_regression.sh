@@ -330,6 +330,9 @@ case "${OH_TEST_ONLY:-}" in
     procurement-organization-migration)
         run_disposable_probe "procurement-organization-migration" "OH_PROC" "apps/Procurement/Tests/probe_procurement_organization_migration.php"
         ;;
+    procurement-concurrency)
+        run_disposable_probe "procurement-concurrency" "OH_PROC" "apps/Procurement/Tests/probe_procurement_concurrency.php"
+        ;;
     procurement-mutation-authority)
         run_disposable_probe "procurement-mutation-authority" "OH_PROC" "scripts/testing/probe_procurement_mutation_authority_database.php"
         ;;

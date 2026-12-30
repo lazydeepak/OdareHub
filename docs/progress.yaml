@@ -348,7 +348,7 @@ jobs:
       mutation authority not).'
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'Authority contract recorded (Pass 426): action-to-permission matrix + exact proposed Core grant diff in brief/decisions; enforcement blocked on Owner decision (seed procurement grants incl. Core AclPolicy entry, approve=explicit/admin-only, receipts/post level, null-org end-state) — release condition unchanged: Owner decision recorded. NULL-org interim explicit+tested (probe 21/21); concurrency 7/6 baseline classified pre-existing fixture gap, identical pre/post Pass 425. Technical acceptance pending Planner; Owner separate.'
+  next_action: 'Concurrency fixture repaired (Pass 427): procurement-concurrency targeted suite PASS 13/13 with owning Products/Ledger schemas provisioned in-fixture; baseline failures classified pre-existing fixture gap, identical pre/post Pass 425. Remaining blocker unchanged: per-action permission enforcement awaits Owner decision (Core grant seeding diff + mapping + NULL-org end-state recorded in brief). Technical acceptance pending Planner; Owner separate.'
   provenance:
     derived_from: []
   extensions: {}

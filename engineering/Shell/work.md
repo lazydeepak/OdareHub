@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 427 Procurement concurrency fixture repair (test-infra only)
+
+- probe_procurement_concurrency receipt cases fixed by provisioning owning Products/Ledger schemas in the probe fixture (products 001 + LedgerMaintenance::ensureSchema + fixture product); all assertions preserved, ledger path un-bypassed. Registered targeted runner case procurement-concurrency (SUITE PASS, probe 13/13). No production code changes.
+
 ## 2026-12-30 — Pass 424 Hospitality regression integration (runner + run_all)
 
 - All 11 previously-unregistered Hospitality probes verified individually in the OH_HOSP disposable env and integrated into run_all_hospitality_probes.php (now 32 groups); aggregate self-provisions core tables + installed_plugins (boot DDL) + Base 001 tables + app discovery (shell/hospitality enabled) so it passes in a fresh disposable DB; probe guard roots aligned to OH_HOSP_REPO env pattern (18 files). Runner registered: OH_HOSP elif branch + `hospitality-probes` case in run_business_integrity_regression.sh. Targeted acceptance `OH_TEST_ONLY=hospitality-probes` → SUITE PASS (32/32 groups). No production behavior/permission changes.

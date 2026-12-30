@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -156,6 +157,21 @@ DB::query("CREATE TABLE IF NOT EXISTS org_companies (id INT AUTO_INCREMENT PRIMA
 DB::query("INSERT INTO org_companies (id,company_code,company_name,is_active) VALUES (11,'PROC005-A','Procurement Concurrency Tenant',1)");
 ProcurementOverviewService::ensureSchema();
 $suffix = strtoupper(bin2hex(random_bytes(4)));
+// Owning-schema fixtures for receipt stock posting (Pass 427): posted
+// receipt workers delegate to LedgerMutationService, which locks the
+// products row and writes stock_ledger_entries. Provision both owning
+// tables idempotently (minimal 001 products shape + ledger ensure);
+// without them every posted-receipt worker rolled back.
+DB::query("CREATE TABLE IF NOT EXISTS products (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    parts_name VARCHAR(255) NOT NULL,
+    parts_number VARCHAR(100) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uniq_parts_number (parts_number)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/LedgerMaintenance.php';
+\Plugins\Ledger\LedgerMaintenance::ensureSchema();
+DB::query("INSERT IGNORE INTO products (id, parts_name, parts_number) VALUES (1, 'Concurrency Fixture Part', ?)", ['OH031-P1-' . $suffix]);
 DB::query(
     'INSERT INTO procurement_suppliers (supplier_code, supplier_name, supplier_status) VALUES (?,?,?)',
     ['OH031-' . $suffix, 'OH031 Supplier ' . $suffix, 'active']
@@ -183,9 +199,9 @@ $conversionPayloads = array_map(static function (array $item): array {
     $payload = json_decode($item['output'], true);
     return is_array($payload) ? $payload : [];
 }, $conversion);
-$conversionPoIds = array_map(static fn(array $payload): int => (int)($payload['result']['po_id'] ?? 0), $conversionPayloads);
-$createdConversions = count(array_filter($conversionPayloads, static fn(array $payload): bool => ($payload['ok'] ?? false) === true && (($payload['result']['already_exists'] ?? null) === false)));
-$reusedConversions = count(array_filter($conversionPayloads, static fn(array $payload): bool => ($payload['ok'] ?? false) === true && (($payload['result']['already_exists'] ?? null) === true)));
+$conversionPoIds = array_map(static fn (array $payload): int => (int)($payload['result']['po_id'] ?? 0), $conversionPayloads);
+$createdConversions = count(array_filter($conversionPayloads, static fn (array $payload): bool => ($payload['ok'] ?? false) === true && (($payload['result']['already_exists'] ?? null) === false)));
+$reusedConversions = count(array_filter($conversionPayloads, static fn (array $payload): bool => ($payload['ok'] ?? false) === true && (($payload['result']['already_exists'] ?? null) === true)));
 $check($conversionTriggerCreated, 'purchase-order concurrency delay trigger was created');
 $check($poCount === 1, 'concurrent approved-request conversion creates one PO');
 $check($lineCount === 1, 'concurrent conversion creates one PO line');
@@ -215,7 +231,7 @@ DB::query("DROP TRIGGER {$receiptTrigger}");
 $receiptCount = $count('procurement_receipts', 'po_id=?', [$receiptPoId]);
 $receivedTotal = (float)($row("SELECT COALESCE(SUM(received_qty),0) AS q FROM procurement_receipts WHERE po_id=? AND receipt_status='posted'", [$receiptPoId])['q'] ?? 0);
 $poStatus = (string)($row('SELECT po_status FROM procurement_purchase_orders WHERE id=?', [$receiptPoId])['po_status'] ?? '');
-$receiptSuccesses = count(array_filter($receipts, static fn(array $item): bool => $item['code'] === 0));
+$receiptSuccesses = count(array_filter($receipts, static fn (array $item): bool => $item['code'] === 0));
 $check($receiptTriggerCreated, 'receipt concurrency delay trigger was created');
 $check($receiptSuccesses === 2, 'concurrent posted receipts both commit');
 $check($receiptCount === 2, 'concurrent posted receipts create two distinct receipts');
@@ -228,7 +244,7 @@ $duplicate = $runPair(
     ['--receipt', (string)$receiptPoId, (string)$receiptLineId, $duplicateRef, '1']
 );
 $duplicateCount = $count('procurement_receipts', 'receipt_ref=?', [$duplicateRef]);
-$duplicateSuccesses = count(array_filter($duplicate, static fn(array $item): bool => $item['code'] === 0));
+$duplicateSuccesses = count(array_filter($duplicate, static fn (array $item): bool => $item['code'] === 0));
 $check($duplicateSuccesses === 1, 'concurrent duplicate receipt reference has one successful writer');
 $check($duplicateCount === 1, 'unique receipt reference prevents duplicate durable rows');
 
