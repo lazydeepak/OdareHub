@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 469 Transfer reversal technically accepted; queue check for business delivery
+
+- Passes 467-468 technically accepted by Planner (`7bd109db`, Relay e20ca86c); Owner pending. 31/31 transfer evidence, transaction safeguards, and separate transfer/reversal ID namespaces preserved.
+- Queue scan (register + BACKLOG): no independently authorized implementation job in Accounting/Procurement/Warehouse/Workspace - extraction trigger-blocked, procurement backfill needs Owner org mapping, warehouse residuals are separate decisions inert without persistent schema, dispatch awaits named recipients (not re-asked), rest are roadmap seeds/stale/completed-pending-acceptance.
+- Single recommended decision recorded in brief: authorize persistent application of additive Ledger migrations 003/004/005/007 to one Owner-identified target (pre-flight inventory + verified backup + runner-safe apply + no backfill + read-only verification). Nothing applied by this closeout.
+
 ## 2026-12-30 — Pass 468 Schema-boundary resolved: additive stock_transfer_reversals table
 
 - Audit: ensureSchema DDL (CREATE/ADD COLUMN/ADD INDEX, formerly MODIFY) runs once per process at entry points before transactions (LedgerMutationService skips when participating); MySQL DDL implicit-commit makes mid-tx first-touch the residual pre-existing risk. AppSchemaSyncService allows only CREATE TABLE / ADD COLUMN / ADD INDEX|KEY|UNIQUE|CONSTRAINT|FK; MODIFY blocked, Core allowable-list exception not taken (Core locked).

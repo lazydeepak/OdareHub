@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 468 schema boundary RESOLVED: runtime ALTER...MODIFY relaxation removed; additive stock_transfer_reversals table (migration 007 CREATE TABLE, runner-safe) holds reversal documents, legs under StockTransferReversals module, stock_transfers definitions untouched. Probe 31/31 PASS incl. schema-boundary + retry-after-rollback; writer-locking/cycle-count/location/receipt suites PASS, analyse exit 0, no Core change. Ready for final Planner technical acceptance recording; Owner pending. Persistent application, live grants, partials/bulk remain separate.'
+  next_action: 'Passes 467-468 TECHNICALLY ACCEPTED by Planner (Relay e20ca86c, 7bd109db); Owner pending. 31/31 transfer evidence + ID-namespace separation preserved. Queue check (Pass 469): no independently authorized job qualifies (Accounting trigger-blocked; Procurement backfill needs Owner mapping; Warehouse residuals separate/inert pre-persistent; dispatch awaits named recipients; rest roadmap/stale/complete-pending). SINGLE recommended decision: authorize persistent application of additive Ledger migrations 003/004/005/007 to one Owner-identified target (pre-flight inventory, verified backup, runner apply, no backfill, read-only verification) - recorded in brief. Nothing applied; live grants/Core/deployment remain separate.'
   provenance:
     derived_from: []
   extensions:
