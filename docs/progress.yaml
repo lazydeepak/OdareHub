@@ -2756,6 +2756,11 @@ resolved_owner_decisions:
   scope: "odarehub_demo @127.0.0.1:3306; migration 009_stock_count_blind.sql ONLY via governed runner against isolated directory after fresh verified backup with tested restoration; Planner determination: additive demo migration within accepted blind-count scope (Passes 492/494)"
   context: "Planner decision relay Pass 503 applying the standing instruction; Pass 481 covered 001-007 and Pass 497 covered 008 only - neither is expanded by this record; dispatch probe preserved failure stays closed (Pass 502)"
   execution_record: "docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 503"
+- id: OWNER-INST-20261230-PW-WORKFLOW
+  statement: "Planner-Worker workflow rule delta (Pass 504): ground-truth selection before assignment; a unilateral Planner prompt is not agreement and either role may challenge with evidence; stop and re-agree if scope/authority must change; per-criterion PASS/FAIL evidence with independent Planner review; canonical register/native records only, relay reports are evidence never authority, record exact blockers instead of inventing work"
+  recorded_at: "2026-12-30"
+  scope: "Root AGENTS.md Planner-Worker agreement section (delta only, Worker Guide cross-referenced not rewritten); one-active-assignment rule and autonomy.standing_authorization unchanged; job ID means existing canonical register ID with no new task-ID/tracking mechanism"
+  execution_record: "AGENTS.md Planner-Worker agreement section; docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 504"
 technical_debt: []
 decisions: []
 extensions:

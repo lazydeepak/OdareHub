@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 504 Planner-Worker workflow delta recorded (guidance edit follows)
+
+- Owner instruction + agreed delta recorded in register before guidance edit: ground-truth selection, genuine agreement (prompt != agreement, bounded disagreement), scope-change stop/re-agree, per-criterion evidence, canonical records/prompt contents, relay=evidence-not-authority, blocker recording. Placement root AGENTS.md Planner-Worker section only; Worker Guide untouched; one-assignment + standing-authorization tensions explicitly unchanged.
+
 ## 2026-12-30 — Pass 503 Migration 009 EXECUTED on odarehub_demo (009-only isolated runner)
 
 - Authorization recorded+committed first (3b34e87f, OWNER-REC-20261230-MIG009; standing instruction basis). Prechecks PASS: odarehub_demo, 7 prior ledger records, no 009 (24 total), isolated dir exactly one file sha bd3f5a1f match; is_blind column pre-existed via ensureSchema (0 counts).
