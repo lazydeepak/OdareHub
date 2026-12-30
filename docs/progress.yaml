@@ -427,7 +427,7 @@ jobs:
   - reason: Decision-gated (OH-AUTO4-MFG-002 seven-point contract).
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'Technically accepted (Relay ad07448a, ed1964b4); policy closeout accepted (Relay 4bfc1237, ec5911e0). BLOCKED on Owner decision: named release recipients + org scope, separately named execution recipients + org scope, and explicit both-capability-holder confirmation - do not infer from role names/fixtures. No live grants; baseline preserved. Partial execution/reversal separate.'
+  next_action: 'Owner-delegated policy decision recorded 2026-12-30: release only to individually named Dispatch Leader users/profiles and execution only to separately named executors, each within existing org/assignment scope; dual-holding prohibited by default unless the same person is explicitly named in both lists; preparation-draft remains separately authorized. No named recipients were supplied with the decision, so zero live grants are applied now. Partial execution/reversal separate.'
   provenance:
     derived_from: []
   extensions: {}
