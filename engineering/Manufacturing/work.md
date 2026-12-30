@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 505 Joint-review rule recorded; UI-audit gap inventory (read-only)
+
+- Owner correction recorded in register before guidance edit: Worker report + Planner review insufficient without genuine pre-implementation agreement and joint rendered UI/UX verification; Owner review only after joint verification with usable preview.
+- Inventoried 20 technically_accepted user-facing jobs: none evidences joint Planner+Worker rendered inspection (Worker browser evidence + Planner report review only); preview = sparse demo routes or torn-down disposable previews; owner-hold-authenticated-runtime-verification has no preview by design. Statuses unchanged, nothing reopened.
+
 ## 2026-12-30 — Pass 504 Planner-Worker workflow delta recorded (guidance edit follows)
 
 - Owner instruction + agreed delta recorded in register before guidance edit: ground-truth selection, genuine agreement (prompt != agreement, bounded disagreement), scope-change stop/re-agree, per-criterion evidence, canonical records/prompt contents, relay=evidence-not-authority, blocker recording. Placement root AGENTS.md Planner-Worker section only; Worker Guide untouched; one-assignment + standing-authorization tensions explicitly unchanged.

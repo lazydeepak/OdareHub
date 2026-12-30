@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 503 EXECUTED (claimed, awaiting technical review; Owner separate): migration 009 applied alone on odarehub_demo via isolated-dir governed runner (exit 0, 2026-12-30 21:56:01, checksum bd3f5a1f match); fresh backup sha256 c9a5a3bd..2f60 restore-tested; post-verify +1 record only (24->25), prior records unchanged, counts/sums/NULL identical, existing counts default visible, zero mutations. Rollback ref in brief. Evidence: evidence/pass473-incident/503-*. Live grants still need named recipients/scopes; no further DB actions authorized.'
+  next_action: 'Pass 505: Owner joint-review instruction recorded (OWNER-INST-20261230-JOINT-REVIEW) before AGENTS.md guidance edit. UI-audit gap inventory in brief: 20 technically_accepted user-facing jobs incl. this one have Worker browser evidence but no evidenced joint Planner+Worker rendered inspection; statuses unchanged, nothing reopened. Guidance delta follows in next commit (joint rendered audit before Owner review; no preview = no complete visual audit). Persistent 009 still separately gated.'
   provenance:
     derived_from: []
   extensions:
@@ -2761,6 +2761,11 @@ resolved_owner_decisions:
   recorded_at: "2026-12-30"
   scope: "Root AGENTS.md Planner-Worker agreement section (delta only, Worker Guide cross-referenced not rewritten); one-active-assignment rule and autonomy.standing_authorization unchanged; job ID means existing canonical register ID with no new task-ID/tracking mechanism"
   execution_record: "AGENTS.md Planner-Worker agreement section; docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 504"
+- id: OWNER-INST-20261230-JOINT-REVIEW
+  statement: "A Worker report plus Planner technical review is insufficient when pre-implementation discussion was shallow or user-facing UI/UX has not been visually inspected by both parties. Owner review must happen only after Planner and Worker have agreed on the work and jointly verified the delivered outcome."
+  recorded_at: "2026-12-30"
+  scope: "Root AGENTS.md Planner-Worker lifecycle: ground-truth selection, explicit agreement before implementation (read-only may precede), scope-change stop/re-agree, Worker criterion evidence + independent Planner inspection incl joint rendered UI/UX audit for user-facing work (no complete visual claim or Owner review without usable Planner preview), Owner review package only after joint verification, never infer Owner acceptance. Worker Guide cross-reference only; one-active-assignment and Git/standing-authorization wording unchanged."
+  execution_record: "AGENTS.md Planner-Worker agreement section; docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 505 (UI-audit gap inventory, statuses unchanged)"
 technical_debt: []
 decisions: []
 extensions:
