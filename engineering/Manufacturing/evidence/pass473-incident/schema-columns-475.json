@@ -1,0 +1,497 @@
+{
+    "stock_locations": [
+        {
+            "COLUMN_NAME": "id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "auto_increment"
+        },
+        {
+            "COLUMN_NAME": "organization_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "code",
+            "COLUMN_TYPE": "varchar(60)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "name",
+            "COLUMN_TYPE": "varchar(160)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "location_type",
+            "COLUMN_TYPE": "enum('warehouse','zone','bin')",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "bin",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "is_active",
+            "COLUMN_TYPE": "tinyint(1)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "1",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED"
+        },
+        {
+            "COLUMN_NAME": "updated_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP"
+        }
+    ],
+    "stock_transfers": [
+        {
+            "COLUMN_NAME": "id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "auto_increment"
+        },
+        {
+            "COLUMN_NAME": "organization_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "product_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "from_location_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "to_location_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "qty",
+            "COLUMN_TYPE": "decimal(14,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "0.00",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "status",
+            "COLUMN_TYPE": "enum('draft','posted','cancelled')",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "draft",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "reference_no",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "reversal_of_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "created_by",
+            "COLUMN_TYPE": "varchar(190)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "posted_by",
+            "COLUMN_TYPE": "varchar(190)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "posted_at",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED"
+        },
+        {
+            "COLUMN_NAME": "updated_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP"
+        }
+    ],
+    "stock_counts": [
+        {
+            "COLUMN_NAME": "id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "auto_increment"
+        },
+        {
+            "COLUMN_NAME": "organization_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "location_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "status",
+            "COLUMN_TYPE": "enum('draft','counting','review','approved','posted','cancelled')",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "draft",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "reference_no",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "review_note",
+            "COLUMN_TYPE": "varchar(500)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "created_by",
+            "COLUMN_TYPE": "varchar(190)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "submitted_by",
+            "COLUMN_TYPE": "varchar(190)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "approved_by",
+            "COLUMN_TYPE": "varchar(190)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "posted_by",
+            "COLUMN_TYPE": "varchar(190)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "posted_at",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED"
+        },
+        {
+            "COLUMN_NAME": "updated_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP"
+        }
+    ],
+    "stock_count_lines": [
+        {
+            "COLUMN_NAME": "id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "auto_increment"
+        },
+        {
+            "COLUMN_NAME": "count_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "product_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "expected_qty",
+            "COLUMN_TYPE": "decimal(14,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "0.00",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "counted_qty",
+            "COLUMN_TYPE": "decimal(14,2)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "snapshot_ledger_max_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "0",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "notes",
+            "COLUMN_TYPE": "text",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED"
+        },
+        {
+            "COLUMN_NAME": "updated_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP"
+        }
+    ],
+    "stock_transfer_reversals": [
+        {
+            "COLUMN_NAME": "id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "auto_increment"
+        },
+        {
+            "COLUMN_NAME": "transfer_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "organization_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "product_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "from_location_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "to_location_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "qty",
+            "COLUMN_TYPE": "decimal(14,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "0.00",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "reference_no",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "created_by",
+            "COLUMN_TYPE": "varchar(190)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "posted_by",
+            "COLUMN_TYPE": "varchar(190)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "posted_at",
+            "COLUMN_TYPE": "datetime",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED"
+        },
+        {
+            "COLUMN_NAME": "updated_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP"
+        }
+    ],
+    "stock_ledger_entries": [
+        {
+            "COLUMN_NAME": "id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": "auto_increment"
+        },
+        {
+            "COLUMN_NAME": "product_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "location_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "movement_type",
+            "COLUMN_TYPE": "enum('IN','OUT','ADJUST','PRODUCTION_IN','PRODUCTION_OUT','DISPATCH_OUT')",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "ADJUST",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "qty_delta",
+            "COLUMN_TYPE": "decimal(14,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "0.00",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "balance_after",
+            "COLUMN_TYPE": "decimal(14,2)",
+            "IS_NULLABLE": "NO",
+            "COLUMN_DEFAULT": "0.00",
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "reference_no",
+            "COLUMN_TYPE": "varchar(120)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "source_module",
+            "COLUMN_TYPE": "varchar(80)",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "source_id",
+            "COLUMN_TYPE": "int",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "notes",
+            "COLUMN_TYPE": "text",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": null,
+            "EXTRA": ""
+        },
+        {
+            "COLUMN_NAME": "created_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED"
+        },
+        {
+            "COLUMN_NAME": "updated_at",
+            "COLUMN_TYPE": "timestamp",
+            "IS_NULLABLE": "YES",
+            "COLUMN_DEFAULT": "CURRENT_TIMESTAMP",
+            "EXTRA": "DEFAULT_GENERATED on update CURRENT_TIMESTAMP"
+        }
+    ]
+}

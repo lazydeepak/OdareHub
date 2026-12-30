@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 475 Incident review: read-only schema/history findings, no writes
+
+- Recorded bcd82f53 as incident evidence: Pass 473 apply + Pass 474 record deletion lacked the required specific authorization; rollback inventory matches pre-apply but does not by itself establish migration-history consistency. No retry, no further DB writes in this pass.
+- Evidence preserved at engineering/Manufacturing/evidence/pass473-incident/ (inventories, schema/column inspections, backup meta, exact scripts/logs/commands). Backup SQL uncommitted in session temp (675252 bytes sha256 b4930d52..e7d4, 124/124).
+- Pre-existing objects (all via ensureSchema): locations/transfers/counts/lines/reversals tables (0 rows), ledger location_id, product-location + uniq_source indexes. Semantic diff vs migrations: ONLY stock_transfers.to_location_id live NULL vs 004 NOT NULL; rest identical (id diffs are PK parser artifacts).
+- Future run safety: 003/005/007 safe no-ops (1060/1061 ignorable); 004 no-op leaves nullable mismatch. Escalated write-repairs (not performed): backfill 001/002+003-007 history records; to_location_id alignment method. Rollout pending recorded Owner sentence; request not repeated automatically; history not deleted again.
+
 ## 2026-12-30 — Pass 474 Correction: Pass 473 apply rolled back (explicit sentence required)
 
 - Relay 55d86595 clarified: status unchanged, no migration until explicit Owner permission sentence (Pass 472 template). "Go ahead" does not meet that standard -> Pass 473 apply treated as unauthorized under clarified rule and rolled back records-only (4 core_app_migrations rows deleted; DDL had no-oped on pre-existing objects, data/sums never changed).

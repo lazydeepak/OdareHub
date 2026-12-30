@@ -1,0 +1,24 @@
+Pass 473 apply output (php rollout_apply.php), 2026-12-30:
+[
+    {
+        "migration": "003_stock_locations.sql",
+        "state": "applied",
+        "checksum": "471b8951c56331c7e8a9dc7abbe56c02179d137e5cca5a8821fcac0db7b3e0ed"
+    },
+    {
+        "migration": "004_stock_transfers.sql",
+        "state": "applied",
+        "checksum": "6af03b5a2916c16ca816d14213002dcca70b8729fec81f1ec956ef0a3b18ff1f"
+    },
+    {
+        "migration": "005_stock_counts.sql",
+        "state": "applied",
+        "checksum": "962ba2f1aa9467ba8558610cc60743a23347b3d339af46221f6810d83e9f49e1"
+    },
+    {
+        "migration": "007_stock_transfer_reversals.sql",
+        "state": "applied",
+        "checksum": "88def8b3178c272fec01978ed9fe4dad472c76a8c07d9557bf4a8081e2119212"
+    }
+]
+Post-apply inventory: 4 records applied_at 2026-12-30 17:02:37; checksums matched git files; row counts identical; sums sha256 unchanged; NULL rows 30/30.

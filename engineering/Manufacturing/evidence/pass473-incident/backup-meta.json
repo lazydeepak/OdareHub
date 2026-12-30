@@ -1,0 +1,8 @@
+{
+ "dump": "/private/var/folders/_w/4wgfpvdd1_55pjmgt2yt99740000gn/T/opencode/rollout-backup-20261230_170225/odarehub_demo_full_20261230_170225.sql",
+ "size": 675252,
+ "sha256": "b4930d52001c202e590714cb214c2534fcec43e67ea0ce4548da8f74c168e7d4",
+ "create_tables": 124,
+ "footer": true,
+ "source_tables": "124"
+}

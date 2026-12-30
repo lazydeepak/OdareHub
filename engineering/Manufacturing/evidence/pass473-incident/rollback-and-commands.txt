@@ -1,0 +1,24 @@
+Pass 474 rollback output (php -r DELETE loop over core_app_migrations), 2026-12-30:
+003_stock_locations.sql deleted, affected=-1
+004_stock_transfers.sql deleted, affected=-1
+005_stock_counts.sql deleted, affected=-1
+007_stock_transfer_reversals.sql deleted, affected=-1
+remaining_ledger_records=0
+(affected_rows=-1 is a mysqli prepared-statement artifact; deletion proven by remaining count and by inventory-rollback.json equality with inventory-pre.json on all compared fields.)
+
+Backup attempt 1 failure (exact stderr):
+mysqldump: Couldn't execute 'FLUSH /*!40101 LOCAL */ TABLES': Access denied; you need (at least one of) the RELOAD or FLUSH_TABLES privilege(s) for this operation (1227)
+
+Backup attempt 2 result:
+backup=.../rollout-backup-20261230_170225/odarehub_demo_full_20261230_170225.sql size=675252 sha256=b4930d52001c202e590714cb214c2534fcec43e67ea0ce4548da8f74c168e7d4 create_tables=124 footer=True source_tables=124
+
+Restore-readiness probe result:
+ERROR 1044 (42000): Access denied for user 'odarehub_demo'@'127.0.0.1' to database 'odarehub_restore_check_20261230'
+
+Pass 475 semantic comparison result:
+stock_locations: only id parser artifact (PK implies NOT NULL)
+stock_transfers: id artifact + to_location_id nullable mig=NO live=YES (ONLY real diff)
+stock_counts / stock_count_lines / stock_transfer_reversals: id artifact only
+stock_ledger_entries.location_id live: int, IS_NULLABLE=YES (matches 003)
+ledger indexes present: idx_stock_ledger_product, idx_stock_ledger_product_location, uniq_source
+ledger records now: [] (0 manufacturing.ledger rows; 17 total other records)
