@@ -87,3 +87,11 @@ Real-operator provisioning requires named recipients and explicit authorization 
 - `manufacturing.dispatch.execution` — recommended only for separately designated executors (a stricter subset; release holders do not automatically receive execution).
 - Neither grant is auto-provisioned; preparation draft remains the previously recorded token (`manufacturing.dispatch.preparation.draft`) under its own separate authorization.
 - Application path when authorized: existing assignment-save per named user with before/after row snapshots (Pass 446 plan), brief browser verification, revocation drill. Until the Owner records named recipients + per-capability approval, no live permissions are applied and the current baseline stands.
+
+## Required provisioning decision (Relay 4bfc1237, 2026-12-30) — BLOCKED, not applied
+
+Live provisioning remains blocked until the Owner records all of the following. Recipients must **not** be inferred from existing role names or disposable fixtures.
+- **Release recipients:** designated Dispatch Leader user/profile IDs and their organization scope.
+- **Execution recipients:** separately designated user/profile IDs and their organization scope.
+- **Both-capability holders:** explicit confirmation whether any individual may hold both `manufacturing.dispatch.release` and `manufacturing.dispatch.execution`.
+Until that decision is recorded: no live grants, no implementation or qualification work on this item, published baseline and existing permission state preserved. Partial execution and post-execution reversal remain separate decisions.

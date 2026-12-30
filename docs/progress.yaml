@@ -427,7 +427,7 @@ jobs:
   - reason: Decision-gated (OH-AUTO4-MFG-002 seven-point contract).
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'Technically accepted by Planner (Relay ad07448a, ed1964b4); Owner acceptance pending separately. Dual-token boundary preserved (release-only/execution-only denied, revocation works, idempotent); 44 authority assertions + baseline form-render failure preserved. Proposed policy recorded (Pass 450): release token only to designated Dispatch Leaders, execution token only to separately designated executors, named-recipient explicit authorization per capability, no auto-provisioning. Live grants remain withheld; no further qualification/Core/DB changes.'
+  next_action: 'Technically accepted (Relay ad07448a, ed1964b4); policy closeout accepted (Relay 4bfc1237, ec5911e0). BLOCKED on Owner decision: named release recipients + org scope, separately named execution recipients + org scope, and explicit both-capability-holder confirmation - do not infer from role names/fixtures. No live grants; baseline preserved. Partial execution/reversal separate.'
   provenance:
     derived_from: []
   extensions: {}
