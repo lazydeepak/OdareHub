@@ -75,8 +75,9 @@
         <?php foreach (($documents ?? []) as $document): ?>
           <tr>
             <td><?= (int)$document['id'] ?></td>
-            <td><?= !empty($document['from_location_id']) ? e((string)($document['from_code'] ?? '')) : e(t('location_unlocated')) ?></td>
-            <td><?= e((string)($document['to_code'] ?? '')) ?></td>
+            <?php $isReversal = !empty($document['reversal_of_id']); ?>
+            <td><?= $isReversal ? e((string)($document['to_code'] ?? '')) : (!empty($document['from_location_id']) ? e((string)($document['from_code'] ?? '')) : e(t('location_unlocated'))) ?></td>
+            <td><?= $isReversal ? (!empty($document['from_location_id']) ? e((string)($document['from_code'] ?? '')) : e(t('location_unlocated'))) : e((string)($document['to_code'] ?? '')) ?><?php if ($isReversal): ?> <span class="muted">(<?= e(t('transfer_document_reverses')) ?> #<?= (int)$document['reversal_of_id'] ?>)</span><?php endif; ?></td>
             <td><?= (int)($document['line_count'] ?? 0) ?></td>
             <td><?= e((string)$document['status']) ?></td>
             <td>

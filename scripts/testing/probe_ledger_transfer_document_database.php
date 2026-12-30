@@ -151,6 +151,7 @@ $seed($p1, 3.0, null, 9102);
 $seed($p2, 8.0, $locA1, 9103);
 $seed($p3, 6.0, $locA1, 9104);
 $seed($p4, 5.0, $locA1, 9105);
+$seed($p2, 4.0, null, 9106);
 
 $balancesOf = static function (int $productId): array {
     $map = [];
@@ -329,6 +330,38 @@ $revWins = (int)(($rF1['data']['ok'] ?? false) === true && (($rF1['data']['resul
     + (int)(($rF2['data']['ok'] ?? false) === true && (($rF2['data']['result']['posted'] ?? false) === true));
 $check($OneRev = ($revWins === 1 && count($revFDocs) === 1 && count($legsOfDocument((int)$revFDocs[0]['id'])) === 4),
     'concurrent reversals produce exactly one reversal document', json_encode([$rF1['data'], $rF2['data'], $revFDocs]));
+
+// 12) Pass 489: multi-line NULL-source put-away posts, then full reversal
+// returns every quantity to the NULL bucket (reversal header keeps the
+// original endpoints; to_location_id stays NOT NULL-satisfying).
+$beforePut = [$balancesOf($p1), $balancesOf($p2)];
+$docPut = StockTransferService::createDocumentDraft([
+    'from_location_id' => '', 'to_location_id' => $locA2,
+    'lines' => [['product_id' => $p1, 'qty' => 2], ['product_id' => $p2, 'qty' => 1]],
+], $actorA);
+StockTransferService::postDocument($docPut, $actorA);
+$putLegs = $legsOfDocument($docPut);
+$putOutNull = array_values(array_filter($putLegs, static fn ($r): bool => ($r['movement_type'] ?? '') === 'OUT' && ($r['location_id'] ?? null) === null));
+$revPut = StockTransferService::reverseDocument($docPut, $actorA);
+$revPutDoc = DB::fetchOne('SELECT * FROM stock_transfer_documents WHERE reversal_of_id=? LIMIT 1', [$docPut]);
+$afterPutRev = [$balancesOf($p1), $balancesOf($p2)];
+$putRestored = ($revPut['posted'] ?? false) === true && is_array($revPutDoc)
+    && array_key_exists('from_location_id', $revPutDoc) && $revPutDoc['from_location_id'] === null
+    && (int)$revPutDoc['to_location_id'] === $locA2
+    && count($putOutNull) === 2
+    && $approx($afterPutRev[0]['NULL'] ?? -99, $beforePut[0]['NULL'] ?? -98)
+    && $approx($afterPutRev[1]['NULL'] ?? -99, $beforePut[1]['NULL'] ?? -98)
+    && $approx($afterPutRev[0][(string)$locA2] ?? -99, ($beforePut[0][(string)$locA2] ?? 0))
+    && $approx($afterPutRev[1][(string)$locA2] ?? -99, ($beforePut[1][(string)$locA2] ?? 0));
+$revPutReplay = StockTransferService::reverseDocument($docPut, $actorA);
+$revPutCount = (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM stock_transfer_documents WHERE reversal_of_id=?', [$docPut])['c'] ?? -1);
+$check($putRestored && ($revPutReplay['replayed'] ?? false) === true && $revPutCount === 1,
+    'NULL-source multi-line put-away reversal returns quantities to NULL bucket with valid stored endpoints; replay duplicates nothing', json_encode([$revPut, $revPutDoc, $beforePut, $afterPutRev]));
+
+// 13) Pass 489: foreign actor cannot replay an already-posted document.
+$legsBeforeForeignReplay = count($legsOfDocument($docA));
+$foreignReplayThrew = $throwsContaining(static fn () => StockTransferService::postDocument($docA, $actorB), 'organization scope denied');
+$check($foreignReplayThrew && count($legsOfDocument($docA)) === $legsBeforeForeignReplay, 'foreign actor replay of posted document denied before replay return, zero writes');
 
 // Structural: admin document routes + controller delegation registered.
 $routesSrc = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Ledger/routes.php');

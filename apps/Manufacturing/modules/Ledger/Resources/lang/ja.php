@@ -52,4 +52,5 @@ return [
     'post_transfer_document' => '伝票を確定',
     'reverse_transfer_document' => '伝票を取消',
     'transfer_document_lines' => '明細行',
+    'transfer_document_reverses' => '取消対象',
 ];

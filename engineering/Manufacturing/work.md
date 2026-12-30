@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 489 Multi-line correction: NULL-source reversal + replay authorization
+
+- reverseDocument now stores original endpoints on reversal header (from=original source incl NULL, to=original destination) with legs mirrored; detail/list shows swapped direction + Reverses #id. postDocument validates org membership before posted-replay return.
+- Disposable: multi-transfer SUITE PASS incl NULL put-away reversal to NULL bucket + foreign replay denial; transfer suite PASS; browser reversal view verified (header from NULL/to A2, legs OUT@A2/IN@NULL). Analyse exit 0. Migration 008 unchanged. Claimed pending review.
+
 ## 2026-12-30 — Pass 488 Multi-line transfers implemented (claimed, disposable-qualified)
 
 - Migration 008 + document service (atomic post ascending locks, per-line StockTransferDocuments identities, full reversal) + admin multi-line surface (fixed slots). Disposable probe ledger-multi-transfer SUITE PASS incl concurrency/injected-failure/reversal cases; unauthorized HTTP 403/zero rows in fresh browser env; transfer/cycle/writer-locking/receipt suites PASS, analyse exit 0 (baseline router 38->46/view 8->9). Single-product paths unchanged. Claimed pending review.

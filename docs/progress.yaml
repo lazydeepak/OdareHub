@@ -2222,7 +2222,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'IMPLEMENTED + disposable-qualified (Pass 488): migration 008 header/lines, atomic multi-line post (ascending locks, per-line identities), full-document reversal, admin surface. New suite ledger-multi-transfer SUITE PASS (concurrency/injected-failure/reversal cases); unauthorized HTTP 403/zero rows; transfer/cycle/writer-locking/receipt PASS; analyse exit 0. Claimed pending Planner technical review; Owner acceptance separate. No persistent migration applied (disposable only).'
+  next_action: 'CORRECTION IMPLEMENTED (Pass 489, claimed pending review): reversal headers keep original endpoints (NULL-source put-away reverses into NOT NULL destination safely; legs mirrored, detail shows direction + Reverses #id); postDocument validates org membership before replay return. Disposable multi-transfer SUITE PASS incl NULL-source reversal + foreign-replay denial; transfer suite PASS; analyse exit 0. Migration 008 unchanged; single-product semantics untouched. Owner acceptance separate.'
   provenance:
     derived_from: []
   extensions: {}

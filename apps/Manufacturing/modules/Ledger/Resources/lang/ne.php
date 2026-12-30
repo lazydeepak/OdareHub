@@ -52,4 +52,5 @@ return [
     'post_transfer_document' => 'कागजात पोस्ट गर्नुहोस्',
     'reverse_transfer_document' => 'कागजात उल्टाउनुहोस्',
     'transfer_document_lines' => 'लाइनहरू',
+    'transfer_document_reverses' => 'उल्टाउँछ',
 ];

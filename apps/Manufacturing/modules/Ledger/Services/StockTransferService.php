@@ -436,6 +436,14 @@ final class StockTransferService
             if ($lines === []) {
                 throw new \RuntimeException('Stock transfer document has no lines.');
             }
+            // Replay authorization (Pass 489): organization membership is
+            // validated before any posted-replay return, so a foreign actor
+            // cannot probe document state through this service.
+            $documentOrganizationId = (int)($document['organization_id'] ?? 0);
+            if ($documentOrganizationId <= 0) {
+                throw new \RuntimeException('Stock transfer document organization is invalid.');
+            }
+            self::assertActorInOrganization($actor, $documentOrganizationId);
             $status = strtolower(trim((string)($document['status'] ?? '')));
             if ($status === 'posted') {
                 $db->commit();
@@ -561,9 +569,15 @@ final class StockTransferService
 
             $actorLabel = self::nullIfBlank((string)($actor['email'] ?? $actor['username'] ?? ''));
             $referenceBase = 'REV-DOC-' . $documentId;
+            // Keep the ORIGINAL endpoints on the reversal header (Pass 489):
+            // to_location_id is NOT NULL, so a NULL-source put-away cannot
+            // store swapped endpoints. reversal_of_id identifies the
+            // compensating document and postDocumentLegs() below posts the
+            // legs in reverse direction (OUT at original destination, IN
+            // at original source).
             DB::query(
                 'INSERT INTO stock_transfer_documents (organization_id, from_location_id, to_location_id, status, reference_no, reversal_of_id, created_by, posted_by, posted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-                [$organizationId, $toLocationId, $fromLocationId, 'posted', $referenceBase, $documentId, $actorLabel, $actorLabel]
+                [$organizationId, $fromLocationId, $toLocationId, 'posted', $referenceBase, $documentId, $actorLabel, $actorLabel]
             );
             $reversalId = (int)DB::conn()->insert_id;
             $reversalLines = [];
