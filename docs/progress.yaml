@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 454 design accepted as evidence (Relay 327d9eea2/8f7f1064); Pass 455 corrections+packet recorded: transfer leg identities under uniq_source, stale-count fail-closed posting (never overwrite live stock), location-org/product/actor validation, NULL legacy preservation, atomic transfer rollback + idempotent count posting. Compact slice-1 approval packet (additive stock_locations + nullable location_id, admin-only maintenance, no new permissions) awaits recorded approval. Design only - no schema/code/grants.'
+  next_action: 'PENDING OWNER AUTHORIZATION (Pass 456, Relay a64cf8a8): slice-1 additive location foundation package (stock_locations org-scoped unique code, nullable location_id historical NULL, optional LedgerMutationService locationId with product/location/actor org validation, admin-only, per-location reconcile incl. Unlocated). Authority verified: delegation + OWNER-DEC-20261228T101356Z-01 cover identified pending migrations/test-env qualification only - not this new schema; awaiting approval of this exact package (dev+disposable scope; persistent application separately authorized). Nothing implemented.'
   provenance:
     derived_from: []
   extensions:
