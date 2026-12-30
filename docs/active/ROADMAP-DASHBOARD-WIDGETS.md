@@ -85,3 +85,7 @@ Post-fix exact results (browser tile == KPI feed == per-process insights probe f
 - 375px dark (planner): tiles readable, overflow 0, no fatals, correct theme.
 
 Suites: served-bootstrap-loading 35/35; report-hub-builder 144/144; r12-management-workspace SUITE PASS; leader-plan-intake 188/188 SUITE PASS; business-module-contract + operator-confinement gates PASS. Staged env torn down (incl. the disposable-only migration-002 column addition, which lived only in the staged DB). Remaining limitations: legacy NULL-org interim visibility as above; no other tiles audited beyond Orders (Pass 435) and this slice — the six dashboard tiles + KPI feed are now all organization-scoped. Technical acceptance pending Planner review; Owner acceptance separate. Procurement Core decision still pending explicit Owner approval.
+
+## Planner technical acceptance — Pass 436 (Relay 57fc0d88, 2026-12-30)
+
+Planner technically accepted Pass 436 (commit 35640764) on reported evidence; Owner acceptance remains separate. Preserved: the Overstock/Waste/Dispatch scope corrections are justified; the documented legacy NULL-org exception and the Overstock browser-coverage limitation (tile element not rendered for seeded profiles; provider+feed evidence) stand. Before/after counts and the disposable-only migration-002 staged-DB evidence are preserved above. The assigned dashboard scoping increment (Passes 434-436) is complete; do not repeat completed qualification.

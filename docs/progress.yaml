@@ -501,7 +501,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 435 technically accepted by Planner (Relay ac7ba17b, aacf9e29); Owner pending; legacy NULL-org interim explicitly preserved. Pass 436 complete technically: Overstock/Waste/Dispatch tile+feed reads scoped in ProductionKpiReadService (six reads, metric definitions unchanged); disposable exact per-actor evidence (overstock A3/B2/U1, waste A10/B9/U2, dispatch items A2/2/0 B1/1/1 U0/1/0, tile==feed, 375px overflow 0); suites bootstrap 35/35, r12 PASS, leader-intake 188/188, hub 144/144, gates PASS. Technical acceptance pending Planner review; Owner pending. Evidence: docs/active/ROADMAP-DASHBOARD-WIDGETS.md Pass 436.'
+  next_action: 'Dashboard scoping increment COMPLETE and technically accepted by Planner (Relay 57fc0d88, 35640764); Owner acceptance pending separately. Legacy NULL-org interim and Overstock browser-coverage limitation preserved. Do not repeat completed qualification. Next job selection per Relay 57fc0d88 returned separately.'
   provenance:
     derived_from: []
   extensions:
@@ -1573,7 +1573,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  next_action: 'PROPOSED slice (Relay 57fc0d88 return, awaiting Planner assignment): OH-PHPSTAN-BASELINE-01 - regenerate phpstan-baseline.neon via vendor/bin/phpstan analyse --generate-baseline and commit the regenerated baseline only. Evidence: composer analyse (CI) exits 1 from 12 stale entries for 6 nonexistent paths (moved SBAIO modules + deleted Core seed service + removed ProductCreationService) masking a malformed count-without-path catch-all entry (count 1315) and ~331 drifted errors; regenerated baseline verified to yield phpstan [OK] No errors exit 0 in a throwaway test (2452 errors baselined, diff confined to phpstan-baseline.neon). No production code, Core, schema or permission changes. Acceptance: composer analyse exit 0, diff limited to baseline file, bootstrap-loading 35/35 unchanged.'
   provenance:
     derived_from: []
   extensions:
