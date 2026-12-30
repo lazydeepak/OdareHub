@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 499: Owner acceptance/authorization boundaries recorded (register OWNER-INST-20261230-ACCEPTANCE-BOUNDARIES + AGENTS.md). Migration 008 slice closed under agreed scope/authorization - no separate Owner acceptance sought for that routine detail (supersedes Pass 498 pending phrasing for the slice; job-level Owner acceptance for overall outcome unchanged). 009 persistent + live grants remain separately gated; no other statuses changed. No DB actions taken.'
+  next_action: 'Pass 503 AUTHORIZED EXECUTING: standing Owner instruction (Pass 499) + Planner determination recorded (OWNER-REC-20261230-MIG009) - additive 009 on odarehub_demo is within accepted blind-count scope, no further approval requested. Isolated-dir runner for 009 only after fresh verified backup + restore test; stop on any failed precondition. 008 already applied/accepted; grants/Core/deployment remain separately gated.'
   provenance:
     derived_from: []
   extensions:
@@ -2750,6 +2750,12 @@ resolved_owner_decisions:
   recorded_at: "2026-12-30"
   scope: "Ask Owner acceptance for meaningful delivered outcomes (completed user-facing workflow, functional result, UI/UX); ask Owner authorization before major architectural changes, Core edits, new subsystems, or work outside agreed scope. Migration 008 closeout needs no separate Owner acceptance (agreed multi-line delivery + separately authorized); do not infer authorization for 009, grants, deployment or unrelated scope; do not automatically mark unrelated jobs fully accepted."
   execution_record: "AGENTS.md Planner-Worker agreement section; docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 499"
+- id: OWNER-REC-20261230-MIG009
+  statement: "Owner standing instruction (Pass 499): routine in-scope details do not need Owner acceptance/authorization requests; reserve Owner authorization for major architectural changes, Core edits, new subsystems and out-of-scope work"
+  recorded_at: "2026-12-30"
+  scope: "odarehub_demo @127.0.0.1:3306; migration 009_stock_count_blind.sql ONLY via governed runner against isolated directory after fresh verified backup with tested restoration; Planner determination: additive demo migration within accepted blind-count scope (Passes 492/494)"
+  context: "Planner decision relay Pass 503 applying the standing instruction; Pass 481 covered 001-007 and Pass 497 covered 008 only - neither is expanded by this record; dispatch probe preserved failure stays closed (Pass 502)"
+  execution_record: "docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 503"
 technical_debt: []
 decisions: []
 extensions:

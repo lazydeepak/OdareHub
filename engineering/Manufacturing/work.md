@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 503 Migration 009 rollout AUTHORIZED (009-only, isolated-dir runner)
+
+- Basis recorded before DB contact: Owner standing instruction (Pass 499 boundaries) + Planner determination that additive 009 on odarehub_demo is within accepted blind-count scope (Passes 492/494); no further approval request. Scope: 009 only via isolated dir, fresh backup + restore test first, stop on precondition failure. Executing.
+
 ## 2026-12-30 — Pass 499 Owner acceptance/authorization boundaries recorded
 
 - Owner instruction recorded in register (OWNER-INST-20261230-ACCEPTANCE-BOUNDARIES) + root AGENTS.md: routine in-scope details verified as technical acceptance without Owner closeouts; Owner acceptance for meaningful delivered outcomes, Owner authorization for major/architectural/Core/out-of-scope work.
