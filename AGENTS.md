@@ -85,6 +85,31 @@ eligible work exists, record the exact blocker and release condition
 instead of inventing work. Operational detail remains in
 `docs/worker-operating-guide.md`.
 
+Joint post-implementation audit (Pass 505): a Worker completion report is
+evidence, not proof. Before implementation, Planner and Worker agree
+explicitly on objective, scope, exclusions, acceptance evidence, and
+stop conditions; without that agreement — or with required authority
+missing — only read-only investigation proceeds. After implementation,
+the Planner independently inspects the delivery against the agreed
+criteria. For user-facing UI/UX, both Planner and Worker must inspect
+the rendered experience, not just source or test output, across the
+agreed workflows and relevant viewport sizes/states, and record what
+each verified and any limitations. Discuss discrepancies and close
+bounded defects before technical acceptance; if the Planner cannot
+access a usable rendered preview, the visual audit is not complete and
+the work must not go to Owner review. Technical acceptance requires the
+agreed criteria to pass and this joint audit to conclude the result is
+ready.
+
+Owner review (Pass 505): only after joint verification, prepare a
+concise Owner review package for meaningful user-facing outcomes,
+including a usable preview/access path, what to inspect, acceptance
+criteria, and known limitations. Do not ask the Owner to review internal
+implementation details, migrations, routine tests, or incomplete UI,
+and do not repeatedly report Owner acceptance as an action item while
+the Owner cannot inspect the result. Owner acceptance is the Owner's
+decision; never infer or record it automatically.
+
 Before requesting Owner acceptance, verify the complete user goal
 through real backend wiring, usable UI/UX, end-to-end behavior and
 failure handling. A worker-level (technical) acceptance claim without

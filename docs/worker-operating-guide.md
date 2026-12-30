@@ -111,7 +111,9 @@ criteria and records what is accepted, returned for correction, or deferred.
 Worker-reported completion, verified behavior, Planner acceptance, and
 production readiness are separate claims. Record durable evidence or handoff
 state in the appropriate [active brief](active/README.md) or owner record when
-authorized.
+authorized. For user-facing UI/UX, apply the joint rendered-experience
+audit and Owner-review packaging rules in root `AGENTS.md` before
+seeking Owner review.
 
 If blocked, identify what is missing: evidence, feasibility, a dependency,
 environment access, or Owner authorization. Investigate permitted alternatives.
