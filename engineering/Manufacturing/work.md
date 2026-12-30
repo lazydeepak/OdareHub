@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 462 Slice-1 stock transfers implemented (disposable-qualified)
+
+- Ledger-owned stock_transfers (single-product): migration 004 + guarded ensureSchema; StockTransferService createDraft/post with product-lock atomic paired OUT/IN legs under (StockTransfers, id, OUT|IN) identities, per-location sufficiency checked in-lock, org alignment for product/locations/actor, Unlocated->named put-away allowed, named->NULL + same-location denied, replay idempotent. Admin transfers page/create/post under existing requireAdmin+CSRF (en/ja/ne).
+- Disposable probe ledger-transfer 13/13 PASS (success balances, replay no-op, insufficient atomic denial, deactivated-destination rollback with zero legs, put-away, capture denials, foreign actor post denied). Regressions: location-foundation + receipt-stock suites PASS, bootstrap 35/35, composer analyse exit 0 (routes baseline counts router 22->28/view 6->7 same inherited pattern). No persistent/live application, reversal, counting, or Core changes.
+
 ## 2026-12-30 — Pass 461 Bounded verification: multi-line receipts + deactivated-location reversal
 
 - Disposable probe section 8: multi-line receipts on different products/locations preserve distinct (ProcurementReceipts, receipt_id, IN) movements with exact per-product per-location balances; reversal after deactivating the receipt location still compensates OUT to the ORIGINAL location resolved from the IN movement (receipt-field tamper cannot redirect), re-cancel adds nothing, new capture into inactive location still denied.

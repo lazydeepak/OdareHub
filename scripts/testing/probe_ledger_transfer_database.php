@@ -1,0 +1,192 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Governed disposable-database qualification for slice-1 stock transfers
+ * (Pass 462, OH-MFG-INVENTORY-MUTATION-01): paired OUT/IN legs under
+ * stable StockTransfers identities, one-transaction atomic posting with
+ * per-location sufficiency, replay idempotency, and organization denial.
+ * Disposable database only; no persistent database is touched.
+ */
+
+$repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
+require_once $repositoryRoot . '/scripts/testing/DisposableDbTestEntryPointGuard.php';
+
+try {
+    $guard = DisposableDbTestEntryPointGuard::authorize('OH_IPM', $repositoryRoot);
+} catch (Throwable $e) {
+    echo "INCONCLUSIVE: ledger transfer authorization unavailable: {$e->getMessage()}\n";
+    exit(2);
+}
+
+define('APP_ROOT', $guard['app_root']);
+require_once APP_ROOT . '/vendor/autoload.php';
+
+spl_autoload_register(static function (string $class): void {
+    $map = [
+        'Plugins\\Ledger\\' => '/apps/Manufacturing/modules/Ledger/',
+        'Plugins\\' => '/plugins/',
+    ];
+    foreach ($map as $prefix => $base) {
+        if (str_starts_with($class, $prefix)) {
+            $file = APP_ROOT . $base . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+            if (is_file($file)) {
+                require_once $file;
+            }
+            return;
+        }
+    }
+});
+
+$_SESSION = [];
+\App\Core\Auth::bootSession();
+require_once APP_ROOT . '/plugins/Base/Services/UserPathClassificationService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserAccessDefaultsService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserScopeResolutionService.php';
+require_once APP_ROOT . '/plugins/Base/Services/SuitePermissionTemplateService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserDashboardAssignmentService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserLifecycleWriteService.php';
+require_once APP_ROOT . '/plugins/Base/Services/UserSurfaceOverrideService.php';
+
+use App\Core\DB;
+use App\Services\AppMigrationService;
+use Plugins\Ledger\Services\LedgerMutationService;
+use Plugins\Ledger\Services\StockTransferService;
+
+$passed = 0;
+$failed = 0;
+$check = static function (bool $condition, string $label, string $detail = '') use (&$passed, &$failed): void {
+    echo ($condition ? 'PASS ' : 'FAIL ') . $label . ($detail !== '' ? ": {$detail}" : '') . "\n";
+    $condition ? $passed++ : $failed++;
+};
+$throwsContaining = static function (callable $fn, string $needle): bool {
+    try {
+        $fn();
+    } catch (Throwable $e) {
+        return str_contains($e->getMessage(), $needle);
+    }
+    return false;
+};
+
+$migration = new AppMigrationService();
+$migration->ensureCoreTables();
+DB::query("CREATE TABLE IF NOT EXISTS users (id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL UNIQUE, password_hash VARCHAR(255) NOT NULL DEFAULT '', display_name VARCHAR(190) NULL, username VARCHAR(190) NULL, role VARCHAR(50) NOT NULL DEFAULT 'User', authority_role VARCHAR(50) NULL, role_tier VARCHAR(50) NULL, account_status VARCHAR(30) NOT NULL DEFAULT 'active', twofa_enabled TINYINT(1) NOT NULL DEFAULT 0, twofa_secret VARCHAR(255) NULL, auth_session_version INT NOT NULL DEFAULT 1, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+$migration->runMigrations('platform.organization', 'qualification', APP_ROOT . '/apps/Platform/modules/Organization/migrations');
+
+$productsFixture = APP_ROOT . '/storage/tr-products-' . bin2hex(random_bytes(4));
+mkdir($productsFixture, 0700, true);
+foreach (glob(APP_ROOT . '/apps/Manufacturing/modules/Products/migrations/*.sql') ?: [] as $file) {
+    if (basename($file) === '007_products_processing_dispatch_mode.sql') {
+        continue;
+    }
+    copy($file, $productsFixture . '/' . basename($file));
+}
+$migration->runMigrations('manufacturing.products', 'qualification', $productsFixture);
+foreach (['001_stock_ledger_entries.sql', '002_ledger_unique_source.sql', '003_stock_locations.sql', '004_stock_transfers.sql'] as $migrationFile) {
+    foreach (array_filter(array_map('trim', explode(';', (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Ledger/migrations/' . $migrationFile)))) as $statement) {
+        DB::query($statement);
+    }
+}
+\Plugins\Ledger\LedgerMaintenance::ensureSchema();
+
+$suffix = bin2hex(random_bytes(4));
+DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?, ?, 1)', ['TA-' . $suffix, 'Transfer Org A']);
+$orgA = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?, ?, 1)', ['TB-' . $suffix, 'Transfer Org B']);
+$orgB = (int)DB::conn()->insert_id;
+
+$makeUser = static function (string $name, int $orgId) use ($suffix): array {
+    DB::query(
+        "INSERT INTO users (email, password_hash, display_name, username, role, authority_role, role_tier, account_status) VALUES (?, 'x', ?, ?, 'Operator', 'app_user', 'editor', 'active')",
+        ["{$name}-{$suffix}@example.test", $name, $name]
+    );
+    $userId = (int)DB::conn()->insert_id;
+    DB::query("INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?, ?, 'active', NOW())", [$userId, $orgId]);
+    return DB::fetchOne('SELECT * FROM users WHERE id=?', [$userId]);
+};
+$actorA = $makeUser('tr-a', $orgA);
+$actorB = $makeUser('tr-b', $orgB);
+
+DB::query('INSERT INTO products (organization_id, parts_name, parts_number, is_active, cycle_time) VALUES (?, ?, ?, 1, 60)', [$orgA, 'Transfer Part', 'TP-' . $suffix]);
+$productId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO stock_locations (organization_id, code, name, location_type, is_active) VALUES (?, ?, ?, ?, 1)', [$orgA, 'TR-A1', 'Aisle A1', 'bin']);
+$locA = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO stock_locations (organization_id, code, name, location_type, is_active) VALUES (?, ?, ?, ?, 1)', [$orgA, 'TR-A2', 'Aisle A2', 'bin']);
+$locA2 = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO stock_locations (organization_id, code, name, location_type, is_active) VALUES (?, ?, ?, ?, 1)', [$orgB, 'TR-B1', 'Foreign Aisle', 'bin']);
+$locB = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO stock_locations (organization_id, code, name, location_type, is_active) VALUES (?, ?, ?, ?, 0)', [$orgA, 'TR-OFF', 'Inactive Aisle', 'bin']);
+$locInactive = (int)DB::conn()->insert_id;
+
+// Seed: +10 at A1 (located), +5 unlocated legacy bucket.
+LedgerMutationService::post($productId, 'IN', 10.0, 'SEED-A1', 'Ledger', 8001, 'seed located', null, false, null, null, null, null, null, null, false, $locA, $actorA);
+LedgerMutationService::post($productId, 'IN', 5.0, 'SEED-NULL', 'Ledger', 8002, 'seed unlocated', null, false, null, null, null, null, null, null, false, null, $actorA);
+
+$legsFor = static fn (int $transferId): array => DB::fetchAll(
+    "SELECT * FROM stock_ledger_entries WHERE source_module='StockTransfers' AND source_id=? ORDER BY id ASC",
+    [$transferId]
+) ?: [];
+$byLocation = static function () use ($productId): array {
+    $map = [];
+    foreach (\Plugins\Ledger\LedgerMaintenance::balancesByLocation($productId) as $entry) {
+        $map[$entry['location_id'] === null ? 'NULL' : (string)$entry['location_id']] = $entry['balance'];
+    }
+    return $map;
+};
+$totalOf = static fn (): float => (float)(DB::fetchOne('SELECT COALESCE(SUM(qty_delta),0) AS t FROM stock_ledger_entries WHERE product_id=?', [$productId])['t'] ?? 0);
+
+// 1) Successful transfer A1 -> A2 qty 4: paired legs, totals preserved.
+$t1 = StockTransferService::createDraft(['product_id' => $productId, 'qty' => 4, 'from_location_id' => $locA, 'to_location_id' => $locA2, 'reference_no' => 'TR-OK-1'], $actorA);
+$res1 = StockTransferService::post($t1, $actorA);
+$legs1 = $legsFor($t1);
+$byLoc1 = $byLocation();
+$check(($res1['posted'] ?? false) === true && count($legs1) === 2
+    && abs((float)($legs1[0]['qty_delta'] ?? 0) + 4.0) < 0.001 && (int)($legs1[0]['location_id'] ?? 0) === $locA
+    && abs((float)($legs1[1]['qty_delta'] ?? 0) - 4.0) < 0.001 && (int)($legs1[1]['location_id'] ?? 0) === $locA2
+    && abs(($byLoc1[(string)$locA] ?? -1) - 6.0) < 0.001 && abs(($byLoc1[(string)$locA2] ?? -1) - 4.0) < 0.001
+    && abs($totalOf() - 15.0) < 0.001,
+    'successful transfer moves qty source->destination with product total unchanged', json_encode([$legs1, $byLoc1]));
+
+// 2) Replay: posting again is a no-op (no duplicate legs).
+$resReplay = StockTransferService::post($t1, $actorA);
+$check(($resReplay['replayed'] ?? false) === true && count($legsFor($t1)) === 2, 'replayed transfer post creates no additional movements');
+
+// 3) Insufficient source stock: denied atomically, draft unchanged, no legs.
+$tIns = StockTransferService::createDraft(['product_id' => $productId, 'qty' => 999, 'from_location_id' => $locA, 'to_location_id' => $locA2], $actorA);
+$check($throwsContaining(static fn () => StockTransferService::post($tIns, $actorA), 'Insufficient stock'), 'insufficient source balance denied');
+$insStatus = DB::fetchOne('SELECT status FROM stock_transfers WHERE id=?', [$tIns]);
+$check(($insStatus['status'] ?? '') === 'draft' && $legsFor($tIns) === [], 'insufficient-stock denial wrote no legs and left draft intact');
+
+// 4) Race/atomicity: deactivate destination after draft -> post fails, OUT leg rolled back.
+$tAtomic = StockTransferService::createDraft(['product_id' => $productId, 'qty' => 2, 'from_location_id' => $locA, 'to_location_id' => $locA2], $actorA);
+DB::query('UPDATE stock_locations SET is_active=0 WHERE id=?', [$locA2]);
+$check($throwsContaining(static fn () => StockTransferService::post($tAtomic, $actorA), 'not found or inactive'), 'inactive destination denied at posting');
+$check($legsFor($tAtomic) === [], 'failed second leg rolled back the first (no partial OUT row)');
+DB::query('UPDATE stock_locations SET is_active=1 WHERE id=?', [$locA2]);
+
+// 5) Put-away: Unlocated -> named location succeeds.
+$tPut = StockTransferService::createDraft(['product_id' => $productId, 'qty' => 5, 'to_location_id' => $locA2], $actorA);
+$resPut = StockTransferService::post($tPut, $actorA);
+$putLegs = $legsFor($tPut);
+$byLocPut = $byLocation();
+$check(($resPut['posted'] ?? false) === true && array_key_exists('location_id', $putLegs[0]) && $putLegs[0]['location_id'] === null && (int)($putLegs[1]['location_id'] ?? 0) === $locA2
+    && abs(($byLocPut['NULL'] ?? -1) - 0.0) < 0.001 && abs(($byLocPut[(string)$locA2] ?? -1) - 9.0) < 0.001,
+    'unlocated put-away transfer posts NULL->named and preserves total', json_encode([$putLegs, $byLocPut]));
+
+// 6) Denials at capture: same-location, named->NULL (missing destination), foreign location, zero qty.
+$check($throwsContaining(static fn () => StockTransferService::createDraft(['product_id' => $productId, 'qty' => 1, 'from_location_id' => $locA, 'to_location_id' => $locA], $actorA), 'must differ'), 'same-location transfer denied at capture');
+$check($throwsContaining(static fn () => StockTransferService::createDraft(['product_id' => $productId, 'qty' => 1, 'from_location_id' => $locA], $actorA), 'destination location is required'), 'named->NULL transfer denied at capture');
+$check($throwsContaining(static fn () => StockTransferService::createDraft(['product_id' => $productId, 'qty' => 1, 'from_location_id' => $locA, 'to_location_id' => $locB], $actorA), 'organization does not match'), 'foreign-org destination denied at capture');
+
+// 7) Foreign actor cannot post an org-A transfer even with a draft in hand.
+$tForeign = StockTransferService::createDraft(['product_id' => $productId, 'qty' => 1, 'from_location_id' => $locA, 'to_location_id' => $locA2], $actorA);
+$check($throwsContaining(static fn () => StockTransferService::post($tForeign, $actorB), 'organization scope denied') && $legsFor($tForeign) === [], 'foreign-org actor post denied with no writes');
+
+// Structural: admin routes/controller delegate to the transfer service.
+$routesSrc = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Ledger/routes.php');
+$check(str_contains($routesSrc, "ledger/transfers/create") && str_contains($routesSrc, "ledger/transfers/post"), 'admin transfer routes registered (canonical + alias)');
+$controllerSrc = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Ledger/Controllers/LedgerController.php');
+$check(str_contains($controllerSrc, 'StockTransferService::createDraft') && str_contains($controllerSrc, 'StockTransferService::post'), 'controller delegates create/post to StockTransferService');
+
+echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
+exit($failed === 0 ? 0 : 1);

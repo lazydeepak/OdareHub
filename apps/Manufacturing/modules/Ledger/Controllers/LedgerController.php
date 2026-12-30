@@ -372,6 +372,65 @@ final class LedgerController
     }
 
     /**
+     * Transfer documents (Pass 462 slice 1): existing Ledger administrator
+     * access only (routes requireAdmin + CSRF); posting itself is atomic
+     * in StockTransferService under the product lock.
+     */
+    public static function transfersPage(View $view): void
+    {
+        LedgerMaintenance::ensureSchema();
+
+        $view->render('Ledger::transfers.php', [
+            'pageTitle' => 'Stock Transfers',
+            'transfers' => DB::fetchAll(
+                "SELECT t.*, p.parts_name, p.parts_number,
+                        fl.code AS from_code, tl.code AS to_code
+                 FROM stock_transfers t
+                 INNER JOIN products p ON p.id = t.product_id
+                 LEFT JOIN stock_locations fl ON fl.id = t.from_location_id
+                 INNER JOIN stock_locations tl ON tl.id = t.to_location_id
+                 ORDER BY t.id DESC LIMIT 200"
+            ) ?: [],
+            'products' => self::products(),
+            'locations' => self::locations(),
+            'flash' => self::pullFlash('ok'),
+            'error' => self::pullFlash('err'),
+        ]);
+    }
+
+    public static function createTransfer(array $input): void
+    {
+        LedgerMaintenance::ensureSchema();
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockTransferService.php';
+        try {
+            $actor = \App\Core\Auth::user();
+            if (!is_array($actor)) {
+                throw new \RuntimeException('Stock transfers require an authenticated actor.');
+            }
+            \Plugins\Ledger\Services\StockTransferService::createDraft($input, $actor);
+            self::flash('ok', 'Stock transfer draft created.');
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+        }
+    }
+
+    public static function postTransfer(int $transferId): void
+    {
+        LedgerMaintenance::ensureSchema();
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockTransferService.php';
+        try {
+            $actor = \App\Core\Auth::user();
+            if (!is_array($actor)) {
+                throw new \RuntimeException('Stock transfers require an authenticated actor.');
+            }
+            $result = \Plugins\Ledger\Services\StockTransferService::post($transferId, $actor);
+            self::flash('ok', ($result['replayed'] ?? false) ? 'Stock transfer already posted.' : 'Stock transfer posted.');
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+        }
+    }
+
+    /**
      * Location master management (Pass 459): existing Ledger administrator
      * surfaces only (routes requireAdmin + CSRF). Locations are
      * organization-scoped master data; creation validates a real

@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 461 bounded verification complete: multi-line distinct movements PASS, deactivated-location reversal PASS (explicit allowInactiveLocation opt-in for compensating reversal only; placements still denied). Receipt-stock probe 19 PASS, analyse exit 0. Transfer slice DESIGN recorded (paired OUT/IN legs, atomic one-tx posting, per-location sufficiency, reversal document identities) awaiting Planner agreement. No persistent/live changes.'
+  next_action: 'Slice-1 transfers implemented + disposable-qualified (Pass 462): stock_transfers document, atomic paired OUT/IN legs under StockTransfers identities with in-lock per-location sufficiency, admin-only surface; probe ledger-transfer 13/13 PASS, receipt/location suites PASS, analyse exit 0. Technical acceptance pending Planner review; Owner pending. Reversal documents, confined-operator creation, multi-line/bulk, required-location rollout and cycle counting remain separately staged; no persistent application.'
   provenance:
     derived_from: []
   extensions:

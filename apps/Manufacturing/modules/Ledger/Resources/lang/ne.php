@@ -28,4 +28,9 @@ return [
     'location_activate' => 'सक्रिय बनाउनुहोस्',
     'location_deactivate' => 'निष्क्रिय बनाउनुहोस्',
     'create_location' => 'स्थान सिर्जना गर्नुहोस्',
+    'stock_transfers_title' => 'स्टक स्थानान्तरण',
+    'transfer_from_location' => 'बाटको स्थान',
+    'transfer_to_location' => 'सम्मको स्थान',
+    'create_transfer' => 'स्थानान्तरण सिर्जना गर्नुहोस्',
+    'post_transfer' => 'स्थानान्तरण पोस्ट गर्नुहोस्',
 ];

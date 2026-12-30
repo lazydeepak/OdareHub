@@ -92,6 +92,42 @@ $setStockLocationActive = function () {
 $router->post('/apps/manufacturing/ledger/locations/status', $setStockLocationActive);
 $router->post('/ledger/locations/status', $setStockLocationActive); // compatibility alias for existing forms; canonical route above
 
+$renderStockTransfers = function () use ($view) {
+	Auth::requireAdmin();
+	Auth::bootSession();
+	LedgerController::transfersPage($view);
+	return null;
+};
+$router->get('/apps/manufacturing/ledger/transfers', $renderStockTransfers);
+$router->get('/ledger/transfers', function () { // compatibility alias redirect to canonical
+	$query = $_SERVER['QUERY_STRING'] ?? '';
+	$target = '/apps/manufacturing/ledger/transfers' . ($query !== '' ? ('?' . $query) : '');
+	header('Location: ' . $target, true, 302);
+	exit;
+});
+
+$createStockTransfer = function () {
+	Auth::requireAdmin();
+	Auth::bootSession();
+	Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+	LedgerController::createTransfer($_POST);
+	header('Location: /apps/manufacturing/ledger/transfers');
+	exit;
+};
+$router->post('/apps/manufacturing/ledger/transfers/create', $createStockTransfer);
+$router->post('/ledger/transfers/create', $createStockTransfer); // compatibility alias for existing forms; canonical route above
+
+$postStockTransfer = function () {
+	Auth::requireAdmin();
+	Auth::bootSession();
+	Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+	LedgerController::postTransfer((int)($_POST['transfer_id'] ?? 0));
+	header('Location: /apps/manufacturing/ledger/transfers');
+	exit;
+};
+$router->post('/apps/manufacturing/ledger/transfers/post', $postStockTransfer);
+$router->post('/ledger/transfers/post', $postStockTransfer); // compatibility alias for existing forms; canonical route above
+
 $router->post('/apps/manufacturing/ledger/reconcile/repair', $repairLedgerProduct);
 $router->post('/ledger/reconcile/repair', $repairLedgerProduct); // compatibility alias for existing forms; canonical route above
 

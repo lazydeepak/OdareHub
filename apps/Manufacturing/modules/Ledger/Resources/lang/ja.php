@@ -28,4 +28,9 @@ return [
     'location_activate' => '有効化',
     'location_deactivate' => '無効化',
     'create_location' => '保管場所を作成',
+    'stock_transfers_title' => '在庫移動',
+    'transfer_from_location' => '移動元ロケーション',
+    'transfer_to_location' => '移動先ロケーション',
+    'create_transfer' => '移動を作成',
+    'post_transfer' => '移動を確定',
 ];

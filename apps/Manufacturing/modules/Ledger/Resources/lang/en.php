@@ -85,4 +85,9 @@ return [
     'location_activate' => 'Activate',
     'location_deactivate' => 'Deactivate',
     'create_location' => 'Create Location',
+    'stock_transfers_title' => 'Stock Transfers',
+    'transfer_from_location' => 'From Location',
+    'transfer_to_location' => 'To Location',
+    'create_transfer' => 'Create Transfer',
+    'post_transfer' => 'Post Transfer',
 ];
