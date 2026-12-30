@@ -123,6 +123,26 @@ the complete user goal through real backend wiring, usable UI/UX,
 end-to-end behavior and failure handling. Record the relevant
 verification evidence in `docs/progress.yaml`.
 
+Authority and exchange discipline (Pass 508): Distinguish standing
+permission, specific authorization, technical agreement and project
+decision. Check scope, exclusions, conditions, validity and recipient
+role in the canonical register before acting. Agreement does not grant
+authority. A missing context slice does not stop independent eligible
+work. Mark the affected claim unverified or request the specific record
+or output needed, then continue work that does not depend on it.
+Planner decides and communicates the technical verdict. Worker records
+it in the canonical register and relevant native record. Planner
+verifies the updated record before treating closeout as complete. If
+five substantive Worker exchanges attempting to resolve the same
+blocker produce no progress, summarize attempts and evidence, preserve
+verified work, and escalate or remain explicitly blocked. Status-only
+messages and acknowledgments do not count as attempts. For a HOLD,
+record the exact job and scope, cause and evidence, urgency and impact,
+dependencies, actual deadline or none, release condition, and decision
+owner. Continue independent eligible agreed work or state that the
+queue is idle. Do not expand authority or resume held work without
+release evidence.
+
 ## Engineering Workspace Working Rule
 
 Before doing meaningful workspace-related work, read the workspace files:
