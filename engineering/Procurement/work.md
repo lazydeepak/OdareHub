@@ -1,5 +1,14 @@
 # Procurement — Work
 
+## 2026-12-30 — Pass 483 Required receipt location implemented (creation-only, product-org-keyed)
+
+- createReceipt: resolves line product server-side; org-owned product + missing location rejected pre-insert; named location must also match product org (PO-org check unchanged); NULL-org products + no-line/no-product preserved; missing product row preserved as-is (reported case, not reclassified). Posting/reversal untouched (NULL drafts grandfathered).
+- Disposable receipt-stock probe extended (29 checks in its RESULTS group, SUITE PASS): owned missing received/posted denied zero effects, legacy NULL-org unlocated preserved, no-line no-stock, mismatch denied, grandfather draft posts NULL. Transfer/cycle-count suites PASS, phpunit 472/2792, analyse exit 0, gates PASS. No form change (form has no line/product context; server authoritative). Claimed pending review.
+
+## 2026-12-30 — Pass 483 IN PROGRESS required receipt location (product-org-keyed, creation-only)
+
+- Implementing agreed bounded rule in createReceipt: org-owned line product requires named location at creation (existing PO-org/activity validation reused + product-org consistency for named ops); NULL-org products stay NULL-only legacy; no-line/no-product exempt; existing NULL drafts grandfathered at posting; reversals unchanged. No schema/backfill/Core changes. Disposable probe extension + suites to verify.
+
 ## 2026-12-30 — Pass 482 Required-location rollout DESIGN (receipt paths inspected, no changes)
 
 - Cross-owner design input recorded in Manufacturing inventory brief Pass 482: receipt create/post/reverse all funnel through ProcurementOverviewService with optional location validated against PO org at creation and product org at Ledger posting; NULL-org PO/product receipts cannot take named locations today.

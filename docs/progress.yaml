@@ -2058,11 +2058,64 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 481 reconciliation TECHNICALLY ACCEPTED by Planner (Relay e2aed421, 33e08802; distinct from disposable acceptances; Owner pending, no new DB authorization). Unit/CI job statuses corrected to technically_accepted. Pass 482 required-location DESIGN recorded in brief: recommended product-org-keyed creation enforcement (no schema change, legacy NULL paths/drafts grandfathered, reversals unchanged, code-only rollback); alternatives global (unsafe)/org-flag (bigger) rejected. Awaiting Planner-Worker agreement on keying + grandfathering decisions before any implementation proposal.'
+  next_action: 'Pass 481 reconciliation TECHNICALLY ACCEPTED (Relay e2aed421); Owner pending. Pass 483 required-location rule implemented under OH-MFG-RECEIPT-LOCATION-REQUIRED-01 (claimed, disposable-qualified). Persistent warehouse schema live on odarehub_demo (history reconciled Pass 481); required-location enforcement is code-only at receipt creation, no further DB operations authorized/pending here.'
   provenance:
     derived_from: []
   extensions:
     migration: drive-import-2026-12-25
+- id: OH-MFG-RECEIPT-LOCATION-REQUIRED-01
+  milestone: null
+  title: "Require stock location for new receipts of organization-owned products"
+  objective: "Require a named stock location for newly created receipts whose resolved PO-line product is organization-owned, preserving legacy NULL-org/no-product workflows and historical balances"
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on:
+  - id: OH-MFG-INVENTORY-MUTATION-01
+    min_level: technically_accepted
+    kind: hard
+  authorization:
+    ref: Relay 92f29196 Planner-Worker agreement (Pass 483)
+    text: "Bounded implementation in existing Procurement receipt creation path only; creation-time product-org-keyed enforcement; grandfather existing NULL drafts; no schema changes, backfill, grants, Core changes, persistent writes or deployment"
+    scope_in:
+    - apps/Procurement/Services/ProcurementOverviewService.php
+    - Existing Procurement receipt controller/view/localization only if needed
+    - Existing disposable receipt-stock probe
+    scope_out: []
+  acceptance:
+    criteria:
+    - Owned product + missing location rejected with zero receipt/ledger rows (received and directly-posted creation)
+    - Owned product + valid PO-org location accepted and posts located stock movement
+    - Foreign/inactive/mismatched locations rejected with zero effects
+    - Legacy NULL-org product + NULL location preserved; no-line/no-product receipt posts no stock
+    - Existing NULL-location draft remains postable; located/unlocated reversals preserve original movement location
+    - Receipt-stock, transfer and cycle-count disposable probes PASS; PHPStan exit 0; progress check ok
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: measured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - OH_TEST_ONLY=procurement-receipt-stock bash scripts/testing/run_business_integrity_regression.sh
+  - composer analyse
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-MFG-INVENTORY-MUTATION-01.md
+    history: null
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'IMPLEMENTED + disposable-qualified (Pass 483): product-org-keyed creation-time location requirement in createReceipt (owned product missing location denied pre-insert; named must match PO + product org; NULL-org/no-line/missing-product preserved; NULL drafts grandfathered). Probe procurement-receipt-stock SUITE PASS incl new cases; transfer/cycle-count PASS; phpunit 472/2792; analyse exit 0. Claimed pending Planner technical review; Owner acceptance separate. Missing-product-row case reported in brief, not expanded.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-MFG-DISPATCH-EXECUTE-01
   milestone: OH-IPM-LIFECYCLE
   title: Physical dispatch execution (exactly-once posting)

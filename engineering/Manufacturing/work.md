@@ -1,5 +1,13 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 483 Required-location implementation complete (claimed, disposable-qualified)
+
+- OH-MFG-RECEIPT-LOCATION-REQUIRED-01 implemented in Procurement receipt creation (product-org-keyed, creation-only); receipt-stock SUITE PASS incl. new cases, transfer/cycle-count PASS, analyse exit 0. No persistent/schema/data changes. Awaiting technical review; Owner separate.
+
+## 2026-12-30 — Pass 483 Required-location implementation agreement recorded
+
+- OH-MFG-RECEIPT-LOCATION-REQUIRED-01 bounded job recorded in register/brief before implementation (product-org-keyed, creation-only, grandfather drafts, no schema/backfill). Implementation in Procurement receipt path; disposable verification only.
+
 ## 2026-12-30 — Pass 482 Pass 481 reconciliation TECHNICALLY ACCEPTED; required-location design recorded
 
 - Planner accepted 33e08802 reconciliation slice (Relay e2aed421; checksums + pre/post JSON independently compared; live execution not repeated by Planner). Distinct from earlier disposable acceptances; incident history preserved; Owner pending; no new DB authorization implied. Unit/CI register statuses corrected claimed->technically_accepted.

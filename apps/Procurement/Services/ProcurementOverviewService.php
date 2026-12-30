@@ -1977,6 +1977,27 @@ final class ProcurementOverviewService
                 }
             }
 
+            // Required-location rule (Pass 483): a receipt whose PO line
+            // resolves to an organization-owned product must name a stock
+            // location at creation. Product identity is resolved from the
+            // validated line server-side, never from client input. Legacy
+            // NULL-org products and no-line/no-product receipts keep the
+            // existing NULL (Unlocated) behavior; enforcement is at
+            // creation only, so pre-existing NULL drafts remain postable.
+            $resolvedProductId = $poLineId !== null ? self::receiptLineProductId($poLineId) : 0;
+            $resolvedProductOrganizationId = null;
+            $hasResolvedProductRow = false;
+            if ($resolvedProductId > 0) {
+                $resolvedProductRow = DB::fetchOne('SELECT organization_id FROM products WHERE id=? LIMIT 1', [$resolvedProductId]);
+                if (is_array($resolvedProductRow)) {
+                    $hasResolvedProductRow = true;
+                    $resolvedProductOrganizationId = self::toPositiveInt($resolvedProductRow['organization_id'] ?? null);
+                }
+            }
+            if ($locationId === null && $hasResolvedProductRow && $resolvedProductOrganizationId !== null) {
+                throw new \InvalidArgumentException('Stock location is required for organization-owned products.');
+            }
+
             if ($locationId !== null) {
                 if (DB::fetchOne("SHOW TABLES LIKE 'stock_locations'") === null) {
                     throw new \RuntimeException('Stock locations are unavailable.');
@@ -1988,6 +2009,9 @@ final class ProcurementOverviewService
                 $poOrganizationId = self::purchaseOrderOrganizationId($poId);
                 if ($poOrganizationId === null || (int)($location['organization_id'] ?? 0) !== $poOrganizationId) {
                     throw new \RuntimeException('Stock location organization does not match the purchase order organization.');
+                }
+                if ($hasResolvedProductRow && $resolvedProductOrganizationId !== null && (int)($location['organization_id'] ?? 0) !== $resolvedProductOrganizationId) {
+                    throw new \RuntimeException('Stock location organization does not match the product organization.');
                 }
             }
 

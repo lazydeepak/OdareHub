@@ -192,14 +192,76 @@ $inactiveThrew = $throwsMsg(static fn () => ProcurementOverviewService::createRe
 ], (string)$locActorA['email']), 'not found or inactive');
 $check($inactiveThrew, 'inactive location capture refused');
 
-// 7c) Legacy unlocated receipt on the owned PO still posts/reverses in the NULL bucket.
-ProcurementOverviewService::createReceipt([
-    'po_id' => $poLocId, 'po_line_id' => $poLocLineId, 'received_qty' => 3,
-    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'posted', 'note' => 'probe unlocated owned receipt',
-], (string)$locActorA['email']);
-$unlocatedReceipt = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe unlocated owned receipt' ORDER BY id DESC LIMIT 1", [$poLocId]);
+// 7c) Pass 483: pre-existing NULL-location draft (direct fixture, as created
+// before the rule) remains postable and lands in the NULL bucket.
+DB::query(
+    "INSERT INTO procurement_receipts (receipt_ref, po_id, po_line_id, location_id, received_qty, receipt_date, receipt_status, note, created_by) VALUES (?, ?, ?, NULL, 3, ?, 'received', 'probe grandfathered draft', ?)",
+    ['RCV-GF-' . $suffix, $poLocId, $poLocLineId, date('Y-m-d'), (string)$locActorA['email']]
+);
+$unlocatedReceipt = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe grandfathered draft' ORDER BY id DESC LIMIT 1", [$poLocId]);
+ProcurementOverviewService::setReceiptStatus((int)$unlocatedReceipt['id'], 'posted', (string)$locActorA['email'], 'probe grandfathered post');
 $unlocatedLedger = $ledgerFor((int)$unlocatedReceipt['id']);
-$check(count($unlocatedLedger) === 1 && array_key_exists('location_id', $unlocatedLedger[0]) && $unlocatedLedger[0]['location_id'] === null, 'unlocated receipt on owned PO posts to NULL bucket (legacy compatible)', json_encode($unlocatedLedger));
+$check(count($unlocatedLedger) === 1 && array_key_exists('location_id', $unlocatedLedger[0]) && $unlocatedLedger[0]['location_id'] === null, 'grandfathered NULL-location draft still posts to NULL bucket', json_encode($unlocatedLedger));
+
+// 7d) Pass 483 required-location rule at creation.
+$ownedLedgerBefore = (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM stock_ledger_entries WHERE product_id=?', [$ownedProductId])['c'] ?? 0);
+$missingReceivedThrew = $throwsMsg(static fn () => ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $poLocLineId, 'received_qty' => 1,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'received', 'note' => 'probe owned missing location received',
+], (string)$locActorA['email']), 'Stock location is required');
+$missingReceivedRow = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe owned missing location received'", [$poLocId]);
+$check($missingReceivedThrew && $missingReceivedRow === null, 'owned product + missing location (received) rejected with zero receipt rows');
+$missingPostedThrew = $throwsMsg(static fn () => ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $poLocLineId, 'received_qty' => 1,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'posted', 'note' => 'probe owned missing location posted',
+], (string)$locActorA['email']), 'Stock location is required');
+$missingPostedRow = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe owned missing location posted'", [$poLocId]);
+$ownedLedgerAfter = (int)(DB::fetchOne('SELECT COUNT(*) AS c FROM stock_ledger_entries WHERE product_id=?', [$ownedProductId])['c'] ?? 0);
+$check($missingPostedThrew && $missingPostedRow === null && $ownedLedgerAfter === $ownedLedgerBefore, 'owned product + missing location (directly posted) rejected with zero receipt/stock effects');
+
+// Legacy NULL-org product: NULL location remains permitted and posts unlocated.
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id, is_active) VALUES (?,?,NULL,1)', ['Legacy Part', 'LG-' . $suffix]);
+$legacyProductId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO procurement_purchase_order_lines (po_id, product_id, ordered_qty, unit_price, line_status) VALUES (?,?,100,1,?)', [$poLocId, $legacyProductId, 'open']);
+$legacyLineId = (int)DB::conn()->insert_id;
+ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $legacyLineId, 'received_qty' => 2,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'posted', 'note' => 'probe legacy null-org receipt',
+], (string)$locActorA['email']);
+$legacyReceipt = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe legacy null-org receipt' ORDER BY id DESC LIMIT 1", [$poLocId]);
+$legacyLedger = $ledgerFor((int)$legacyReceipt['id']);
+$check(count($legacyLedger) === 1 && array_key_exists('location_id', $legacyLedger[0]) && $legacyLedger[0]['location_id'] === null, 'legacy NULL-org product + NULL location preserves unlocated posting', json_encode($legacyLedger));
+
+// No-line receipt on the owned PO: exempt, procurement-only, no stock movement.
+ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'received_qty' => 5,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'received', 'note' => 'probe no-line owned receipt',
+], (string)$locActorA['email']);
+$noLineReceipt = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe no-line owned receipt' ORDER BY id DESC LIMIT 1", [$poLocId]);
+$check(is_array($noLineReceipt) && $ledgerFor((int)$noLineReceipt['id']) === [], 'no-line receipt on owned PO accepted with no stock movement');
+
+// Product/PO organization mismatch with a named PO-org location: rejected at creation.
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id, is_active) VALUES (?,?,?,1)', ['Foreign Part', 'FP-' . $suffix, $orgB]);
+$foreignProductId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO procurement_purchase_order_lines (po_id, product_id, ordered_qty, unit_price, line_status) VALUES (?,?,100,1,?)', [$poLocId, $foreignProductId, 'open']);
+$mismatchLineId = (int)DB::conn()->insert_id;
+$mismatchThrew = $throwsMsg(static fn () => ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $mismatchLineId, 'received_qty' => 1, 'location_id' => $locAId,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'received', 'note' => 'probe product-po mismatch',
+], (string)$locActorA['email']), 'does not match the product organization');
+$mismatchRow = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe product-po mismatch'", [$poLocId]);
+$check($mismatchThrew && $mismatchRow === null, 'product/PO organization mismatch with named location rejected at creation with zero rows');
+
+// Missing referenced product row: existing no-product behavior preserved
+// (reported case — not classified as a legitimate NULL-org product).
+DB::query('INSERT INTO procurement_purchase_order_lines (po_id, product_id, ordered_qty, unit_price, line_status) VALUES (?,?,100,1,?)', [$poLocId, 999999, 'open']);
+$missingProductLineId = (int)DB::conn()->insert_id;
+ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $missingProductLineId, 'received_qty' => 1,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'received', 'note' => 'probe missing product receipt',
+], (string)$locActorA['email']);
+$missingProductReceipt = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe missing product receipt' ORDER BY id DESC LIMIT 1", [$poLocId]);
+$check(is_array($missingProductReceipt) && $ledgerFor((int)$missingProductReceipt['id']) === [], 'missing referenced product row preserves existing no-product creation behavior (reported case)');
 $byLoc = [];
 foreach (\Plugins\Ledger\LedgerMaintenance::balancesByLocation($ownedProductId) as $entry) {
     $byLoc[$entry['location_id'] === null ? 'NULL' : (string)$entry['location_id']] = $entry['balance'];
