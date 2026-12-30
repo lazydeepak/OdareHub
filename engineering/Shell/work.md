@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 429 Dispatch closeout + next-job selection
+
+- Planner Relay b1eb609c technically accepts OH-MFG-DISPATCH-MUTATION-01 on Pass 428 evidence (commit 98f2513f); Owner acceptance remains separate. Brief status updated; pre-existing probe form-render $this fatal preserved as documented baseline (identical without the change). Partial execution, post-execution reversal, and operator capability-grant provisioning remain separate Owner decisions. Next eligible job selected: OH-KPI-SCOPE-UNIFICATION remainder (displays browser items + canonical alias//u-navigation verification) — release condition already met by the Pass 420/422-proven disposable Playwright pattern; awaits Planner assignment, not started here.
+
 ## 2026-12-30 — Pass 428 Dispatch mutation assessment (OH-MFG-DISPATCH-MUTATION-01)
 
 - Assessment recorded in docs/active/OH-MFG-DISPATCH-MUTATION-01.md: confined dispatch preparation/release/execution already satisfy the seven-point contract via governed Manufacturing services (Shell routes only add pipeline/CSRF/scope gates and delegate). One owning-layer correction landed in Manufacturing DispatchEntriesController::delete (refuse Ready/Partial/Dispatched deletion). No Shell code changes; no duplicate execution service built.

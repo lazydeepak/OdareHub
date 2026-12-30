@@ -427,7 +427,7 @@ jobs:
   - reason: Decision-gated (OH-AUTO4-MFG-002 seven-point contract).
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'Assessed Pass 428: existing governed preparation/release/execution services satisfy the OH-AUTO4-MFG-002 seven-point contract (evidence matrix in brief); one bypass corrected (admin delete of Ready/Dispatched now refused). Technical closure recommended to Planner; Owner acceptance separate. Remaining enablement items (capability grant provisioning, partial-quantity execution, post-execution reversal) are Owner decisions, not implementation gaps.'
+  next_action: 'Technically accepted by Planner (Relay b1eb609c) on Pass 428 evidence (commit 98f2513f); Owner acceptance pending separately. Remaining enablement items are Owner decisions, not implementation gaps: capability-grant provisioning for real operators, partial-quantity execution semantics, post-execution reversal design. Pre-existing probe form-render failure preserved as baseline. Next selection: OH-KPI-SCOPE-UNIFICATION remainder (displays/canonical-alias//u-navigation browser verification) — see closeout report Pass 429.'
   provenance:
     derived_from: []
   extensions: {}

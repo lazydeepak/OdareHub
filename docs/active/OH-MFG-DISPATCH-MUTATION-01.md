@@ -1,6 +1,6 @@
 # OH-MFG-DISPATCH-MUTATION-01 — Assessment brief
 
-Status: **Assessed Pass 428 (2026-12-30): existing governed implementation satisfies the job criteria; one demonstrated bypass (admin delete) corrected. Technical closure recommended to Planner; Owner acceptance remains separate.**
+Status: **Technically accepted by Planner (Relay `b1eb609c`, 2026-12-30; evidence Pass 428, commit `98f2513f`). Owner acceptance remains separate/pending.** Pre-existing failure preserved as documented: `probe_dispatch_release_authority` later form-render section fatals on `$this` context (identical on unmodified baseline) — unrelated to the delete-guard correction. Partial execution, post-execution reversal, and operator grant provisioning remain separate Owner decisions (see Remaining boundaries).
 
 Authority: standing delegation `OWNER-DELEGATION-20261228T172053Z` (verified in register). The register blocker (“Decision-gated OH-AUTO4-MFG-002 seven-point contract; release: Owner decision recorded”) predates the governed implementation passes (192–194, 217, 220, 286, 319) that built preparation/release/execution inside DispatchEntries — this assessment maps that contract to current code instead of rebuilding anything.
 
