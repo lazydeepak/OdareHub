@@ -1,5 +1,10 @@
 # Procurement — Work
 
+## 2026-12-30 — Pass 482 Required-location rollout DESIGN (receipt paths inspected, no changes)
+
+- Cross-owner design input recorded in Manufacturing inventory brief Pass 482: receipt create/post/reverse all funnel through ProcurementOverviewService with optional location validated against PO org at creation and product org at Ledger posting; NULL-org PO/product receipts cannot take named locations today.
+- Recommended future scope (needs separate agreement): creation-time requirement keyed on org-owned line product, reusing existing validation; NULL-org/no-product receipts exempt; pre-existing NULL drafts grandfathered at posting; no backfill/schema/Core changes. No Procurement code changed in this pass.
+
 ## 2026-12-30 — Pass 460 Optional receiving location capture implemented (disposable-qualified)
 
 - Additive migration 20261230_000003 (nullable procurement_receipts.location_id, no cross-app FK) + guarded ensureSchema column; createReceipt validates optional location (active + PO-org match) inside its transaction before insert; postReceiptToStock threads receipt location + authenticated actor into LedgerMutationService within the existing posting transaction; reverseReceiptStock resolves location from the original IN ledger movement so receipt-field tampering cannot redirect reversal. Admin receipt form gains org-filtered optional location select (en/ja/ne).

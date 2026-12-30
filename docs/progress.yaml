@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 481 EXECUTED (claimed, awaiting technical review; Owner separate): authorization recorded pre-execution (0f691c4a, OWNER-REC-20261230-RECONCILIATION). Fresh backup verified+restore-tested (sha256 420c5886..afb92, 124/124, session-temp not committed). Governed runner on odarehub_demo applied exactly 001/002/003/004/005/007 (no 006, checksums match, applied_at 2026-12-30 18:08:24); unrelated records unchanged 17->17, counts/sums/NULL identical, nullable deviation preserved, zero mutations. Rollback ref in brief. Evidence: evidence/pass473-incident/481-*. Proposed next job: required-location rollout bounded DESIGN (Planner-Worker agreement before implementation).'
+  next_action: 'Pass 481 reconciliation TECHNICALLY ACCEPTED by Planner (Relay e2aed421, 33e08802; distinct from disposable acceptances; Owner pending, no new DB authorization). Unit/CI job statuses corrected to technically_accepted. Pass 482 required-location DESIGN recorded in brief: recommended product-org-keyed creation enforcement (no schema change, legacy NULL paths/drafts grandfathered, reversals unchanged, code-only rollback); alternatives global (unsafe)/org-flag (bigger) rejected. Awaiting Planner-Worker agreement on keying + grandfathering decisions before any implementation proposal.'
   provenance:
     derived_from: []
   extensions:
@@ -2415,7 +2415,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Unit baseline repair (Cloud CI phpunit gate)
   objective: Restore the unit suite to green after intentional refactors left stale test wiring (extracted-service requires, LocalizationService locale path, Studio analytics migration, operatorViews profile-signal contract) without changing product behavior or adding suppressions
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2462,7 +2462,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: Cloud workflow push control (docs-ignore, cancel superseded, manual quick scope)
   objective: Apply the same CI run controls as Bot BOT-CI-PUSH-CONTROL-01 to the Cloud workflow without weakening push/PR validation or the deploy gate
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order

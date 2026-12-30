@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 482 Pass 481 reconciliation TECHNICALLY ACCEPTED; required-location design recorded
+
+- Planner accepted 33e08802 reconciliation slice (Relay e2aed421; checksums + pre/post JSON independently compared; live execution not repeated by Planner). Distinct from earlier disposable acceptances; incident history preserved; Owner pending; no new DB authorization implied. Unit/CI register statuses corrected claimed->technically_accepted.
+- Required-location DESIGN (brief Pass 482, design only): inspected create/post/reverse/form paths. Recommended product-org-keyed creation enforcement (named location required iff line product is org-owned), no schema change, legacy NULL-org/draft grandfathering, reversals unchanged, code-only rollback. Alternatives global (unsafe) / org-flag (bigger) rejected for now. Awaiting Planner-Worker agreement; no implementation.
+
 ## 2026-12-30 — Pass 481 Governed reconciliation EXECUTED on odarehub_demo (evidence handoff)
 
 - Authorization committed first (0f691c4a): Owner exact statement + Planner contextual scope (Relay d25def50). Preconditions read-only PASS: target odarehub_demo, exactly six migration files, zero ledger history rows (17 unrelated), sums sha 20c3b199.
