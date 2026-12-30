@@ -1690,7 +1690,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Live browser acceptance COMPLETE (Pass 452): assigned render, schema-pending unavailable, denied state, sidebar assigned-only all verified in disposable Playwright env; Shell allowlist defect (hospitality token) fixed with sbaio-precedent guard. Suites hospitality-probes 32/32, bootstrap 35/35, composer analyse exit 0. Technical acceptance pending Planner review; Owner pending. Evidence: plan section 11.'
+  next_action: 'Live browser acceptance COMPLETE and technically accepted by Planner (Relay be47858f, 082dbdc8); Owner acceptance pending separately. Assigned-only sidebar visibility + permission-denial evidence preserved. No further qualification assigned under this plan.'
   provenance:
     derived_from: []
   extensions:
@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'TECHNICALLY ACCEPTED (Planner Pass 158) on reproduced evidence (delegation 12/12, schema 20/20, variants B 22/22 / A 22/1 identical retained digest baseline; bounded fresh-transaction retry + rollback safety + replay/resubmission distinction re-checked in code). Owner acceptance pending (separate). Decision D persistent execution excluded; dispatch-execute dependency level met as fact only, execution remains NO-GO pending its own contract/authorization.'
+  next_action: 'Pass 453 implemented: Ledger rebuild/reconcile dispatch eligibility aligned with governed execution (executed entries only) + retained-source sums in expected balance; probe extended Draft case PASS, source-boundary PASS, analyse exit 0. Pre-existing ledger-rebuild-atomicity fixture failure identical on baseline (recorded). Remaining warehouse decisions: location/bin model and count-based cycle-count workflow (design/schema decisions, not started). Technical acceptance pending Planner review; Owner pending.'
   provenance:
     derived_from: []
   extensions:

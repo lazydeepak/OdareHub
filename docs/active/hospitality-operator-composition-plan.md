@@ -267,3 +267,7 @@ Disposable staged Playwright env (fresh staged root + disposable MySQL + browser
 **Defect found and fixed (Shell-owned):** the Hospitality sidebar section never rendered for assigned users because `hospitality` was missing from `OperatorLayerSidebarService::OPERATOR_VIEW_KEYS` (the static allowlist behind `normalizeOperatorViews`), so the contributed item was filtered out even though the focus route resolved. Fix: added `hospitality` to the allowlist (following the existing `sbaio` precedent) plus the matching profile-nav assigned-app guard. Post-fix browser verification: Hospitality section + “Hospitality Focus” link appear for both hospitality-assigned fixture users (granted and view-denied — the denied user lands on the forbidden message with no data), and remain absent for the manufacturing-only operator.
 
 Suites: `hospitality-probes` SUITE PASS (32/32 groups); served-bootstrap-loading 35/35 PASS; `composer analyse` exit 0; operator-confinement + business-module-contract gates PASS. Records: this plan's section 9 live-render items are now checked; authenticated browser smoke is no longer deferred for this plan. Technical acceptance pending Planner review; Owner acceptance separate.
+
+## Planner technical acceptance — Pass 452 (Relay be47858f, 2026-12-30)
+
+Planner technically accepted Pass 452 (commit 082dbdc8) on reported evidence; Owner acceptance remains separate. Preserved: the sidebar correction is justified; assigned-only visibility and permission-denial evidence stand as recorded in the Pass 452 table.

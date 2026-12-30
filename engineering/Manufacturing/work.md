@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 453 Ledger rebuild/reconcile dispatch eligibility aligned with governed execution
+
+- Warehouse capability inventory: receiving (procurement receipts -> ledger IN), movements/traceability (stock_ledger_entries + retry-safe mutation service), picking/dispatch (preparation/release/execution governed chain), manual adjustments + rebuild/repair admin surfaces all pre-exist; no location/bin model exists anywhere (separate design decision).
+- Demonstrated defect corrected in Ledger-owned code: rebuildFromSources/rebuildForProduct synthesized DISPATCH_OUT for every dispatch entry regardless of status (Draft/Ready/Hold fabricate stock-out on admin rebuild), and reconcile expected-balance counted all dispatch entries as out while ignoring retained manual/receipt inflows (false variances repair could never clear). Fix: executed-only eligibility (dispatch/completion statuses, column-guarded) in both rebuild paths via shared helper; reconcile expected uses same eligibility + retained-source sums.
+- Qualification: extended global-rebuild probe with Draft-exclusion case SUITE PASS; ledger-source-boundary PASS; ledger-rebuild-atomicity fails identically pre/post (pre-existing fixture duplicate-key failure, stash A/B verified); bootstrap 35/35, composer analyse exit 0, gates PASS. No schema/Core/permission changes.
+
 ## 2026-12-30 — Pass 449 Two-token dispatch execution authority implemented
 
 - Manifest declares manufacturing.dispatch.execution; DispatchExecutionService default authority now requires BOTH release and execution capabilities (each can()+explicit-grant), distinct denial reasons; release/org/assignment/audit/idempotency unchanged. AclPolicy resolution verified: registry unions DB-seeded manifest permissions (AppRuntimeRegistryService sync) and explicit ctx grants resolve directly, so no Core registration genuinely required (exact diff not submitted; fallback recorded in brief).

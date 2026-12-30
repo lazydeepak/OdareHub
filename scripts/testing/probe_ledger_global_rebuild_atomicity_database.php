@@ -178,5 +178,13 @@ $check(($countsBoot2['production'] ?? -1) === 0 && ($countsBoot2['dispatch'] ?? 
 $check($syncedRows($productU) !== [] && DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE id=?', [$manualId]) !== null,
     'unrelated product + manual entries intact throughout');
 
+// 7. Pass 453: Draft dispatch entries are never rebuild-synced as stock-out.
+DB::query("INSERT INTO dispatch_entries (product_id, dispatch_date, dispatchable_qty, dispatch_status, completion_status, source_type) VALUES (?,?,?,'Draft','draft','in_house')", [$productA, date('Y-m-d'), 7]);
+$draftDispatchId = (int)DB::conn()->insert_id;
+$countsBoot3 = \Plugins\Ledger\LedgerMaintenance::rebuildFromSources(false);
+$draftSync = DB::fetchOne("SELECT id FROM stock_ledger_entries WHERE source_module='DispatchEntries' AND source_id=?", [$draftDispatchId]);
+$check(($countsBoot3['dispatch'] ?? -1) === 0 && $draftSync === null,
+    'Draft dispatch entry produces no DISPATCH_OUT row on rebuild (executed-only eligibility)', json_encode($countsBoot3));
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

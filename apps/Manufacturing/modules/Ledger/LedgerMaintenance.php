@@ -69,6 +69,24 @@ final class LedgerMaintenance
     }
 
     /**
+     * Whether a dispatch entry represents completed physical execution
+     * (the only state live governed posting recognizes): executed
+     * dispatch statuses, or legacy completed completion state. Draft,
+     * Ready, and Hold entries have posted no stock and must never be
+     * rebuild-synced as DISPATCH_OUT (Pass 453).
+     *
+     * @param array<string,mixed> $entry
+     */
+    private static function isExecutedDispatchEntry(array $entry): bool
+    {
+        $status = strtolower(trim((string)($entry['dispatch_status'] ?? '')));
+        if (in_array($status, ['dispatched', 'completed', 'delivered', 'closed'], true)) {
+            return true;
+        }
+        return strtolower(trim((string)($entry['completion_status'] ?? ''))) === 'completed';
+    }
+
+    /**
      * Rebuild synced ledger entries from production/dispatch/QC/QR sources.
      *
      * With $resetSyncedEntries, synced rows are deleted and rebuilt inside
@@ -143,12 +161,14 @@ final class LedgerMaintenance
             }
 
             if (DB::fetchOne("SHOW TABLES LIKE 'dispatch_entries'") !== null) {
-                $entries = DB::fetchAll("SELECT id, product_id, dispatchable_qty, remarks FROM dispatch_entries ORDER BY id ASC");
+                $hasCompletionStatus = DB::fetchOne("SHOW COLUMNS FROM dispatch_entries LIKE 'completion_status'") !== null;
+                $completionSelect = $hasCompletionStatus ? 'completion_status' : "'' AS completion_status";
+                $entries = DB::fetchAll("SELECT id, product_id, dispatchable_qty, remarks, dispatch_status, {$completionSelect} FROM dispatch_entries ORDER BY id ASC");
                 foreach ($entries as $entry) {
                     $entryId = (int)($entry['id'] ?? 0);
                     $productId = (int)($entry['product_id'] ?? 0);
                     $dispatchQty = (float)($entry['dispatchable_qty'] ?? 0);
-                    if ($entryId <= 0 || $productId <= 0 || $dispatchQty <= 0) {
+                    if ($entryId <= 0 || $productId <= 0 || $dispatchQty <= 0 || !self::isExecutedDispatchEntry($entry)) {
                         continue;
                     }
                     $exists = DB::fetchOne('SELECT id FROM stock_ledger_entries WHERE source_module=? AND source_id=? AND movement_type=? LIMIT 1 FOR UPDATE', ['DispatchEntries', $entryId, 'DISPATCH_OUT']);
@@ -329,11 +349,13 @@ final class LedgerMaintenance
             }
 
             if (DB::fetchOne("SHOW TABLES LIKE 'dispatch_entries'") !== null) {
-                $entries = DB::fetchAll("SELECT id, dispatchable_qty, remarks FROM dispatch_entries WHERE product_id=? ORDER BY id ASC", [$productId]);
+                $hasCompletionStatus = DB::fetchOne("SHOW COLUMNS FROM dispatch_entries LIKE 'completion_status'") !== null;
+                $completionSelect = $hasCompletionStatus ? 'completion_status' : "'' AS completion_status";
+                $entries = DB::fetchAll("SELECT id, dispatchable_qty, remarks, dispatch_status, {$completionSelect} FROM dispatch_entries WHERE product_id=? ORDER BY id ASC", [$productId]);
                 foreach ($entries as $entry) {
                     $entryId = (int)($entry['id'] ?? 0);
                     $dispatchQty = (float)($entry['dispatchable_qty'] ?? 0);
-                    if ($entryId <= 0 || $dispatchQty <= 0) {
+                    if ($entryId <= 0 || $dispatchQty <= 0 || !self::isExecutedDispatchEntry($entry)) {
                         continue;
                     }
                     DB::query(

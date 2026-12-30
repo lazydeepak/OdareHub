@@ -97,6 +97,24 @@ final class LedgerController
         LedgerMaintenance::ensureSchema();
         $mismatchesOnly = (int)($_GET['mismatches_only'] ?? 0) === 1;
 
+        // Expected balance mirrors governed posting semantics (Pass 453):
+        // dispatch counts only executed entries (never Draft/Ready/Hold,
+        // which post no stock), and retained sources the rebuild never
+        // deletes (manual Ledger + ProcurementReceipts inflows) are part
+        // of the expected balance instead of reading as false variance.
+        $hasCompletionStatus = DB::fetchOne("SHOW TABLES LIKE 'dispatch_entries'") !== null
+            && DB::fetchOne("SHOW COLUMNS FROM dispatch_entries LIKE 'completion_status'") !== null;
+        $dispatchExecutedSql = $hasCompletionStatus
+            ? "LOWER(dispatch_status) IN ('dispatched','completed','delivered','closed') OR LOWER(completion_status) = 'completed'"
+            : "LOWER(dispatch_status) IN ('dispatched','completed','delivered','closed')";
+        $expectedSql = "(
+                    COALESCE(prod.production_in, 0)
+                    - COALESCE(dispatch.dispatch_out, 0)
+                    - COALESCE(qc.qc_out, 0)
+                    + COALESCE(qr.qr_delta, 0)
+                    + COALESCE(retained.retained_delta, 0)
+                )";
+
         $rows = DB::fetchAll(
             "SELECT
                 p.id,
@@ -107,19 +125,10 @@ final class LedgerController
                 COALESCE(dispatch.dispatch_out, 0) AS dispatch_out,
                 COALESCE(qc.qc_out, 0) AS qc_out,
                 COALESCE(qr.qr_delta, 0) AS qr_delta,
+                COALESCE(retained.retained_delta, 0) AS retained_delta,
+                {$expectedSql} AS expected_balance,
                 (
-                    COALESCE(prod.production_in, 0)
-                    - COALESCE(dispatch.dispatch_out, 0)
-                    - COALESCE(qc.qc_out, 0)
-                    + COALESCE(qr.qr_delta, 0)
-                ) AS expected_balance,
-                (
-                    COALESCE(ledger.balance, 0) - (
-                        COALESCE(prod.production_in, 0)
-                        - COALESCE(dispatch.dispatch_out, 0)
-                        - COALESCE(qc.qc_out, 0)
-                        + COALESCE(qr.qr_delta, 0)
-                    )
+                    COALESCE(ledger.balance, 0) - {$expectedSql}
                 ) AS variance
             FROM products p
             LEFT JOIN (
@@ -133,7 +142,7 @@ final class LedgerController
                 GROUP BY product_id
             ) prod ON prod.product_id = p.id
             LEFT JOIN (
-                SELECT product_id, SUM(dispatchable_qty) AS dispatch_out
+                SELECT product_id, SUM(CASE WHEN {$dispatchExecutedSql} THEN dispatchable_qty ELSE 0 END) AS dispatch_out
                 FROM dispatch_entries
                 GROUP BY product_id
             ) dispatch ON dispatch.product_id = p.id
@@ -152,14 +161,15 @@ final class LedgerController
                 FROM qr_stock_updates
                 GROUP BY product_id
             ) qr ON qr.product_id = p.id
+            LEFT JOIN (
+                SELECT product_id, SUM(qty_delta) AS retained_delta
+                FROM stock_ledger_entries
+                WHERE source_module NOT IN ('ProductionEntries', 'DispatchEntries', 'QCEntries', 'QRCode')
+                GROUP BY product_id
+            ) retained ON retained.product_id = p.id
             WHERE p.is_active = 1
             ORDER BY ABS(
-                COALESCE(ledger.balance, 0) - (
-                    COALESCE(prod.production_in, 0)
-                    - COALESCE(dispatch.dispatch_out, 0)
-                    - COALESCE(qc.qc_out, 0)
-                    + COALESCE(qr.qr_delta, 0)
-                )
+                COALESCE(ledger.balance, 0) - {$expectedSql}
             ) DESC, p.parts_name ASC"
         );
 
