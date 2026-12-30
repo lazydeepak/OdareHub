@@ -128,6 +128,59 @@ $postStockTransfer = function () {
 $router->post('/apps/manufacturing/ledger/transfers/post', $postStockTransfer);
 $router->post('/ledger/transfers/post', $postStockTransfer); // compatibility alias for existing forms; canonical route above
 
+$renderStockCounts = function () use ($view) {
+	Auth::requireAdmin();
+	Auth::bootSession();
+	LedgerController::countsPage($view);
+	return null;
+};
+$router->get('/apps/manufacturing/ledger/counts', $renderStockCounts);
+$router->get('/ledger/counts', function () { // compatibility alias redirect to canonical
+	$query = $_SERVER['QUERY_STRING'] ?? '';
+	$target = '/apps/manufacturing/ledger/counts' . ($query !== '' ? ('?' . $query) : '');
+	header('Location: ' . $target, true, 302);
+	exit;
+});
+
+$createStockCount = function () {
+	Auth::requireAdmin();
+	Auth::bootSession();
+	Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+	LedgerController::createCount($_POST);
+	header('Location: /apps/manufacturing/ledger/counts');
+	exit;
+};
+$router->post('/apps/manufacturing/ledger/counts/create', $createStockCount);
+$router->post('/ledger/counts/create', $createStockCount); // compatibility alias for existing forms; canonical route above
+
+$countTransition = static function (string $action) {
+	return function () use ($action) {
+		Auth::requireAdmin();
+		Auth::bootSession();
+		Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+		$countId = (int)($_POST['count_id'] ?? 0);
+		LedgerController::countTransition($action, $countId);
+		header('Location: /apps/manufacturing/ledger/counts?count_id=' . $countId);
+		exit;
+	};
+};
+foreach (['start', 'submit', 'approve', 'reject', 'post', 'cancel'] as $countAction) {
+	$router->post('/apps/manufacturing/ledger/counts/' . $countAction, $countTransition($countAction));
+	$router->post('/ledger/counts/' . $countAction, $countTransition($countAction)); // compatibility alias for existing forms; canonical route above
+}
+
+$captureStockCountLine = function () {
+	Auth::requireAdmin();
+	Auth::bootSession();
+	Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+	$countId = (int)($_POST['count_id'] ?? 0);
+	LedgerController::captureCountLine($countId, (int)($_POST['product_id'] ?? 0), (float)($_POST['counted_qty'] ?? 0));
+	header('Location: /apps/manufacturing/ledger/counts?count_id=' . $countId);
+	exit;
+};
+$router->post('/apps/manufacturing/ledger/counts/capture', $captureStockCountLine);
+$router->post('/ledger/counts/capture', $captureStockCountLine); // compatibility alias for existing forms; canonical route above
+
 $router->post('/apps/manufacturing/ledger/reconcile/repair', $repairLedgerProduct);
 $router->post('/ledger/reconcile/repair', $repairLedgerProduct); // compatibility alias for existing forms; canonical route above
 

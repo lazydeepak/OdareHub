@@ -1,5 +1,15 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 464 Cycle counting slice 1 implemented (admin-only, disposable-qualified)
+
+- Schema: migration 005 stock_counts/stock_count_lines (org/product/location scopes, status machine, frozen expected + per-line snapshot_ledger_max_id watermarks) + guarded ensureSchema. StockCountService: start locks products ascending and freezes scoped expected/watermarks; capture (incl. zero-balance line creation); submit requires all lines counted; approve maker≠approver; post maker≠poster (approver may post), stale watermark anywhere rejects whole posting (fail-closed recount), varied lines post one ADJUST each via LedgerMutationService under (StockCounts,line_id,ADJUST) in one tx, replay no-op, zero-variance lines skip. NULL location = explicit Unlocated bucket throughout.
+- Admin Ledger surfaces (counts create/start/capture/submit/approve/reject/post/cancel) under existing requireAdmin+CSRF, en/ja/ne labels. No tokens provisioned/declarated this slice (manufacturing.stock_count.count/.approve recorded for later named-holder authorization).
+- Disposable probe ledger-cycle-count 11/11 PASS (freeze, maker denials, exact varied-line posting, replay, stale atomic rejection, foreign denials, NULL-bucket exactness); location-foundation/transfer/receipt-stock suites PASS, bootstrap 35/35, composer analyse exit 0 (routes baseline counts router 28->36/view 7->8 same inherited pattern), gates PASS. No persistent/live changes.
+
+## 2026-12-30 — Pass 464 IN PROGRESS cycle counting slice 1 (admin-only, disposable-qualified)
+
+- Implementing stock_counts/stock_count_lines with frozen per-line snapshots (expected qty + scoped ledger max-id watermark under product locks), capture/review/approve/post state machine (maker≠approver/poster, stencil stale rejection, per-line ADJUST idempotency), admin-only Ledger surfaces. Development/disposable only; no persistent application.
+
 ## 2026-12-30 — Pass 461 Final verification: concurrency, lock serialization, unlocated balance, unauthorized HTTP
 
 - Concurrent transfer posts (two child processes, qty 4+4 vs source 6): exactly one wins, loser denied insufficient-stock, source ends at 2 and product total preserved — product-row lock serializes transfers against each other and against other Ledger writers (ledger-writer-locking suite PASS on current tree).

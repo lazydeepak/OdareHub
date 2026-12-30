@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Passes 460-462 technically accepted (Relay 0151d871); Owner pending. Pass 463 cycle-count DESIGN recorded for Planner agreement: stock_counts/lines (org/product/location scopes incl. Unlocated bucket), frozen snapshot + ledger-max-id staleness watermark, maker!=approver/poster, per-line ADJUST posting via LedgerMutationService (StockCounts,line_id,ADJUST) atomic+idempotent. Decisions needed: count/approve tokens+holders, stale policy, admin-only vs confined capture, blind count deferred. Design only - nothing implemented.'
+  next_action: 'Cycle counting slice 1 implemented + disposable-qualified (Pass 464): stock_counts/lines schema, StockCountService state machine (maker!=approver/poster, per-line watermark stale-reject, atomic per-line ADJUST posting), admin-only surfaces; probe ledger-cycle-count 11/11 PASS, adjacent suites PASS, analyse exit 0. Count/approve tokens NOT provisioned (recorded for later named-holder authorization); blind counting, transfers reversal, required-location rollout and persistent application remain separate. Technical acceptance pending Planner review; Owner pending.'
   provenance:
     derived_from: []
   extensions:

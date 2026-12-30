@@ -330,6 +330,9 @@ case "${OH_TEST_ONLY:-}" in
     ledger-transfer)
         run_disposable_probe "ledger-transfer" "OH_IPM" "scripts/testing/probe_ledger_transfer_database.php"
         ;;
+    ledger-cycle-count)
+        run_disposable_probe "ledger-cycle-count" "OH_IPM" "scripts/testing/probe_ledger_cycle_count_database.php"
+        ;;
     lifecycle-decisions)
         run_disposable_probe "lifecycle-decisions" "OH_IPM" "scripts/testing/probe_production_lifecycle_decisions_database.php"
         ;;

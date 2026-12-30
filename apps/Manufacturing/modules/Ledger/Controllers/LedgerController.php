@@ -366,6 +366,96 @@ final class LedgerController
      *
      * @return array<int,array<string,mixed>>
      */
+    /**
+     * Cycle counts (Pass 464 slice 1): existing Ledger administrator access
+     * only (routes requireAdmin + CSRF); maker/approver/poster separation
+     * and stale-snapshot rejection are enforced by StockCountService.
+     */
+    public static function countsPage(View $view): void
+    {
+        LedgerMaintenance::ensureSchema();
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockCountService.php';
+
+        $selectedCountId = (int)($_GET['count_id'] ?? 0);
+        $lines = [];
+        if ($selectedCountId > 0) {
+            $lines = DB::fetchAll(
+                'SELECT l.*, p.parts_name, p.parts_number FROM stock_count_lines l INNER JOIN products p ON p.id = l.product_id WHERE l.count_id=? ORDER BY l.product_id ASC',
+                [$selectedCountId]
+            ) ?: [];
+        }
+
+        $view->render('Ledger::counts.php', [
+            'pageTitle' => 'Stock Counts',
+            'counts' => DB::fetchAll(
+                "SELECT c.*, l.code AS location_code FROM stock_counts c LEFT JOIN stock_locations l ON l.id = c.location_id ORDER BY c.id DESC LIMIT 200"
+            ) ?: [],
+            'lines' => $lines,
+            'selected_count_id' => $selectedCountId,
+            'organizations' => DB::fetchAll('SELECT id, company_code, company_name FROM org_companies WHERE is_active = 1 ORDER BY company_name ASC LIMIT 1000') ?: [],
+            'locations' => self::locations(),
+            'products' => self::products(),
+            'flash' => self::pullFlash('ok'),
+            'error' => self::pullFlash('err'),
+        ]);
+    }
+
+    public static function createCount(array $input): void
+    {
+        LedgerMaintenance::ensureSchema();
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockCountService.php';
+        try {
+            $actor = \App\Core\Auth::user();
+            if (!is_array($actor)) {
+                throw new \RuntimeException('Stock counts require an authenticated actor.');
+            }
+            \Plugins\Ledger\Services\StockCountService::createCount($input, $actor);
+            self::flash('ok', 'Stock count draft created.');
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+        }
+    }
+
+    public static function countTransition(string $action, int $countId): void
+    {
+        LedgerMaintenance::ensureSchema();
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockCountService.php';
+        try {
+            $actor = \App\Core\Auth::user();
+            if (!is_array($actor)) {
+                throw new \RuntimeException('Stock counts require an authenticated actor.');
+            }
+            match ($action) {
+                'start' => \Plugins\Ledger\Services\StockCountService::startCount($countId, $actor),
+                'submit' => \Plugins\Ledger\Services\StockCountService::submitForReview($countId, $actor),
+                'approve' => \Plugins\Ledger\Services\StockCountService::approve($countId, $actor),
+                'reject' => \Plugins\Ledger\Services\StockCountService::reject($countId, $actor, trim((string)($_POST['review_note'] ?? ''))),
+                'post' => \Plugins\Ledger\Services\StockCountService::postCount($countId, $actor),
+                'cancel' => \Plugins\Ledger\Services\StockCountService::cancel($countId, $actor),
+                default => throw new \RuntimeException('Unknown stock count action.'),
+            };
+            self::flash('ok', 'Stock count updated.');
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+        }
+    }
+
+    public static function captureCountLine(int $countId, int $productId, float $countedQty): void
+    {
+        LedgerMaintenance::ensureSchema();
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockCountService.php';
+        try {
+            $actor = \App\Core\Auth::user();
+            if (!is_array($actor)) {
+                throw new \RuntimeException('Stock counts require an authenticated actor.');
+            }
+            \Plugins\Ledger\Services\StockCountService::captureLine($countId, $productId, $countedQty, $actor);
+            self::flash('ok', 'Counted quantity recorded.');
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+        }
+    }
+
     private static function locations(): array
     {
         return DB::fetchAll('SELECT id, organization_id, code, name FROM stock_locations WHERE is_active = 1 ORDER BY organization_id ASC, code ASC LIMIT 1000') ?: [];
