@@ -348,7 +348,7 @@ jobs:
       mutation authority not).'
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'Org predicate + lifecycle guards landed (Pass 425): record mutations require actor membership in the record organization (controller gate, legacy null-org interim documented); terminal/source transition guards in locked service writes; disposable probe procurement-mutation-authority 19/19 PASS. Remaining blocker unchanged: per-action permission mapping needs Owner decision (seed procurement.* grants incl. Core AclPolicy entry + manage/approve action mapping + legacy precedence) — release condition: Owner decision recorded in register. Technical acceptance pending Planner; Owner separate.'
+  next_action: 'Authority contract recorded (Pass 426): action-to-permission matrix + exact proposed Core grant diff in brief/decisions; enforcement blocked on Owner decision (seed procurement grants incl. Core AclPolicy entry, approve=explicit/admin-only, receipts/post level, null-org end-state) — release condition unchanged: Owner decision recorded. NULL-org interim explicit+tested (probe 21/21); concurrency 7/6 baseline classified pre-existing fixture gap, identical pre/post Pass 425. Technical acceptance pending Planner; Owner separate.'
   provenance:
     derived_from: []
   extensions: {}

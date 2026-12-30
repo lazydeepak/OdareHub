@@ -8676,6 +8676,12 @@ Status: Pass 424 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 425 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 426 — Procurement authority contract completion (2026-12-30)
+
+- ACL traced end-to-end (role matrix / profiles / explicit assignment grants / APP_PERMISSION_GRANTS): procurement.* keys resolve today only for platform_admin/admin-role and explicit per-user grants (no procurement grant entry exists in Core), so per-action enforcement without grant seeding would lock out all assignment-only users. No enforcement landed; instead the exact proposed Core diff (assignment grants view+manage, approve deliberately explicit-only), full action-to-permission matrix, legacy NULL-org explicit policy (tested: readers null, approval still succeeds for app-access actors; controller is the single admission boundary — no external service-level mutation callers), and concurrency-baseline classification (identical 7/6 pre/post Pass 425 by stash A/B; missing stock schema in minimal fixture, unrelated) are recorded in the job brief + Procurement decisions. Probe extended to 21/21 PASS (NULL-org cases). Release condition unchanged: Owner decision recorded for grant seeding + mapping + null-org end-state.
+
+Status: Pass 426 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 422 — KPI entry-form browser verification (2026-12-29)
 
 - Relay 909659fb assignment executed read-only in disposable Playwright env (1280x900, bqadmin + bqplanner): fresh production-entry full form shows Timing details collapsed, rejected_qty empty, justified defaults (date today, Day shift, Draft); a server-rejected submit carrying timing values re-renders with the group auto-opened, values retained, and the error banner visible; overflow 0, no fatals in all states. All six criteria PASS with criterion-level evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md; ledger-kpi-entry-form suite PASS. No production code changed; staged env torn down. Technical completion recorded separately from Owner acceptance.

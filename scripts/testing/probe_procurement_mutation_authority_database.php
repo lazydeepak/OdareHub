@@ -180,6 +180,17 @@ $check($throws(static fn () => ProcurementOverviewService::setOrderStatusDirect(
 $row = DB::fetchOne('SELECT po_status FROM procurement_purchase_orders WHERE id=?', [$poCancelledA]);
 $check(($row['po_status'] ?? '') === 'cancelled', 'refused issue leaves cancelled PO unchanged');
 
+// --- Legacy NULL-organization explicit policy ---
+DB::query(
+    'INSERT INTO procurement_requests (organization_id, request_ref, requested_qty, request_status, created_by) VALUES (NULL, ?, 5, ?, ?)',
+    ['REQ-LEGACY-' . $suffix, 'draft', 'fixture']
+);
+$reqLegacyNullOrg = (int)DB::conn()->insert_id;
+$check(ProcurementOverviewService::requestOrganizationId($reqLegacyNullOrg) === null, 'legacy null-org request reader returns null (controller gate skips, app-access governs)');
+ProcurementOverviewService::setRequestStatusDirect($reqLegacyNullOrg, 'approved', $userA['email']);
+$row = DB::fetchOne('SELECT request_status FROM procurement_requests WHERE id=?', [$reqLegacyNullOrg]);
+$check(($row['request_status'] ?? '') === 'approved', 'legacy null-org request remains mutable by app-access holders (documented interim)');
+
 // --- Structural: controller gates every record mutation on record org ---
 $controllerSrc = (string)file_get_contents(APP_ROOT . '/apps/Procurement/Controllers/ProcurementDashboardController.php');
 $check(substr_count($controllerSrc, 'requireRecordOrganizationId(') >= 8, 'all eight record-mutation handlers call the organization predicate', (string)substr_count($controllerSrc, 'requireRecordOrganizationId('));

@@ -34,3 +34,43 @@ Mutation routes (`apps/Procurement/routes.php`): suppliers edit/create, requests
 - Regressions: `procurement-report-acceptance` PASS, `procurement-read-contract` PASS, builder probe 144/144, served-bootstrap-loading 35/35, PHPStan clean on touched files, CS clean, architecture gates (business-app-module contracts, capability ownership, core-lock, Studio boundary) PASS, `progress_tool.py check` PASS.
 - Pre-existing failure, unchanged by this slice (verified by stash A/B on identical disposable env): `probe_procurement_concurrency` reports 7 passed / 6 failed both before and after the changes (concurrent-receipts cases) in the manual OH_PROC environment; it only runs inside the full runner invocation, where it was not re-run here. Recorded as baseline, not introduced by Pass 425.
 - Live denied-account UI verification remains unconfirmed (denied evidence = probe resolver cases + structural wiring; no second authorized account on served demo).
+
+## Authority contract completion (Pass 426, 2026-12-30)
+
+ACL resolution verified in `app/Core/AclPolicy.php`: `can()` resolves via user-dashboard-assignment context — role matrix (platform_admin/admin roles receive all registered permissions incl. DB-seeded `core_app_permissions` for enabled apps), access profiles, explicit per-user assignment `permissions` grants, then `APP_PERMISSION_GRANTS` for assigned apps. **There is no `procurement` entry in `APP_PERMISSION_GRANTS` (grep count 0) and no role-matrix procurement keys**, so today `procurement.view/manage/approve` resolve true only for platform_admin/admin-role users or users with explicit assignment-row permission grants. Regular assignment-only procurement users hold none of the three keys — enforcing manage/approve checks before grant seeding would lock them out of currently-working workflows.
+
+### Action-to-permission matrix (current effective → proposed)
+
+| Action | Current effective authority (verified) | Proposed permission |
+|---|---|---|
+| GET dashboard/requests/orders/receipts/report/export | App access + org admission (+ category access on export) | `procurement.view` |
+| POST suppliers/create, suppliers/edit | App access + CSRF (global master, no org column) | `procurement.manage` |
+| POST requests/create, requests/intake/manufacturing | App access + CSRF + resolved-org membership | `procurement.manage` |
+| POST requests/approve | App access + CSRF + record-org predicate (Pass 425) | `procurement.approve` (explicit/admin only) |
+| POST requests/cancel | App access + CSRF + record-org predicate | `procurement.manage` |
+| POST orders/create, orders/create-from-request | App access + CSRF + linked-request org predicate | `procurement.manage` |
+| POST orders/issue, orders/cancel | App access + CSRF + PO-org predicate + lifecycle guards | `procurement.manage` |
+| POST receipts/create | App access + CSRF + PO-org predicate | `procurement.manage` |
+| POST receipts/post | App access + CSRF + receipt-org predicate (stock effects) | `procurement.manage` (confirm vs approve in Owner decision) |
+
+### Proposed Core diff (recorded, NOT applied — requires Owner authorization)
+
+In `app/Core/AclPolicy.php`, inside `APP_PERMISSION_GRANTS` after the `catalog` entry (CORE-2 precedent):
+
+```php
+'procurement' => [
+    'procurement.view', 'procurement.manage',
+    // procurement.approve deliberately excluded: approval stays
+    // platform_admin/admin-role or explicit per-user grant only.
+],
+```
+
+Follow-on enforcement slice (after the Core grant lands): approve handler requires `AclPolicy::can('procurement.approve', $user)`; other mutation handlers require `AclPolicy::can('procurement.manage', $user)` — both fail-closed redirects with no writes, org predicate unchanged. **Release condition:** Owner decision recorded in the register approving (a) the Core grant diff above, (b) the action mapping incl. receipts/post level, and (c) legacy null-org end-state (backfill vs retire interim).
+
+### Legacy NULL-organization policy (explicit, tested)
+
+Records with `organization_id IS NULL` have no owning organization to enforce: controller gate skips (app access + CSRF govern), mirroring null-org create blocking already present for PO creation (`requireRequestOrganization`). Probe Pass 426: reader returns null for null-org fixture and lifecycle approval still succeeds for an app-access actor — behavior preserved and now explicit. Service-level callers: the only non-controller callers of mutation services are same-app internal flows (PO auto-close, receipt recompute) with the already-gated actor, plus read-only cross-app consumers (Shell operator counts, Manufacturing demand links) — no external mutation bypass exists; the controller remains the single admission boundary, consistent with the existing service/controller split.
+
+### Concurrency baseline classification
+
+`probe_procurement_concurrency` reports 7 passed / 6 failed (concurrent-receipts cases) **identically before and after Pass 425** (stash A/B in the same disposable env) and identically in the manual OH_PROC env. Root cause is fixture provisioning, not authority changes: receipt workers post to stock via `LedgerMutationService` with `product_id=1` lines while the minimal manual DB has no products/stock schema, so both workers roll back. Unrelated to this job's authorization/lifecycle changes (conversion cases pass in both runs). Recorded as a pre-existing fixture gap; fixing it (provision products+ledger schema in that probe or register it where Manufacturing schema is installed) is a separate bounded test-infra slice, not a permission issue.

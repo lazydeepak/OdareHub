@@ -1,5 +1,11 @@
 # Procurement — Work
 
+## 2026-12-30 — Pass 426 Authority contract: mapping recorded, NULL-org tested, concurrency classified
+
+- ACL resolution traced: can() = role matrix (platform_admin/admin get all registered incl. DB core_app_permissions) + access profiles + explicit assignment permissions + APP_PERMISSION_GRANTS (no procurement entry, grep-verified). Enforceable today without Core change: nothing for app-assigned users (enforcement would lock them out) — so no permission enforcement landed; exact proposed Core grant diff + action mapping recorded in brief/decisions as the release condition.
+- NULL-org policy explicit + tested: readers return null, controller gate skips, lifecycle approval succeeds for app-access actors (probe cases added; suite now 21/21). Service-level bypass check: only same-app internal callers (auto-close, recompute) plus read-only cross-app consumers — controller remains the single admission boundary.
+- Concurrency baseline classified: probe_procurement_concurrency 7/6 identical pre/post Pass 425 (stash A/B); root cause is missing products/stock schema in the minimal fixture (receipt workers roll back on stock posting), unrelated to authority/lifecycle changes. Recorded as pre-existing fixture gap.
+
 ## 2026-12-30 — Pass 425 Mutation authority: record org predicate + lifecycle guards
 
 - Traced all 11 mutation routes to services: gaps were (1) no actor→record-organization membership check on ID-addressed mutations (cross-org mutation by ID possible for any procurement app-access holder), (2) no terminal-state lifecycle guards (approve cancelled/closed resurrects; issue cancelled PO), (3) per-action permissions declared in manifest but nowhere enforced or granted (decision-gated, recorded in brief).
