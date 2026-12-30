@@ -519,3 +519,30 @@ Bounded missing-checks run (Relay 9ae3c170 steps 1–4), disposable only:
 - **Correction applied:** receipt reversal into a since-deactivated original location now has an explicit `allowInactiveLocation` opt-in in `LedgerMutationService::validateLocation`, passed only by `reverseReceiptStock`; all placements (including new receipt captures and transfers) keep the inactive denial. Receipt-stock probe 19/19 PASS incl. multi-line distinct movements, tamper-proof reversal, replay and re-cancel guards; location-foundation 14/14 PASS (prior), writer-locking PASS, bootstrap-loading 35/35, `composer analyse` exit 0, core-lock/business-module/capability/operator gates PASS.
 
 Final technical acceptance of Passes 460–461 is ready for Planner recording; Owner acceptance remains separate. Persistent application, receipt-location requirement, transfer reversal documents, confined-operator transfer creation, and cycle counting remain separately staged decisions (transfer design as recorded in Pass 461 section above).
+
+## Planner technical acceptance — Passes 460–462 (Relay 0151d871, 2026-12-30)
+
+Planner technically accepted `aa5d1c29` (Pass 461 closeout verification, on top of Pass 460 `ed53679a` and Pass 462 `764a155a`) on reported evidence; Owner acceptance remains separate. Concurrency, unlocated-balance, and HTTP-denial checks close the transfer verification criteria. Preserved: documented pre-existing atomicity fixture failure, original-movement reversal source of truth, and live-grant withholding.
+
+## Warehouse cycle-count design (Pass 463, 2026-12-30) — DESIGN ONLY, awaiting Planner agreement
+
+Smallest workflow on existing Ledger ownership (`LedgerMutationService` remains the only stock writer; no parallel ledger, no new stock master):
+
+**Schema (additive, Ledger-owned migrations):**
+- `stock_counts`: `id`, `organization_id` NOT NULL, `location_id` INT NULL (NULL scopes the **Unlocated bucket only** — whole-stock counting is one count per location/bucket, rolled up operationally), `status` ENUM(`draft`,`counting`,`review`,`approved`,`posted`,`cancelled`), `reference_no`, `snapshot_ledger_max_id` (max `stock_ledger_entries.id` at snapshot — the precise staleness watermark), `snapshot_at`, `created_by`, `submitted_by/at`, `approved_by/at`, `posted_by/at`, timestamps. Index `(organization_id, status)`, `(location_id)`.
+- `stock_count_lines`: `id`, `count_id`, `product_id`, `expected_qty` (frozen at snapshot), `counted_qty` NULL, `notes`; UNIQUE `(count_id, product_id)`. Variance is derived (`counted − expected`), never stored as truth.
+
+**Workflow + authorization mapping (explicit tokens, named holders — provisioning separately authorized):**
+- Create/start (`draft→counting`, expected snapshot frozen per line from scoped ledger sums at snapshot; lines generated for products with scoped ledger activity, zero-balance products addable during capture): `manufacturing.stock_count.count`.
+- Capture counted quantities (`counting` only): same count token.
+- Submit for review (`counting→review`, variance computed): creator/counter with count token.
+- Approve (`review→approved`): `manufacturing.stock_count.approve`, **maker≠approver** enforced (creator cannot approve own count). Reject returns to `counting` with reason recorded.
+- Post (`approved→posted`): approve token required, poster ≠ creator. Cancel: creator or approver, pre-posted states only.
+- All actions additionally require actor membership in the count organization and location-organization alignment (existing resolvers); tokens are manifest-declared and resolve exactly like dispatch draft/release/execution (explicit grants; platform_admin via registry sync).
+
+**Posting semantics (atomic, stale-safe):** one transaction locking each varied product row in ascending id order; per line, deny the whole posting if any ledger movement for that product+location has `id > snapshot_ledger_max_id` (`stale_count_requires_recount` — frozen counts never overwrite live stock); otherwise post `ADJUST` delta `counted − current locked balance` through `LedgerMutationService` under identity `(StockCounts, line_id, ADJUST)` with the count's location (NULL bucket posts unlocated, legacy parity) and actor validation. Zero-variance lines post nothing. Replay of a posted count returns the original result — per-line `uniq_source` makes duplicate adjustments impossible even under races; overlapping counts serialize on the product lock and the loser's snapshot goes stale deterministically.
+
+**Compatibility/honesty:** product totals and historical movements unchanged except the explicit approved adjustments; Unlocated stock is countable and adjustable in its own bucket without inventing locations; receipt/transfer behavior untouched.
+
+**Smallest implementation slice (when separately approved):** migrations + `StockCountService` (create/start/capture/submit/approve/reject/post/cancel) + admin Ledger surfaces following existing controller patterns (list/create/capture/review/post) + en/ja/ne labels. Acceptance: snapshot freezes expected incl. Unlocated bucket; capture→review variance exact; maker cannot approve own count; unapproved posting denied with zero writes; stale count denied atomically (no partial lines); approved posting moves each varied product exactly once to counted qty (replay no-op); foreign-org/inactive-location counts denied; receipt/transfer/location suites + PHPStan + bootstrap PASS.
+**Decisions required before implementation:** (1) token names `manufacturing.stock_count.count` / `.approve` as above; (2) maker≠approver *and* maker≠poster enforcement; (3) stale policy = deny-and-recount (recommended) vs recompute-at-posting; (4) admin-only first slice vs confined-operator capture; (5) blind counting remains deferred per Pass 455.

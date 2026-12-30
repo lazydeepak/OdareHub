@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 461 bounded verification complete: concurrent overdraw impossible (one winner, source intact), product lock serializes vs other writers (writer-locking PASS), unlocated balance respected, unauthorized direct HTTP 403/no-rows (browser). Correction: reversal-only allowInactiveLocation opt-in. Ready for final Planner technical acceptance recording; Owner pending. Transfer design recorded awaiting agreement; persistent application/reversal/counting separate.'
+  next_action: 'Passes 460-462 technically accepted (Relay 0151d871); Owner pending. Pass 463 cycle-count DESIGN recorded for Planner agreement: stock_counts/lines (org/product/location scopes incl. Unlocated bucket), frozen snapshot + ledger-max-id staleness watermark, maker!=approver/poster, per-line ADJUST posting via LedgerMutationService (StockCounts,line_id,ADJUST) atomic+idempotent. Decisions needed: count/approve tokens+holders, stale policy, admin-only vs confined capture, blind count deferred. Design only - nothing implemented.'
   provenance:
     derived_from: []
   extensions:
