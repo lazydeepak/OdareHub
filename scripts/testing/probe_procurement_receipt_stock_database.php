@@ -207,5 +207,64 @@ foreach (\Plugins\Ledger\LedgerMaintenance::balancesByLocation($ownedProductId) 
 $check(abs(($byLoc[(string)$locAId] ?? -1) - 0.0) < 0.001 && abs(($byLoc['NULL'] ?? -1) - 3.0) < 0.001,
     'per-location balances reflect located reversal + unlocated post exactly', json_encode($byLoc));
 
+// 8) Pass 461 bounded verification: multi-line distinct movements + deactivated-location reversal.
+// Second owned product + second line on the located PO.
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id, is_active) VALUES (?,?,?,1)', ['Located Part Two', 'LP2-' . $suffix, $orgA]);
+$ownedProduct2Id = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO procurement_purchase_order_lines (po_id, product_id, ordered_qty, unit_price, line_status) VALUES (?,?,100,1,?)', [$poLocId, $ownedProduct2Id, 'open']);
+$poLocLine2Id = (int)DB::conn()->insert_id;
+
+ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $poLocLineId, 'received_qty' => 6, 'location_id' => $locAId,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'posted', 'note' => 'probe multi-line A',
+], (string)$locActorA['email']);
+ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $poLocLine2Id, 'received_qty' => 4, 'location_id' => $locA2Id,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'posted', 'note' => 'probe multi-line B',
+], (string)$locActorA['email']);
+$multiA = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe multi-line A' ORDER BY id DESC LIMIT 1", [$poLocId]);
+$multiB = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe multi-line B' ORDER BY id DESC LIMIT 1", [$poLocId]);
+$multiALedger = $ledgerFor((int)$multiA['id']);
+$multiBLedger = $ledgerFor((int)$multiB['id']);
+$check(count($multiALedger) === 1 && count($multiBLedger) === 1
+    && (int)($multiALedger[0]['product_id'] ?? 0) === $ownedProductId && (int)($multiALedger[0]['location_id'] ?? 0) === $locAId
+    && (int)($multiBLedger[0]['product_id'] ?? 0) === $ownedProduct2Id && (int)($multiBLedger[0]['location_id'] ?? 0) === $locA2Id,
+    'multi-line receipts preserve distinct product/location stock movements under source uniqueness', json_encode([$multiALedger, $multiBLedger]));
+$byLocP1 = [];
+foreach (\Plugins\Ledger\LedgerMaintenance::balancesByLocation($ownedProductId) as $entry) {
+    $byLocP1[$entry['location_id'] === null ? 'NULL' : (string)$entry['location_id']] = $entry['balance'];
+}
+$byLocP2 = [];
+foreach (\Plugins\Ledger\LedgerMaintenance::balancesByLocation($ownedProduct2Id) as $entry) {
+    $byLocP2[$entry['location_id'] === null ? 'NULL' : (string)$entry['location_id']] = $entry['balance'];
+}
+$check(abs(($byLocP1[(string)$locAId] ?? -1) - 6.0) < 0.001 && abs(($byLocP1['NULL'] ?? -1) - 3.0) < 0.001
+    && abs(($byLocP2[(string)$locA2Id] ?? -1) - 4.0) < 0.001,
+    'per-product per-location balances stay distinct across lines', json_encode([$byLocP1, $byLocP2]));
+
+// Deactivated-location reversal: post to locA, deactivate it, then cancel —
+// compensating OUT must still land on the original (now inactive) location.
+ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $poLocLineId, 'received_qty' => 3, 'location_id' => $locAId,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'received', 'note' => 'probe deactivate reversal',
+], (string)$locActorA['email']);
+$deactReceipt = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe deactivate reversal' ORDER BY id DESC LIMIT 1", [$poLocId]);
+ProcurementOverviewService::setReceiptStatus((int)$deactReceipt['id'], 'posted', (string)$locActorA['email'], 'probe post before deactivation');
+DB::query('UPDATE stock_locations SET is_active=0 WHERE id=?', [$locAId]);
+ProcurementOverviewService::setReceiptStatus((int)$deactReceipt['id'], 'cancelled', (string)$locActorA['email'], 'probe cancel after deactivation');
+$deactLedger = $ledgerFor((int)$deactReceipt['id']);
+$deactOut = array_values(array_filter($deactLedger, static fn ($r): bool => ($r['movement_type'] ?? '') === 'OUT'));
+$check(count($deactOut) === 1 && (int)($deactOut[0]['location_id'] ?? 0) === $locAId,
+    'reversal into since-deactivated original location succeeds without redirecting stock', json_encode($deactLedger));
+// Replay protection in the same flow: re-cancel adds nothing.
+ProcurementOverviewService::setReceiptStatus((int)$deactReceipt['id'], 'cancelled', (string)$locActorA['email'], 'probe re-cancel');
+$check(count($ledgerFor((int)$deactReceipt['id'])) === 2, 're-cancel after deactivated reversal does not duplicate movement');
+// New placements into the deactivated location remain denied at capture.
+$inactiveThrew2 = $throwsMsg(static fn () => ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $poLocLineId, 'received_qty' => 1, 'location_id' => $locAId,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'received', 'note' => 'probe inactive placement',
+], (string)$locActorA['email']), 'not found or inactive');
+$check($inactiveThrew2, 'new receipt capture into deactivated location remains denied');
+
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

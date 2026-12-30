@@ -47,7 +47,8 @@ final class LedgerMutationService
         ?callable $deleter = null,
         bool $participateInTransaction = false,
         ?int $locationId = null,
-        ?array $actor = null
+        ?array $actor = null,
+        bool $allowInactiveLocation = false
     ): array {
         // Decision B (2026-12-28): on the real-writer, independent-
         // transaction path, ensure the ledger schema (including the
@@ -98,7 +99,7 @@ final class LedgerMutationService
             }
 
             if ($locationId !== null) {
-                self::validateLocation($productId, $locationId, $actor);
+                self::validateLocation($productId, $locationId, $actor, $allowInactiveLocation);
             }
 
             $ledger = $readLedger($productId, $sourceModule, $sourceId, $movementType);
@@ -183,13 +184,17 @@ final class LedgerMutationService
      *
      * @param array<string,mixed>|null $actor
      */
-    private static function validateLocation(int $productId, int $locationId, ?array $actor): void
+    private static function validateLocation(int $productId, int $locationId, ?array $actor, bool $allowInactiveLocation = false): void
     {
         if ($locationId <= 0) {
             throw new \InvalidArgumentException('Stock location identity is invalid.');
         }
         $location = DB::fetchOne('SELECT id, organization_id, is_active FROM stock_locations WHERE id=? LIMIT 1', [$locationId]);
-        if (!is_array($location) || (int)($location['is_active'] ?? 0) !== 1) {
+        // Inactive locations reject new placements, but a compensating
+        // reversal into the ORIGINAL posted location may explicitly opt
+        // in via $allowInactiveLocation — stock must be able to return
+        // to where it was received (Pass 461).
+        if (!is_array($location) || ((int)($location['is_active'] ?? 0) !== 1 && !$allowInactiveLocation)) {
             throw new \RuntimeException('Stock location was not found or inactive.');
         }
         $product = DB::fetchOne('SELECT id, organization_id FROM products WHERE id=? LIMIT 1', [$productId]);

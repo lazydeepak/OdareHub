@@ -2158,7 +2158,10 @@ final class ProcurementOverviewService
             null,
             true,
             $locationId,
-            $locationId !== null ? self::actorRowByEmail($actorEmail) : null
+            $locationId !== null ? self::actorRowByEmail($actorEmail) : null,
+            // Compensating reversal may return stock to a since-deactivated
+            // original location (Pass 461); placements remain denied there.
+            true
         );
         return true;
     }

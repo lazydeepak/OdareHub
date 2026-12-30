@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 460 receiving location capture implemented (Relay 7244c8e3 agreement): additive receipt location_id, optional org-filtered capture, posting threaded into slice-1 validation in existing tx, reversal resolves ORIGINAL ledger movement location (tamper-proof). Disposable probe PASS (located post/reverse-to-origin, foreign/inactive capture denied no-row, legacy NULL compatible); concurrency/report suites PASS, analyse exit 0. Technical acceptance pending Planner review; Owner pending. Persistent application, required-location rollout, transfers, cycle counting remain separate.'
+  next_action: 'Pass 461 bounded verification complete: multi-line distinct movements PASS, deactivated-location reversal PASS (explicit allowInactiveLocation opt-in for compensating reversal only; placements still denied). Receipt-stock probe 19 PASS, analyse exit 0. Transfer slice DESIGN recorded (paired OUT/IN legs, atomic one-tx posting, per-location sufficiency, reversal document identities) awaiting Planner agreement. No persistent/live changes.'
   provenance:
     derived_from: []
   extensions:

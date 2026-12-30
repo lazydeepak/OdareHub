@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 461 Bounded verification: multi-line receipts + deactivated-location reversal
+
+- Disposable probe section 8: multi-line receipts on different products/locations preserve distinct (ProcurementReceipts, receipt_id, IN) movements with exact per-product per-location balances; reversal after deactivating the receipt location still compensates OUT to the ORIGINAL location resolved from the IN movement (receipt-field tamper cannot redirect), re-cancel adds nothing, new capture into inactive location still denied.
+- Correction in LedgerMutationService: validateLocation gained explicit allowInactiveLocation opt-in (default deny unchanged for all placements); only receipt stock reversal passes it. Receipt-stock probe now 19 checks PASS; location-foundation 14 PASS; bootstrap 35/35; composer analyse exit 0; gates PASS. No persistent/live changes.
+- Transfer design recorded in brief (design only): single-product stock_transfers, paired OUT/IN legs under distinct StockTransfers identities, one-tx atomic posting under product lock with per-location sufficiency, reversal document with own leg identities, admin-only first slice. Awaiting Planner agreement.
+
 ## 2026-12-30 — Pass 459 Location-master admin management + bounded verification
 
 - Missing-check verification (Relay d01ddb93): slice-1 had no location-master management surface (table + select listing only). Added minimal Ledger-admin CRUD under existing administrator access: locations list/create/toggle routes (canonical + legacy aliases, CSRF), org-existence + per-org unique-code enforcement, en/ja/ne labels. Disposable browser proof: admin creates WH-BROWSER-1 and deactivates it via real forms.
