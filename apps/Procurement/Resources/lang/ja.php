@@ -139,4 +139,6 @@ return [
     'proc.report.trace_orders_truncated' => 'リンクされた最初の20件の発注を表示しています。',
     'proc.report.trace_receipts_truncated' => 'この発注の最初の50件の受取記録を表示しています。',
     'proc.report.trace_lines_truncated' => 'この発注の最初の50件の明細を表示しています。',
+    'proc.receipts.form_location' => '保管場所（任意）',
+    'proc.receipts.location_unlocated' => '未配置（レガシー）',
 ];

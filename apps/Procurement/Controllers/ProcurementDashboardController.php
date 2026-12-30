@@ -95,12 +95,16 @@ final class ProcurementDashboardController
             $view->render('procurement::receipts.php', ['pageTitle' => 'Receipts', 'readiness' => $readiness]);
             return;
         }
+        $selectedPoId = self::positiveQueryId($_GET['po_id'] ?? null);
         $view->render('procurement::receipts.php', [
             'pageTitle' => 'Receipts',
             'rows' => ProcurementOverviewService::latestReceipts(40),
             'summary' => ProcurementOverviewService::summary(),
             'orders' => ProcurementOverviewService::latestOrders(120),
-            'selected_po_id' => self::positiveQueryId($_GET['po_id'] ?? null),
+            'locations' => ProcurementOverviewService::receiptLocationOptions(
+                $selectedPoId > 0 ? ProcurementOverviewService::purchaseOrderOrganizationId($selectedPoId) : null
+            ),
+            'selected_po_id' => $selectedPoId,
             'message' => (string)($_GET['ok'] ?? ''),
             'error' => (string)($_GET['err'] ?? ''),
             'readiness' => $readiness,

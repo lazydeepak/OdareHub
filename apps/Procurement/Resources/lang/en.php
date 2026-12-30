@@ -139,4 +139,6 @@ return [
     'proc.report.trace_orders_truncated' => 'Showing the first 20 linked purchase orders.',
     'proc.report.trace_receipts_truncated' => 'Showing the first 50 receipts for this purchase order.',
     'proc.report.trace_lines_truncated' => 'Showing the first 50 lines for this purchase order.',
+    'proc.receipts.form_location' => 'Stock Location (optional)',
+    'proc.receipts.location_unlocated' => 'Unlocated (legacy)',
 ];

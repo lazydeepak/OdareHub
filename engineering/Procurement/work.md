@@ -1,5 +1,10 @@
 # Procurement — Work
 
+## 2026-12-30 — Pass 460 Optional receiving location capture implemented (disposable-qualified)
+
+- Additive migration 20261230_000003 (nullable procurement_receipts.location_id, no cross-app FK) + guarded ensureSchema column; createReceipt validates optional location (active + PO-org match) inside its transaction before insert; postReceiptToStock threads receipt location + authenticated actor into LedgerMutationService within the existing posting transaction; reverseReceiptStock resolves location from the original IN ledger movement so receipt-field tampering cannot redirect reversal. Admin receipt form gains org-filtered optional location select (en/ja/ne).
+- Disposable probe (receipt-stock section 7): located IN posts to selected location exactly once; reversal after receipt-field tamper still compensates original location (net zero per location); foreign/inactive capture refused with no receipt row; unlocated owned-PO receipt posts/reverses in NULL bucket; per-location balances reconcile. Suites: procurement-receipt-stock PASS, procurement-concurrency PASS, report-acceptance PASS, composer analyse exit 0, bootstrap 35/35, gates PASS. No persistent/live changes.
+
 ## 2026-12-30 — Pass 442 Per-action authority enforcement implemented (Owner-approved)
 
 - Recovery check confirmed no prior implementation (HEAD==origin 793b8f81, no Core entry, no controller checks); Owner decision recorded in packet/brief/register before coding (Relay 34e918e6 delegation + Planner package approval).

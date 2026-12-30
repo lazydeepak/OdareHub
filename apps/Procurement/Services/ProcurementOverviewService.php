@@ -180,6 +180,7 @@ final class ProcurementOverviewService
             receipt_ref VARCHAR(60) NOT NULL,
             po_id BIGINT NULL,
             po_line_id BIGINT NULL,
+            location_id INT NULL,
             received_qty DECIMAL(14,2) NOT NULL DEFAULT 0,
             receipt_date DATE NULL,
             receipt_status VARCHAR(30) NOT NULL DEFAULT 'received',
@@ -189,8 +190,53 @@ final class ProcurementOverviewService
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             UNIQUE KEY uniq_proc_receipt_ref (receipt_ref),
             KEY idx_proc_receipt_status (receipt_status),
-            KEY idx_proc_receipt_po (po_id)
+            KEY idx_proc_receipt_po (po_id),
+            KEY idx_procurement_receipts_location (location_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        // Additive location column for pre-existing installs (Pass 460);
+        // historical receipts keep NULL (Unlocated) and remain compatible.
+        if (DB::fetchOne("SHOW COLUMNS FROM procurement_receipts LIKE 'location_id'") === null) {
+            DB::query('ALTER TABLE procurement_receipts ADD COLUMN location_id INT NULL AFTER po_line_id');
+        }
+    }
+
+    /**
+     * Active stock-location options for receipt capture (Pass 460):
+     * org-filtered when the PO organization is known; empty when the
+     * Ledger location schema is unavailable. Posting re-validates.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public static function receiptLocationOptions(?int $organizationId = null): array
+    {
+        if (DB::fetchOne("SHOW TABLES LIKE 'stock_locations'") === null) {
+            return [];
+        }
+        $sql = 'SELECT id, organization_id, code, name FROM stock_locations WHERE is_active = 1';
+        $params = [];
+        if ($organizationId !== null && $organizationId > 0) {
+            $sql .= ' AND organization_id = ?';
+            $params[] = $organizationId;
+        }
+        $sql .= ' ORDER BY organization_id ASC, code ASC LIMIT 1000';
+        return DB::fetchAll($sql, $params) ?: [];
+    }
+
+    /**
+     * Resolve a users-table actor row by email for located stock posting
+     * validation (null when no such user exists).
+     *
+     * @return array<string,mixed>|null
+     */
+    private static function actorRowByEmail(?string $email): ?array
+    {
+        $email = trim((string)$email);
+        if ($email === '' || DB::fetchOne("SHOW TABLES LIKE 'users'") === null) {
+            return null;
+        }
+        $row = DB::fetchOne('SELECT id, email, username, role, authority_role FROM users WHERE email=? LIMIT 1', [$email]);
+        return is_array($row) ? $row : null;
     }
 
     /**
@@ -1871,6 +1917,7 @@ final class ProcurementOverviewService
      */
     public static function createReceipt(array $input, string $actor): void
     {
+        self::ensureSchema();
         // Validate and canonicalize before audit initialization, transaction
         // opening, or any business mutation. Creation intentionally permits
         // the same receipt vocabulary as setReceiptStatus(), including
@@ -1895,6 +1942,18 @@ final class ProcurementOverviewService
 
         $poLineId = self::toPositiveInt($input['po_line_id'] ?? null);
 
+        // Optional stock location (Pass 460): empty means Unlocated legacy
+        // behavior; a supplied value must be a positive location identity
+        // (existence/activity/organization validated inside the tx below).
+        $locationRaw = trim((string)($input['location_id'] ?? ''));
+        $locationId = null;
+        if ($locationRaw !== '') {
+            $locationId = self::toPositiveInt($locationRaw);
+            if ($locationId === null) {
+                throw new \InvalidArgumentException('Invalid stock location.');
+            }
+        }
+
         AuditLogService::ensureSchema();
         $db = DB::conn();
         $db->begin_transaction();
@@ -1918,13 +1977,28 @@ final class ProcurementOverviewService
                 }
             }
 
+            if ($locationId !== null) {
+                if (DB::fetchOne("SHOW TABLES LIKE 'stock_locations'") === null) {
+                    throw new \RuntimeException('Stock locations are unavailable.');
+                }
+                $location = DB::fetchOne('SELECT id, organization_id, is_active FROM stock_locations WHERE id=? LIMIT 1', [$locationId]);
+                if (!is_array($location) || (int)($location['is_active'] ?? 0) !== 1) {
+                    throw new \InvalidArgumentException('Stock location was not found or inactive.');
+                }
+                $poOrganizationId = self::purchaseOrderOrganizationId($poId);
+                if ($poOrganizationId === null || (int)($location['organization_id'] ?? 0) !== $poOrganizationId) {
+                    throw new \RuntimeException('Stock location organization does not match the purchase order organization.');
+                }
+            }
+
             DB::query(
-                'INSERT INTO procurement_receipts (receipt_ref, po_id, po_line_id, received_qty, receipt_date, receipt_status, note, created_by)
-                 VALUES (?,?,?,?,?,?,?,?)',
+                'INSERT INTO procurement_receipts (receipt_ref, po_id, po_line_id, location_id, received_qty, receipt_date, receipt_status, note, created_by)
+                 VALUES (?,?,?,?,?,?,?,?,?)',
                 [
                     $receiptRef,
                     $poId,
                     $poLineId,
+                    $locationId,
                     $qty,
                     self::nullIfBlank((string)($input['receipt_date'] ?? '')),
                     $status,
@@ -1954,7 +2028,7 @@ final class ProcurementOverviewService
                 );
 
                 if ($status === 'posted') {
-                    self::postReceiptToStock($receiptId, $poLineId ?? 0, $qty, $receiptRef);
+                    self::postReceiptToStock($receiptId, $poLineId ?? 0, $qty, $receiptRef, $actor);
                     self::recomputeOrderStatusFromReceipts($poId, $actor);
                 }
             }
@@ -1974,7 +2048,7 @@ final class ProcurementOverviewService
      * evidence; when Manufacturing is absent the posting is skipped.
      * Must be called inside the caller's transaction.
      */
-    private static function postReceiptToStock(int $receiptId, int $poLineId, float $qty, string $receiptRef): void
+    private static function postReceiptToStock(int $receiptId, int $poLineId, float $qty, string $receiptRef, ?string $actorEmail = null): void
     {
         if ($receiptId <= 0 || $poLineId <= 0 || $qty <= 0) {
             return;
@@ -1986,6 +2060,14 @@ final class ProcurementOverviewService
         $productId = self::receiptLineProductId($poLineId);
         if ($productId <= 0) {
             return;
+        }
+        // Optional receipt location (Pass 460): threaded into the governed
+        // ledger validation inside this posting transaction; NULL keeps
+        // legacy Unlocated behavior exactly as before.
+        $locationId = null;
+        if (DB::fetchOne("SHOW COLUMNS FROM procurement_receipts LIKE 'location_id'") !== null) {
+            $receiptRow = DB::fetchOne('SELECT location_id FROM procurement_receipts WHERE id=? LIMIT 1', [$receiptId]);
+            $locationId = is_array($receiptRow) && $receiptRow['location_id'] !== null ? (int)$receiptRow['location_id'] : null;
         }
         require_once $ledgerServicePath;
         \Plugins\Ledger\Services\LedgerMutationService::post(
@@ -2004,7 +2086,9 @@ final class ProcurementOverviewService
             null,
             null,
             null,
-            true
+            true,
+            $locationId,
+            $locationId !== null ? self::actorRowByEmail($actorEmail) : null
         );
     }
 
@@ -2031,7 +2115,7 @@ final class ProcurementOverviewService
      * Returns whether a reversal was posted. Line-less/product-less
      * receipts posted nothing and reverse nothing.
      */
-    private static function reverseReceiptStock(int $receiptId, int $poLineId, float $qty, string $receiptRef): bool
+    private static function reverseReceiptStock(int $receiptId, int $poLineId, float $qty, string $receiptRef, ?string $actorEmail = null): bool
     {
         if ($receiptId <= 0 || $poLineId <= 0 || $qty <= 0) {
             return false;
@@ -2043,6 +2127,17 @@ final class ProcurementOverviewService
         $productId = self::receiptLineProductId($poLineId);
         if ($productId <= 0) {
             return false;
+        }
+        // Reversal returns stock to the ORIGINAL posted location resolved
+        // from the original IN ledger movement (Pass 460) — never from the
+        // receipt row's current field, so later edits cannot redirect it.
+        $locationId = null;
+        if (DB::fetchOne("SHOW COLUMNS FROM stock_ledger_entries LIKE 'location_id'") !== null) {
+            $original = DB::fetchOne(
+                "SELECT location_id FROM stock_ledger_entries WHERE source_module='ProcurementReceipts' AND source_id=? AND movement_type='IN' ORDER BY id ASC LIMIT 1",
+                [$receiptId]
+            );
+            $locationId = is_array($original) && $original['location_id'] !== null ? (int)$original['location_id'] : null;
         }
         require_once $ledgerServicePath;
         \Plugins\Ledger\Services\LedgerMutationService::post(
@@ -2061,7 +2156,9 @@ final class ProcurementOverviewService
             null,
             null,
             null,
-            true
+            true,
+            $locationId,
+            $locationId !== null ? self::actorRowByEmail($actorEmail) : null
         );
         return true;
     }
@@ -2387,7 +2484,8 @@ final class ProcurementOverviewService
                     $id,
                     (int)($before['po_line_id'] ?? 0),
                     (float)($before['received_qty'] ?? 0),
-                    (string)($before['receipt_ref'] ?? '')
+                    (string)($before['receipt_ref'] ?? ''),
+                    $actor
                 );
             }
             if ($oldState !== $status) {
@@ -2413,7 +2511,8 @@ final class ProcurementOverviewService
                     $id,
                     (int)($before['po_line_id'] ?? 0),
                     (float)($before['received_qty'] ?? 0),
-                    (string)($before['receipt_ref'] ?? '')
+                    (string)($before['receipt_ref'] ?? ''),
+                    $actor
                 );
             }
 

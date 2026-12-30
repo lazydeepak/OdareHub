@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Slice-1 foundation + Pass 459 verification complete: location-master admin management implemented (list/create/toggle under existing Ledger administrator access, browser-verified), replay-different-location and existing-caller compat probe cases PASS (foundation probe 20/20), analyse exit 0. Receiving-location capture DESIGN recorded (optional receipt location threaded through posting transaction; reversal returns to original location) - implementation awaits Planner-Worker agreement. Technical acceptance pending Planner review; Owner pending.'
+  next_action: 'Pass 460 receiving location capture implemented (Relay 7244c8e3 agreement): additive receipt location_id, optional org-filtered capture, posting threaded into slice-1 validation in existing tx, reversal resolves ORIGINAL ledger movement location (tamper-proof). Disposable probe PASS (located post/reverse-to-origin, foreign/inactive capture denied no-row, legacy NULL compatible); concurrency/report suites PASS, analyse exit 0. Technical acceptance pending Planner review; Owner pending. Persistent application, required-location rollout, transfers, cycle counting remain separate.'
   provenance:
     derived_from: []
   extensions:

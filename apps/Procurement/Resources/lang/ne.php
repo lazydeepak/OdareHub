@@ -139,4 +139,6 @@ return [
     'proc.report.trace_orders_truncated' => 'लिङ्क गरिएका पहिलो २० खरीद आदेशहरू देखाइँदैछ।',
     'proc.report.trace_receipts_truncated' => 'यो खरीद आदेशका पहिलो ५० रसिदहरू देखाइँदैछ।',
     'proc.report.trace_lines_truncated' => 'यो खरीद आदेशका पहिलो ५० लाइनहरू देखाइँदैछ।',
+    'proc.receipts.form_location' => 'स्टक स्थान (ऐच्छिक)',
+    'proc.receipts.location_unlocated' => 'अनस्थानीयकृत (पुरानो)',
 ];

@@ -49,6 +49,14 @@ $chipClass = static function (string $state): string {
         <?php endforeach; ?>
       </select>
     </label>
+    <label><?= e(t('proc.receipts.form_location')) ?>
+      <select name="location_id">
+        <option value=""><?= e(t('proc.receipts.location_unlocated')) ?></option>
+        <?php foreach (($locations ?? []) as $location): ?>
+          <option value="<?= (int)($location['id'] ?? 0) ?>"><?= e((string)($location['code'] ?? '')) ?> — <?= e((string)($location['name'] ?? '')) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
     <label><?= e(t('proc.receipts.form_received_qty')) ?><input class="input" type="number" name="received_qty" min="0.01" step="0.01" required></label>
     <label><?= e(t('proc.receipts.form_received_date')) ?><input class="input" type="date" name="receipt_date"></label>
     <input type="hidden" name="receipt_ref" value="">

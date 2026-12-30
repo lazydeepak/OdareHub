@@ -8,7 +8,8 @@ declare(strict_types=1);
  * against disposable tables: posting on create-as-posted and on
  * transition into posted, idempotency on re-post, line-less receipts
  * posting nothing, and stock balance convergence through the owning
- * LedgerMutationService.
+ * LedgerMutationService. Pass 460 adds optional receipt location
+ * capture/posting/reversal (original-movement resolution).
  */
 
 $repositoryRoot = trim((string)(getenv('OH_IPM_REPO') ?: dirname(__DIR__, 2)));
@@ -107,6 +108,104 @@ $check(count($ledgerAfterCancel) === 2 && count($outRows) === 1 && abs((float)($
 ProcurementOverviewService::setReceiptStatus((int)$receipt2['id'], 'cancelled', 'probe-actor', 'probe re-cancel');
 $ledgerAfterRecancel = $ledgerFor((int)$receipt2['id']);
 $check(count($ledgerAfterRecancel) === 2, 're-cancel does not double-reverse stock');
+
+// 7) Pass 460: optional receipt location capture, posting and reversal.
+$migration->runMigrations('platform.organization', 'qualification', APP_ROOT . '/apps/Platform/modules/Organization/migrations');
+foreach (['20261031_000001_add_request_organization_ownership.sql', '20261031_000002_add_purchase_order_organization_ownership.sql'] as $orgMigrationFile) {
+    foreach (array_filter(array_map('trim', explode(';', (string)file_get_contents(APP_ROOT . '/apps/Procurement/migrations/' . $orgMigrationFile)))) as $statement) {
+        DB::query($statement);
+    }
+}
+DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?, ?, 1)', ['RA-' . $suffix, 'Receipt Org A']);
+$orgA = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO org_companies (company_code, company_name, is_active) VALUES (?, ?, 1)', ['RB-' . $suffix, 'Receipt Org B']);
+$orgB = (int)DB::conn()->insert_id;
+$makeLocActor = static function (string $name, int $orgId) use ($suffix): array {
+    DB::query(
+        "INSERT INTO users (email, password_hash, display_name, username, role, authority_role, role_tier, account_status) VALUES (?, 'x', ?, ?, 'Operator', 'app_user', 'editor', 'active')",
+        ["{$name}-{$suffix}@example.test", $name, $name]
+    );
+    $userId = (int)DB::conn()->insert_id;
+    DB::query('INSERT INTO org_user_memberships (user_id, organization_id, status, activated_at) VALUES (?, ?, \'active\', NOW())', [$userId, $orgId]);
+    return DB::fetchOne('SELECT * FROM users WHERE id=?', [$userId]);
+};
+$locActorA = $makeLocActor('loc-a', $orgA);
+$locActorB = $makeLocActor('loc-b', $orgB);
+if (DB::fetchOne("SHOW COLUMNS FROM products LIKE 'organization_id'") === null) {
+    DB::query('ALTER TABLE products ADD COLUMN organization_id INT NULL');
+}
+DB::query('INSERT INTO products (parts_name, parts_number, organization_id, is_active) VALUES (?,?,?,1)', ['Located Part', 'LP-' . $suffix, $orgA]);
+$ownedProductId = (int)DB::conn()->insert_id;
+if (DB::fetchOne("SHOW COLUMNS FROM procurement_purchase_orders LIKE 'organization_id'") === null) {
+    DB::query('ALTER TABLE procurement_purchase_orders ADD COLUMN organization_id INT NULL');
+}
+DB::query("INSERT INTO procurement_purchase_orders (organization_id, po_ref, po_status) VALUES (?, ?, 'issued')", [$orgA, 'PO-LOC-' . $suffix]);
+$poLocId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO procurement_purchase_order_lines (po_id, product_id, ordered_qty, unit_price, line_status) VALUES (?,?,100,1,?)', [$poLocId, $ownedProductId, 'open']);
+$poLocLineId = (int)DB::conn()->insert_id;
+\Plugins\Ledger\LedgerMaintenance::ensureSchema();
+DB::query('INSERT INTO stock_locations (organization_id, code, name, location_type, is_active) VALUES (?, ?, ?, ?, 1)', [$orgA, 'RCV-A1', 'Receiving A1', 'bin']);
+$locAId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO stock_locations (organization_id, code, name, location_type, is_active) VALUES (?, ?, ?, ?, 1)', [$orgA, 'RCV-A2', 'Receiving A2', 'bin']);
+$locA2Id = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO stock_locations (organization_id, code, name, location_type, is_active) VALUES (?, ?, ?, ?, 1)', [$orgB, 'RCV-B1', 'Foreign Aisle', 'bin']);
+$locBId = (int)DB::conn()->insert_id;
+DB::query('INSERT INTO stock_locations (organization_id, code, name, location_type, is_active) VALUES (?, ?, ?, ?, 0)', [$orgA, 'RCV-OFF', 'Inactive Aisle', 'bin']);
+$locInactiveId = (int)DB::conn()->insert_id;
+
+$throwsMsg = static function (callable $fn, string $needle): bool {
+    try {
+        $fn();
+    } catch (Throwable $e) {
+        return str_contains($e->getMessage(), $needle);
+    }
+    return false;
+};
+
+// 7a) Located receipt: capture -> post IN at location -> tamper receipt field -> reversal still targets original location.
+ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $poLocLineId, 'received_qty' => 8, 'location_id' => $locAId,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'received', 'note' => 'probe located receipt',
+], (string)$locActorA['email']);
+$locatedReceipt = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe located receipt' ORDER BY id DESC LIMIT 1", [$poLocId]);
+$check(is_array($locatedReceipt) && $ledgerFor((int)$locatedReceipt['id']) === [], 'located received receipt posts no stock before posting');
+ProcurementOverviewService::setReceiptStatus((int)$locatedReceipt['id'], 'posted', (string)$locActorA['email'], 'probe located post');
+$locLedger = $ledgerFor((int)$locatedReceipt['id']);
+$check(count($locLedger) === 1 && (int)($locLedger[0]['location_id'] ?? 0) === $locAId, 'located receipt posts IN to selected location', json_encode($locLedger));
+DB::query('UPDATE procurement_receipts SET location_id=? WHERE id=?', [$locA2Id, (int)$locatedReceipt['id']]);
+ProcurementOverviewService::setReceiptStatus((int)$locatedReceipt['id'], 'cancelled', (string)$locActorA['email'], 'probe located cancel');
+$locLedgerAfter = $ledgerFor((int)$locatedReceipt['id']);
+$locOut = array_values(array_filter($locLedgerAfter, static fn ($r): bool => ($r['movement_type'] ?? '') === 'OUT'));
+$check(count($locOut) === 1 && (int)($locOut[0]['location_id'] ?? 0) === $locAId && abs((float)($locOut[0]['qty_delta'] ?? 0) + 8.0) < 0.001,
+    'reversal compensates the ORIGINAL posted location (receipt-field tamper cannot redirect it)', json_encode($locLedgerAfter));
+
+// 7b) Foreign-org and inactive locations are refused at capture with no receipt row.
+$foreignThrew = $throwsMsg(static fn () => ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $poLocLineId, 'received_qty' => 1, 'location_id' => $locBId,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'received', 'note' => 'probe foreign location',
+], (string)$locActorA['email']), 'organization does not match');
+$foreignRow = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe foreign location'", [$poLocId]);
+$check($foreignThrew && $foreignRow === null, 'foreign-org location capture refused with no receipt row');
+$inactiveThrew = $throwsMsg(static fn () => ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $poLocLineId, 'received_qty' => 1, 'location_id' => $locInactiveId,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'received', 'note' => 'probe inactive location',
+], (string)$locActorA['email']), 'not found or inactive');
+$check($inactiveThrew, 'inactive location capture refused');
+
+// 7c) Legacy unlocated receipt on the owned PO still posts/reverses in the NULL bucket.
+ProcurementOverviewService::createReceipt([
+    'po_id' => $poLocId, 'po_line_id' => $poLocLineId, 'received_qty' => 3,
+    'receipt_date' => date('Y-m-d'), 'receipt_status' => 'posted', 'note' => 'probe unlocated owned receipt',
+], (string)$locActorA['email']);
+$unlocatedReceipt = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe unlocated owned receipt' ORDER BY id DESC LIMIT 1", [$poLocId]);
+$unlocatedLedger = $ledgerFor((int)$unlocatedReceipt['id']);
+$check(count($unlocatedLedger) === 1 && array_key_exists('location_id', $unlocatedLedger[0]) && $unlocatedLedger[0]['location_id'] === null, 'unlocated receipt on owned PO posts to NULL bucket (legacy compatible)', json_encode($unlocatedLedger));
+$byLoc = [];
+foreach (\Plugins\Ledger\LedgerMaintenance::balancesByLocation($ownedProductId) as $entry) {
+    $byLoc[$entry['location_id'] === null ? 'NULL' : (string)$entry['location_id']] = $entry['balance'];
+}
+$check(abs(($byLoc[(string)$locAId] ?? -1) - 0.0) < 0.001 && abs(($byLoc['NULL'] ?? -1) - 3.0) < 0.001,
+    'per-location balances reflect located reversal + unlocated post exactly', json_encode($byLoc));
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);
