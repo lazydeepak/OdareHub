@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 63 · fully_accepted: 0 · claimed: 1 · verified: 0 · technically_accepted: 26 · active: 0 · ready: 0 · proposed: 30 · blocked: 3
+- Jobs: 63 · fully_accepted: 0 · claimed: 0 · verified: 0 · technically_accepted: 27 · active: 0 · ready: 0 · proposed: 30 · blocked: 3
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -44,7 +44,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 - **OH-MFG-RECEIPT-LOCATION-REQUIRED-01** (technically_accepted) — Require stock location for new receipts of organization-owned products
 - **OH-MFG-STOCK-TRANSFER-OPERATOR-DRAFT-01** (technically_accepted) — Confined operator stock-transfer draft creation (admin posts)
 - **OH-MFG-STOCK-TRANSFER-MULTILINE-01** (technically_accepted) — Multi-line stock transfer documents (admin-only)
-- **OH-SHELL-REPORT-BUILDER-SUMMARY-FIT-01** (claimed) — Report Builder selected-source summary fit at 375px
+- **OH-SHELL-REPORT-BUILDER-SUMMARY-FIT-01** (technically_accepted) — Report Builder selected-source summary fit at 375px
 - **OH-MFG-STOCK-COUNT-BLIND-01** (technically_accepted) — Optional blind stock counting (admin-only)
 - **OH-MFG-DISPATCH-RELEASE-01** (technically_accepted) — Atomic dispatch release (conditional, lock-before-write boundaries)
 - **OH-LP-P0-ACCEPTANCE** (technically_accepted) — Leader Planning P0 exact acceptance + published follow-up review (M1)

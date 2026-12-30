@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 512 Planner TECHNICALLY ACCEPTED Report Builder summary-fit
+
+- OH-SHELL-REPORT-BUILDER-SUMMARY-FIT-01 technically_accepted by Planner after same-preview desktop+375px inspection (desktop both names visible/panel in parent; 375px panel right == parent, ellipsis inside card, scrollWidth == clientWidth, controls reachable) on Worker evidence (probes 145/15/69, gates PASS; Planner reviewed records, did not rerun). Verdict limited to summary-fit: repeated iframe chrome remains open separate candidate (no shared-header change authorized), sections CSV separate. Owner acceptance pending separately.
+
 ## 2026-12-30 — Pass 512 Report Builder summary-fit implemented (Worker evidence; Planner joint inspection pending)
 
 - .report-builder-sources-panel gained min-width:0 (Shell CSS + published asset, exactly 1 asset via publish_registered_css --apply); probe assertion added. Evidence: builder probe 145/145, hub 15/15, route-drift 69/69, CSS-ownership + operator-confinement gates PASS, progress ok. Rendered served demo: desktop summary full/unchanged; 375px panel right 342 == parent, root 359, within 371 viewport, summary ellipsizes inside card (was 407px clipped), no document overflow, controls reachable. Job claimed pending Planner same-preview inspection for technical acceptance; repeated-chrome candidate and sections-CSV issue untouched.

@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder selected-source summary fit at 375px"
   objective: "Make the selected-source summary fit inside its panel at 375px so content wraps or ellipsizes inside the panel instead of being clipped at the card edge"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2257,8 +2257,8 @@ jobs:
     - Worker and Planner inspect same rendered preview at desktop and 375px, separate observations recorded before technical acceptance
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2272,7 +2272,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 512): Shell CSS min-width:0 + published asset + probe assertion. Worker evidence measured (builder probe 145/145, hub 15/15, route-drift 69/69, gates PASS; rendered desktop full summary unchanged, 375px panel right 342 within root 359/viewport 371 with visible ellipsis, no overflow). Claimed pending Planner same-preview desktop+375 inspection before technical acceptance. Repeated-chrome composition separate design candidate; sections-mode CSV separate confirmed issue.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 512) after same-preview desktop+375px inspection (desktop both names visible, panel in parent; 375px panel right == parent, ellipsis inside card, scrollWidth == clientWidth, Mode/View/Apply reachable) on Worker evidence (probes 145/15/69, gates PASS; Planner reviewed records, did not rerun commands). Owner acceptance pending separately. Verdict limited to summary-fit: repeated iframe chrome remains open separate design candidate (no shared-header change authorized); sections-mode CSV separate confirmed issue.'
   provenance:
     derived_from: []
   extensions: {}

@@ -38,3 +38,15 @@ Worker evidence (implementation commit, served demo `odarehub.local.com`, accoun
 - Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance (this job remains claimed, technical state pending).
 
 Separate confirmed issue preserved, not fixed here: sections-mode CSV returns a source listing instead of report data (Pass 512). Repeated-chrome Sections composition remains a separate design candidate.
+
+## Planner technical acceptance (Pass 512, 2026-12-30)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** (limited to this summary-fit job only).
+
+Evidence reviewed by Planner:
+- Planner inspected the same served Report Builder preview at desktop and 375px (joint inspection with Worker evidence above).
+- Desktop: both selected-source names visible; panel remains within its parent.
+- 375px: panel right edge matches its parent, source summary ellipsizes inside the card, document scroll width equals client width, Mode/View/Apply reachable.
+- Worker evidence in this brief: builder probe 145/145, hub probe 15/15, route-drift 69/69, CSS-ownership and operator-confinement gates PASS, progress validation ok. Planner reviewed these recorded results but did not rerun the commands in this pass.
+
+Explicitly not covered by this verdict: the repeated full application chrome inside Sections-mode previews remains open (separate design candidate; no shared-header change authorized), and sections-mode CSV behavior remains a separate confirmed issue. Owner acceptance pending separately; technical acceptance does not imply it.
