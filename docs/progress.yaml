@@ -427,7 +427,7 @@ jobs:
   - reason: Decision-gated (OH-AUTO4-MFG-002 seven-point contract).
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'Provisioning plan recorded (Pass 446, Relay 5e2366bf): existing delegation does NOT authorize live dispatch grants (test-env qualification only). Smallest plan in brief: draft+release tokens via assignment-save to named Dispatch Leader profiles, with revocation drill; NOTE execution shares CAP_RELEASE token in current code - Owner must choose accept-shared or authorize distinct execution capability. Awaiting recorded Owner approval naming recipients + tokens + execution choice. No live grants applied; baseline preserved.'
+  next_action: 'Owner DECIDED (Relay 515d8395, 2026-12-30): no live dispatch grants at this time - release and execution share CAP_RELEASE token, so granting release alone would also open execution. Provisioning plan recorded (Pass 446) remains unapplied; revisit only with recorded execution-capability choice. Baseline preserved; partial execution/reversal separate.'
   provenance:
     derived_from: []
   extensions: {}
