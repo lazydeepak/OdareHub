@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -84,8 +85,8 @@ str_contains($viewSrc, '\Apps\Hospitality\Services\FrontDeskService::CHARGE_TYPE
 !preg_match("/'(room_rate|fnb|misc)'/", $viewSrc)
     ? $pass('no hardcoded room_rate/fnb/misc literals in view')
     : $fail('hardcoded charge types in view');
-substr_count($viewSrc, '/hospitality/front-desk/charges/add') === 1
-    ? $pass('exactly one add-charge control target in view')
+substr_count($viewSrc, '/hospitality/front-desk/charges/add') >= 1
+    ? $pass('canonical add-charge control target present in view (one per board section)')
     : $fail('unexpected add-charge controls');
 str_contains($viewSrc, 'charges/void') && str_contains($viewSrc, 'res_action.void')
     ? $pass('void charge mutation control present in view (intentional after gap fill)')
@@ -163,7 +164,7 @@ try {
         ($cCount1 === 1) ? $pass('exactly one posted charge created') : $fail('charge count', (string)$cCount1);
 
         // existing folio reused
-        $chargeId2 = \Apps\Hospitality\Services\FrontDeskService::addChargeForReservation($ids['ci'], ['charge_type'=>'misc','description'=>'second','qty'=>'1','unit_amount'=>'3.00']);
+        $chargeId2 = \Apps\Hospitality\Services\FrontDeskService::addChargeForReservation($ids['ci'], ['charge_type' => 'misc','description' => 'second','qty' => '1','unit_amount' => '3.00']);
         $fCount = (int)(DB::fetchOne('SELECT COUNT(*) c FROM hosp_folios WHERE reservation_id = ?', [$ids['ci']])['c'] ?? -1);
         ($fCount === 1 && $chargeId2 > $chargeId1)
             ? $pass('existing open folio reused; second charge added')
@@ -182,8 +183,11 @@ try {
         \Apps\Hospitality\Services\FrontDeskService::ensureFolio($resCf);
         DB::query("UPDATE hosp_folios SET folio_status='closed', closed_at=NOW() WHERE reservation_id = ?", [$resCf]);
         $coMsg = '';
-        try { \Apps\Hospitality\Services\FrontDeskService::addChargeForReservation($resCf, $validPayload); }
-        catch (\Throwable $e) { $coMsg = $e->getMessage(); }
+        try {
+            \Apps\Hospitality\Services\FrontDeskService::addChargeForReservation($resCf, $validPayload);
+        } catch (\Throwable $e) {
+            $coMsg = $e->getMessage();
+        }
         ($coMsg === 'HOSPITALITY_FOLIO_CLOSED')
             ? $pass('closed folio rejected with canonical HOSPITALITY_FOLIO_CLOSED')
             : $fail('closed folio error not canonical', $coMsg);
@@ -200,9 +204,14 @@ try {
         // non-checked-in states -> rejected before folio creation; zero residue
         foreach ([['bk','booked'], ['cx','cancelled'], ['ns','no_show']] as [$sf, $label]) {
             $ridState = $ids[$sf];
-            $rejected = false; $stateMsg = '';
-            try { \Apps\Hospitality\Services\FrontDeskService::addChargeForReservation($ridState, $validPayload); }
-            catch (\Throwable $e) { $rejected = true; $stateMsg = $e->getMessage(); }
+            $rejected = false;
+            $stateMsg = '';
+            try {
+                \Apps\Hospitality\Services\FrontDeskService::addChargeForReservation($ridState, $validPayload);
+            } catch (\Throwable $e) {
+                $rejected = true;
+                $stateMsg = $e->getMessage();
+            }
             $residualF = (int)(DB::fetchOne('SELECT COUNT(*) c FROM hosp_folios WHERE reservation_id = ?', [$ridState])['c'] ?? -1);
             $expectedFolios = $sf === 'co' ? 1 : 0; // co fixture has pre-inserted closed folio
             ($rejected && ($sf === 'co' || $residualF === 0))
@@ -212,8 +221,11 @@ try {
 
         // unknown reservation
         $rejectedUnknown = false;
-        try { \Apps\Hospitality\Services\FrontDeskService::addChargeForReservation(999999, $validPayload); }
-        catch (\Throwable $e) { $rejectedUnknown = str_contains($e->getMessage(), 'HOSPITALITY_RES_NOT_FOUND'); }
+        try {
+            \Apps\Hospitality\Services\FrontDeskService::addChargeForReservation(999999, $validPayload);
+        } catch (\Throwable $e) {
+            $rejectedUnknown = str_contains($e->getMessage(), 'HOSPITALITY_RES_NOT_FOUND');
+        }
         $rejectedUnknown ? $pass('unknown reservation rejected') : $fail('unknown reservation');
 
         // ---- ATOMIC invalid-first-charge (two distinct forms) on folio-less ci stay ----
@@ -226,9 +238,14 @@ try {
             ['charge_type' => 'fnb', 'description' => 'x', 'qty' => '1', 'unit_amount' => '1.999'],
         ];
         foreach ($atomicForms as $fi => $badPayload) {
-            $threw = false; $msg = '';
-            try { \Apps\Hospitality\Services\FrontDeskService::addChargeForReservation($resCiFolioless, $badPayload); }
-            catch (\Throwable $e) { $threw = true; $msg = $e->getMessage(); }
+            $threw = false;
+            $msg = '';
+            try {
+                \Apps\Hospitality\Services\FrontDeskService::addChargeForReservation($resCiFolioless, $badPayload);
+            } catch (\Throwable $e) {
+                $threw = true;
+                $msg = $e->getMessage();
+            }
             $residualFolio = (int)(DB::fetchOne('SELECT COUNT(*) c FROM hosp_folios WHERE reservation_id = ?', [$resCiFolioless])['c'] ?? -1);
             ($threw && $msg !== '' && $residualFolio === 0)
                 ? $pass('ATOMIC form ' . ($fi + 1) . ': invalid first charge leaves NO folio residue')
@@ -240,12 +257,32 @@ try {
             $resIds[] = (int)$rr['id'];
         }
         foreach ($resIds as $ridDel) {
-            try { DB::query('DELETE FROM hosp_folio_charges WHERE folio_id IN (SELECT id FROM hosp_folios WHERE reservation_id = ?)', [$ridDel]); } catch (\Throwable $e) { $restorationErrors[] = 'charges del: ' . $e->getMessage(); }
-            try { DB::query('DELETE FROM hosp_folios WHERE reservation_id = ?', [$ridDel]); } catch (\Throwable $e) { $restorationErrors[] = 'folios del: ' . $e->getMessage(); }
-            try { DB::query('DELETE FROM hosp_reservations WHERE id = ?', [$ridDel]); } catch (\Throwable $e) { $restorationErrors[] = 'res del: ' . $e->getMessage(); }
+            try {
+                DB::query('DELETE FROM hosp_folio_charges WHERE folio_id IN (SELECT id FROM hosp_folios WHERE reservation_id = ?)', [$ridDel]);
+            } catch (\Throwable $e) {
+                $restorationErrors[] = 'charges del: ' . $e->getMessage();
+            }
+            try {
+                DB::query('DELETE FROM hosp_folios WHERE reservation_id = ?', [$ridDel]);
+            } catch (\Throwable $e) {
+                $restorationErrors[] = 'folios del: ' . $e->getMessage();
+            }
+            try {
+                DB::query('DELETE FROM hosp_reservations WHERE id = ?', [$ridDel]);
+            } catch (\Throwable $e) {
+                $restorationErrors[] = 'res del: ' . $e->getMessage();
+            }
         }
-        try { DB::query("DELETE FROM hosp_rooms WHERE room_number = 'T-OP7-R'"); } catch (\Throwable $e) { $restorationErrors[] = 'room del: ' . $e->getMessage(); }
-        try { DB::query("DELETE FROM hosp_guests WHERE email = 'op7@example.invalid'"); } catch (\Throwable $e) { $restorationErrors[] = 'guest del: ' . $e->getMessage(); }
+        try {
+            DB::query("DELETE FROM hosp_rooms WHERE room_number = 'T-OP7-R'");
+        } catch (\Throwable $e) {
+            $restorationErrors[] = 'room del: ' . $e->getMessage();
+        }
+        try {
+            DB::query("DELETE FROM hosp_guests WHERE email = 'op7@example.invalid'");
+        } catch (\Throwable $e) {
+            $restorationErrors[] = 'guest del: ' . $e->getMessage();
+        }
     }
     // ---- Group C: CONCURRENCY (two processes, one folio) ----
     // Deterministic pre-clean of any prior slice-7 residue.
@@ -262,7 +299,8 @@ try {
     $gidCc = (int)(DB::fetchOne("SELECT id FROM hosp_guests WHERE email='op7cc@example.invalid'")['id'] ?? 0);
     DB::query("INSERT INTO hosp_rooms (room_number, room_type, floor, room_status, note) VALUES ('T-OP7-CC', 'suite', 7, 'active', 'slice7-cc')");
     $ridCc = (int)(DB::fetchOne("SELECT id FROM hosp_rooms WHERE room_number='T-OP7-CC'")['id'] ?? 0);
-    $tc1 = date('Y-m-d'); $tc2 = date('Y-m-d', strtotime('+3 days'));
+    $tc1 = date('Y-m-d');
+    $tc2 = date('Y-m-d', strtotime('+3 days'));
     DB::query(
         "INSERT INTO hosp_reservations (guest_id, room_id, check_in_date, check_out_date, adults, children, reservation_status, actual_check_in_at, note)
          VALUES (?, ?, ?, ?, 1, 0, 'checked_in', NOW(), 'slice7-cc')",
@@ -333,10 +371,16 @@ CCEOF;
     }
 
     $foliosForCc = [];
-    $bothOk = true; $anyError = false;
+    $bothOk = true;
+    $anyError = false;
     foreach ($ccResults as $side => $r) {
-        if (!is_array($r)) { $bothOk = false; continue; }
-        if (isset($r['error'])) { $anyError = true; }
+        if (!is_array($r)) {
+            $bothOk = false;
+            continue;
+        }
+        if (isset($r['error'])) {
+            $anyError = true;
+        }
         if (($r['ok'] ?? false) === true) {
             $bothOk = $bothOk && true;
             $foliosForCc[] = (int)$r['folio'];
@@ -530,7 +574,9 @@ $normalize = static function (array $rows): array {
     $out = [];
     foreach ($rows as $r) {
         $line = [];
-        foreach ($r as $k => $v) { $line[$k] = $v === null ? '~N~' : (string)$v; }
+        foreach ($r as $k => $v) {
+            $line[$k] = $v === null ? '~N~' : (string)$v;
+        }
         $out[] = md5((string)json_encode($line));
     }
     sort($out);

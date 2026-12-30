@@ -1,4 +1,4 @@
-# Hospitality Operator Actions Plan - Slice 1: Housekeeping Status Update
+# Hospitality Operator Actions Plan — Slices 1–9 + charge void + assign-room (implemented; scope reconciled Pass 423)
 
 Status: Active implementation handoff for one narrowly-scoped operator mutation.
 
@@ -134,7 +134,7 @@ authority is the assignment row's `permissions` field
 `hospitality.view,hospitality.manage`), honored through
 `AclPolicy::effectivePermissionsForContext()` - verified working end-to-end.
 
-## 10. Platform provisioning gap BLOCKING live route execution (disclosed)
+## 10. Platform provisioning gap BLOCKING live route execution (RESOLVED — generic contributed-focus discovery committed)
 
 The Base-owned resolved-experience view-token catalog
 (`plugins/Base/Services/ResolvedExperienceDiagnosticsService.php::OPERATOR_VIEWS`)
@@ -146,7 +146,7 @@ is redirected to the dashboard before rendering/handler execution whenever the
 token cannot be provisioned. No sanctioned UI can provision it today because the
 catalog itself omits it.
 
-Generic fix (IMPLEMENTED, uncommitted): `operatorCatalog()` now merges
+Generic fix (IMPLEMENTED, committed f8dd0d41): `operatorCatalog()` now merges
 app-contributed focus slugs discovered from the authoritative materialized
 runtime source - `core_app_hooks` rows of enabled apps declaring
 `{app}.operator.focus_views` (the sanctioned operator_surface/focus_views
@@ -188,7 +188,7 @@ Authorization rule (restated): assignment = availability; `hospitality.view` /
   rejected, unknown id rejected).
 - **Charge void (completed 2026-09-13 reconciliation)**: implemented as a bounded operator mutation (`POST /u/hospitality/front-desk/charges/void`) following the same confined pattern (manage + CSRF + own-handle binding + service delegation). The admin mutation path (`/apps/hospitality/front-desk/charges/void`) and hardened `FrontDeskService::voidCharge()` (atomic transaction + reservation-row serialization + rollback + canonical state re-check) were the existing truth; only the operator action edge was missing. No audit mechanism or new schema introduced.
 
-**Slice 7 (authorized): Operator reservation creation** — the bounded next
+**Slice 7 (implemented; reconciled Pass 423): Operator reservation creation** — the bounded next
 workflow uses the same assignment + own-handle binding + operator-view
 eligibility + `hospitality.manage` + CSRF + jailed redirect pattern, delegates
 only to `ReservationsService::create()`, and keeps optional unassigned rooms
@@ -207,4 +207,28 @@ operator action slices had no suite-level protection and slice 9's probe defects
 (undefined `$resBk`, unsnapshotted `$beforeRows`, no fixture pre-cleanup) went
 undetected: the canonical `booked -> no_show` assertion had never actually run.
 Fixed in this session; `run_all_hospitality_probes.php` now runs foundation +
-operator groups (16/16 groups, 494 assertions).
+operator groups (16/16 groups, 494 assertions). (Superseded Pass 423: run_all now lists 21 groups; measured 21/21 groups, 553 assertions PASS in the OH_HOSP disposable environment — see §11.)
+
+## 11. Reconciliation Pass 423 (2026-12-30) — evidence matrix
+
+Verified against current code + a full `run_all_hospitality_probes.php` run in the OH_HOSP disposable environment (**21/21 groups, 553 assertions, exit 0**). Uniform operator-mutation pattern for every slice: Shell `resolveOperatorPostRoute('hospitality', false, 'hospitality')` (session + assignment gate) → own-handle binding (`WorkspaceWrapperRegistry::handleFromIdentity` + `hash_equals`, admins cannot mutate other users' workspaces) → `OperatorActions` (`AclPolicy::can('hospitality.manage')` + CSRF) → single Hospitality domain service → jailed `/u/{username}/hospitality` redirects. Assignment = availability only; `hospitality.view`/`hospitality.manage` remain explicit ACL authority.
+
+| Slice | Operator route (apps/Shell/routes.php) | Domain delegation | Probe (in run_all) |
+|---|---|---|---|
+| 1 Housekeeping status | POST /u/hospitality/housekeeping/status | HousekeepingService::updateStatus | operator slice4 (26) |
+| 2 Check-in | POST /u/hospitality/front-desk/check-in | FrontDeskService::checkIn | operator slice5 (31) |
+| 3 Check-out | POST /u/hospitality/front-desk/check-out | FrontDeskService::checkout | operator slice6 (27) |
+| 4 Add charge | POST /u/hospitality/front-desk/charges/add | FrontDeskService::addChargeForReservation | operator slice7 (31) |
+| 5 Cancel | POST /u/hospitality/front-desk/cancel | FrontDeskService::cancelReservation | operator slice8 (23) |
+| 6 No-show | POST /u/hospitality/front-desk/no-show | FrontDeskService::markReservationNoShow | operator slice9 (18) |
+| Charge void | POST /u/hospitality/front-desk/charges/void | FrontDeskService::voidCharge | slice6 hardening + behavioral (57) |
+| 7 Reservation creation | POST /u/hospitality/reservations/create | ReservationsService::create | created-reservation continuation probe (**not in run_all**) |
+| Assign-room (unnumbered) | POST /u/hospitality/reservations/assign-room | ReservationsService::assignRoomToBookedReservation | room-assignment probe (**not in run_all**) |
+
+Foundation slices 1–8 (registration, migrations, modules, routes/navigation, rooms/guests CRUD, reservations lifecycle, front desk/folio, housekeeping board) all pass in the same run. §10 generic provisioning fix is committed and present (`ResolvedExperienceDiagnosticsService::operatorCatalog()` merges `core_app_hooks` contributed focus views; no Hospitality name in Base).
+
+Stale probe assertions corrected during reconciliation (implementation verified correct by inspection; probes only): slice3 suite-metadata expectation (manifests legitimately declare `suite: hospitality` since commit 6663b4b1), slice4 six-route/vocabulary counts + assign-room POST-method registration (seven routes; navigation legitimately lists six primaries), slice6 guarded-handler count (create/transition/assignRoom = 3, all manage+CSRF), operator slice3/4/5/6/7 lexical contracts (closure manage guard, POST-only CSRF counting, jailed-anchor set incl. the dynamic pagination URL variable, per-board control counts).
+
+Remaining gaps (explicit):
+- 11 probe files exist but are **not** in `run_all_hospitality_probes.php` and hospitality suites are **not registered** in `run_business_integrity_regression.sh` (no OH_HOSP branch): frontdesk void readiness, install/admin lifecycle, created-reservation continuation, housekeeping handoff, reservation continuity, room assignment, reservation create concurrency, identity continuity, modification integrity, transition authorization, transition concurrency. Their slices' coverage therefore rests on standalone runs, not aggregate regression.
+- Deferred per §9 ledger, unchanged: room/guest CRUD operator mutations, housekeeping history/supply/maintenance workflows, staff scheduling, new permissions, schema changes, generic operator-action framework.

@@ -8657,6 +8657,13 @@ Status: Pass 419 implemented and pushed directly on `main` (closeout records). C
 
 Status: Pass 420 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 423 — Hospitality reconciliation + KPI operator-role correction (2026-12-30)
+
+- KPI discrepancy closed: bqoperator (the seeded operator role) exercised durably post-review — fresh form collapsed/empty/draft defaults and server-reject reopen with carried timing, identical to planner/admin flows; form gate is manufacturing app access for all three roles, floor entry remains the separate /u work-entry surface. Recorded in the KPI brief results.
+- Hospitality operator-actions reconciled (Relay 20b4dd20): report brief/register scope corrected from Slice-1-only to verified reality (Slices 1–9 + charge void + assign-room implemented; §10 generic provisioning fix committed f8dd0d41); full suite measured 21/21 groups, 553 assertions PASS in OH_HOSP disposable env after five stale probe-assertion corrections (no production code changed; handlers verified manage+CSRF+own-handle throughout). Remaining gap recorded: 11 probe files outside run_all and no runner registration — proposed bounded next slice: register hospitality suite (OH_HOSP branch) including the missing probes after individual verification.
+
+Status: Pass 423 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 422 — KPI entry-form browser verification (2026-12-29)
 
 - Relay 909659fb assignment executed read-only in disposable Playwright env (1280x900, bqadmin + bqplanner): fresh production-entry full form shows Timing details collapsed, rejected_qty empty, justified defaults (date today, Day shift, Draft); a server-rejected submit carrying timing values re-renders with the group auto-opened, values retained, and the error banner visible; overflow 0, no fatals in all states. All six criteria PASS with criterion-level evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md; ledger-kpi-entry-form suite PASS. No production code changed; staged env torn down. Technical completion recorded separately from Owner acceptance.

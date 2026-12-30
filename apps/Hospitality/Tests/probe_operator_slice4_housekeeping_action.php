@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -109,7 +110,7 @@ foreach (($vm[1] ?? []) as $va) {
     }
 }
 $viewFormsJailed ? $pass('all view form actions jailed under /u/') : $fail('view forms jailed');
-strpos(strtolower($viewSrc), '<form') !== false && strpos(strtolower($viewSrc), '<form') < (int)strpos($viewSrc, 'if ($canManage):')
+strpos(strtolower($viewSrc), '<form') !== false && strpos(strtolower($viewSrc), '<form') < (int)strpos($viewSrc, '!$canManage')
     ? $fail('forms gated behind manage guard in source order')
     : $pass('forms gated behind manage guard in source order');
 !str_contains(strtolower($viewSrc), 'style=')

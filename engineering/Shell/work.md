@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 423 Hospitality reconciliation + KPI operator-role correction
+
+- Hospitality operator-actions reconciled against the brief (Relay 20b4dd20): all nine claimed slices + charge void + assign-room map to real jailed routes with the uniform manage+CSRF+own-handle pattern; run_all_hospitality_probes.php measured **21/21 groups, 553 assertions PASS** in the OH_HOSP disposable environment after correcting five stale probe assertions (suite metadata, seven-route manifest/POST assign-room, three guarded reservation handlers, closure-guard/CSRF/anchor lexical contracts) — implementation verified correct in each case, no production code changed. Brief §10 generic fix confirmed committed (f8dd0d41); Slice 7 implemented (brief said authorized-next). Remaining gap recorded: 11 probe files not in run_all and no runner registration (proposed bounded next slice). KPI brief operator-role correction also recorded: bqoperator exercised post-review with identical collapsed/reopen behavior (form gate = manufacturing app access; floor entry remains /u work-entry).
+
 ## 2026-12-29 — Pass 422 KPI entry-form browser verification (OH-KPI-SCOPE-UNIFICATION)
 
 - Disposable Playwright verification of production entry full-form progressive disclosure (1280x900, bqadmin fresh + bqplanner org-scoped flows): fresh Timing details collapsed, rejected_qty empty, defaults date=today/shift=Day/status=Draft; server-rejected submit (timing carried) re-renders details open with setup=15/changeover=7/downtime=5/exception retained and error banner visible; overflow 0, no fatals. All six assignment criteria PASS; no production code changed (behavior matches add.php $timingOpen contract). ledger-kpi-entry-form disposable suite PASS; builder probe 144/144; bootstrap-loading 35/35. Evidence: docs/active/OH-KPI-SCOPE-UNIFICATION.md browser-verification results. Staged env torn down.

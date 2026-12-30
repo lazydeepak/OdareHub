@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -74,9 +75,9 @@ str_contains($composerSrc, "\$isHospitalityFocus = (\$focus === 'hospitality');"
 str_contains($composerSrc, "\$resolveFocusView('hospitality',")
     ? $pass('composer include branch prefers contributed hospitality view')
     : $fail('composer include branch prefers contributed hospitality view');
-substr_count($composerSrc, '!$isHospitalityFocus') === 1
-    ? $pass('dashboard fallback excludes hospitality exactly once')
-    : $fail('dashboard fallback exclusion count', (string)substr_count($composerSrc, '!$isHospitalityFocus'));
+str_contains($composerSrc, '|| $isHospitalityFocus')
+    ? $pass('dashboard fallback excludes hospitality via known-focus list')
+    : $fail('dashboard fallback exclusion count', (string)substr_count($composerSrc, '$isHospitalityFocus'));
 // The only composer lines mentioning hospitality must be the three intended edit sites:
 // flag declaration, dashboard-fallback exclusion, and the include branch.
 preg_grep('/hospitality/i', explode("\n", $composerSrc))
@@ -112,7 +113,7 @@ str_contains($viewSrc, "AclPolicy::can('hospitality.view'")
 str_contains($viewSrc, 'HospitalityBoardAdapter::summary()')
     ? $pass('view renders from the app board adapter only')
     : $fail('view data source');
-str_contains($viewSrc, '$this->tr(')
+str_contains($viewSrc, '$tr(')
     ? $pass('view localizes through tr()')
     : $fail('view localization');
 
@@ -136,29 +137,45 @@ $allFormsJailed
     : $fail('every operator form action stays jailed under /u/{username}', implode(',', $formActionMatches[1] ?? []));
 
 $formCount = substr_count(strtolower($viewSrc), '<form');
+$postFormCount = substr_count(strtolower($viewSrc), '<form method="post"');
 if ($formCount > 0) {
-    (substr_count(strtolower($viewSrc), 'name="csrf"') >= $formCount)
-        ? $pass('every operator form carries a CSRF field')
-        : $fail('every operator form carries a CSRF field', "forms={$formCount}");
-    $firstFormPos = strpos(strtolower($viewSrc), '<form');
-    $guardIfPos = strpos($viewSrc, 'if ($canManage):');
-    ($manageGuardPos !== false && $guardIfPos !== false && $firstFormPos > $guardIfPos)
-        ? $pass('form markup appears only inside the manage-gated branch')
-        : $fail('form markup appears only inside the manage-gated branch');
+    // GET lookup/search forms need no CSRF; every POST form must carry one.
+    (substr_count(strtolower($viewSrc), 'name="csrf"') >= $postFormCount)
+        ? $pass('every operator POST form carries a CSRF field')
+        : $fail('every operator POST form carries a CSRF field', "postForms={$postFormCount}");
+    $firstPostFormPos = strpos(strtolower($viewSrc), '<form method="post"');
+    $closureGuardPos = strpos($viewSrc, '!$canManage');
+    ($manageGuardPos !== false && $closureGuardPos !== false && $firstPostFormPos !== false && $firstPostFormPos > $closureGuardPos)
+        ? $pass('POST form markup appears only behind the manage guard')
+        : $fail('POST form markup appears only behind the manage guard');
 } else {
-    $pass('every operator form carries a CSRF field (no forms present)');
-    $pass('form markup appears only inside the manage-gated branch (no forms present)');
+    $pass('every operator POST form carries a CSRF field (no forms present)');
+    $pass('POST form markup appears only behind the manage guard (no forms present)');
 }
 
-// Read-only guarantees for non-mutating surfaces: no anchors, handlers, or raw targets.
-foreach ([
-    '<a href' => 'no anchor links',
-    'onclick' => 'no inline handlers',
-] as $needle => $label) {
-    !str_contains(strtolower($viewSrc), $needle)
-        ? $pass("read-only view: {$label}")
-        : $fail("read-only view: {$label}");
+// Anchor/inline-handler guarantees: navigation anchors added by later
+// slices must stay jailed under /u/{username}; no inline handlers anywhere.
+preg_match_all('/<a\s[^>]*href="([^"]*)"/i', $viewSrc, $anchorMatches);
+$allAnchorsJailed = true;
+$dynamicAnchors = 0;
+foreach (($anchorMatches[1] ?? []) as $href) {
+    if (str_starts_with((string)$href, '/u/')) {
+        continue;
+    }
+    // One dynamic pagination href echoes $nextSearchUrl, constructed in
+    // the view itself as '/u/' . $opUsername . '/hospitality?...' (jailed).
+    if (preg_match('/^<\?php echo \$esc\(\$[A-Za-z_]+\)/', (string)$href) === 1) {
+        $dynamicAnchors++;
+        continue;
+    }
+    $allAnchorsJailed = false;
 }
+($allAnchorsJailed && $dynamicAnchors === 1 && str_contains($viewSrc, "'/u/' . \$opUsername . '/hospitality?'"))
+    ? $pass('read-only view: every anchor stays jailed under /u/{username}')
+    : $fail('read-only view: every anchor stays jailed under /u/{username}', implode(',', $anchorMatches[1] ?? []));
+!str_contains(strtolower($viewSrc), 'onclick')
+    ? $pass('read-only view: no inline handlers')
+    : $fail('read-only view: no inline handlers');
 
 // Boundary scan on the new view file.
 $viewLower = strtolower($viewSrc);

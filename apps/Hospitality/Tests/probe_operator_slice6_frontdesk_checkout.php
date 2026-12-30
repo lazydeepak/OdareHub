@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -112,7 +113,7 @@ str_contains($viewSrc, '/hospitality/front-desk/check-out')
 str_contains($viewSrc, "summary['inhouse']")
     ? $pass('check-out consumes canonical inhouse rows from board adapter')
     : $fail('canonical inhouse consumption');
-strpos(strtolower($viewSrc), '<form') !== false && strpos(strtolower($viewSrc), '<form') < (int)strpos($viewSrc, 'if ($canManage):')
+strpos(strtolower($viewSrc), '<form') !== false && strpos(strtolower($viewSrc), '<form') < (int)strpos($viewSrc, '!$canManage')
     ? $fail('forms gated behind manage guard in source order')
     : $pass('forms gated behind manage guard in source order');
 
@@ -211,8 +212,11 @@ try {
             : $fail('charges mutated by checkout');
 
         $rejectedAlready = false;
-        try { \Apps\Hospitality\Services\FrontDeskService::checkout($resInhouseFolio); }
-        catch (\Throwable $e) { $rejectedAlready = str_contains($e->getMessage(), 'HOSPITALITY_RES_TRANSITION_INVALID'); }
+        try {
+            \Apps\Hospitality\Services\FrontDeskService::checkout($resInhouseFolio);
+        } catch (\Throwable $e) {
+            $rejectedAlready = str_contains($e->getMessage(), 'HOSPITALITY_RES_TRANSITION_INVALID');
+        }
         $rejectedAlready ? $pass('already-checked-out rejected canonically') : $fail('double checkout rejection');
 
         // no-folio checkout follows existing semantics (ensureFolio-free path)
@@ -227,24 +231,35 @@ try {
         // booked -> checkout rejected
         [$gC, $rC, $resBooked] = $mkFixture('c', 'booked');
         $rejectedBooked = false;
-        try { \Apps\Hospitality\Services\FrontDeskService::checkout($resBooked); }
-        catch (\Throwable $e) { $rejectedBooked = str_contains($e->getMessage(), 'HOSPITALITY_RES_TRANSITION_INVALID'); }
+        try {
+            \Apps\Hospitality\Services\FrontDeskService::checkout($resBooked);
+        } catch (\Throwable $e) {
+            $rejectedBooked = str_contains($e->getMessage(), 'HOSPITALITY_RES_TRANSITION_INVALID');
+        }
         $rejectedBooked ? $pass('booked -> checkout rejected canonically') : $fail('booked checkout rejection');
 
         // cancelled -> checkout rejected
         [$gD, $rD, $resCancelled] = $mkFixture('d', 'cancelled');
         $rejectedCancelled = false;
-        try { \Apps\Hospitality\Services\FrontDeskService::checkout($resCancelled); }
-        catch (\Throwable $e) { $rejectedCancelled = str_contains($e->getMessage(), 'HOSPITALITY_RES_TRANSITION_INVALID'); }
+        try {
+            \Apps\Hospitality\Services\FrontDeskService::checkout($resCancelled);
+        } catch (\Throwable $e) {
+            $rejectedCancelled = str_contains($e->getMessage(), 'HOSPITALITY_RES_TRANSITION_INVALID');
+        }
         $rejectedCancelled ? $pass('cancelled -> checkout rejected canonically') : $fail('cancelled checkout rejection');
 
         // unknown id
         $rejectedUnknown = false;
-        try { \Apps\Hospitality\Services\FrontDeskService::checkout(999999); }
-        catch (\Throwable $e) { $rejectedUnknown = str_contains($e->getMessage(), 'HOSPITALITY_RES_NOT_FOUND'); }
+        try {
+            \Apps\Hospitality\Services\FrontDeskService::checkout(999999);
+        } catch (\Throwable $e) {
+            $rejectedUnknown = str_contains($e->getMessage(), 'HOSPITALITY_RES_NOT_FOUND');
+        }
         $rejectedUnknown ? $pass('unknown reservation rejected canonically') : $fail('unknown reservation rejection');
     } finally {
-        foreach (['a','b','c','d','e','f'] as $sf) { $rmFixture($sf); }
+        foreach (['a','b','c','d','e','f'] as $sf) {
+            $rmFixture($sf);
+        }
     }
 
     // ---- Atomicity: forced folio-step failure rolls back reservation ----
@@ -277,7 +292,11 @@ try {
         // Foreign transaction locks the FOLIO row.
         $lockConn->begin_transaction();
         $st = $lockConn->prepare('SELECT id FROM hosp_folios WHERE reservation_id = ? FOR UPDATE');
-        $i = $resE; $st->bind_param('i', $i); $st->execute(); $st->get_result()->fetch_assoc(); $st->close();
+        $i = $resE;
+        $st->bind_param('i', $i);
+        $st->execute();
+        $st->get_result()->fetch_assoc();
+        $st->close();
 
         // Short lock-wait on the MAIN connection (checkout path).
         DB::query('SET SESSION innodb_lock_wait_timeout = 1');
@@ -289,8 +308,14 @@ try {
             $rolledBack = str_contains($e->getMessage(), 'Lock wait timeout');
         } finally {
             // Deterministic primary-connection restoration regardless of outcome.
-            try { DB::query('SET SESSION innodb_lock_wait_timeout = ' . (int)$prevLwt); } catch (\Throwable $e) {}
-            try { DB::query('SET autocommit = ' . (int)$prevAc); } catch (\Throwable $e) {}
+            try {
+                DB::query('SET SESSION innodb_lock_wait_timeout = ' . (int)$prevLwt);
+            } catch (\Throwable $e) {
+            }
+            try {
+                DB::query('SET autocommit = ' . (int)$prevAc);
+            } catch (\Throwable $e) {
+            }
         }
         $rE = DB::fetchOne('SELECT reservation_status, actual_check_out_at FROM hosp_reservations WHERE id = ?', [$resE]);
         $fE = DB::fetchOne('SELECT folio_status, closed_at FROM hosp_folios WHERE reservation_id = ?', [$resE]);
@@ -306,8 +331,18 @@ try {
             : $fail('ATOMIC ROLLBACK violated (folio)', json_encode($fE));
 
         // Release the foreign lock; retry must fully succeed.
-        try { $lockConn->commit(); } catch (\Throwable $e) { try { $lockConn->rollback(); } catch (\Throwable $ignored) {} }
-        try { $lockConn->close(); } catch (\Throwable $ignored) {}
+        try {
+            $lockConn->commit();
+        } catch (\Throwable $e) {
+            try {
+                $lockConn->rollback();
+            } catch (\Throwable $ignored) {
+            }
+        }
+        try {
+            $lockConn->close();
+        } catch (\Throwable $ignored) {
+        }
         $lockConnOpen = false;
         DB::query('SET SESSION innodb_lock_wait_timeout = DEFAULT');
         \Apps\Hospitality\Services\FrontDeskService::checkout($resE);
@@ -322,18 +357,31 @@ try {
         $lockConn2 = new mysqli($cfgHost, $cfgUser, $cfgPass, $cfgName);
         $lockConn2->begin_transaction();
         $st2 = $lockConn2->prepare('SELECT id FROM hosp_reservations WHERE id = ? FOR UPDATE');
-        $j = $resF; $st2->bind_param('i', $j); $st2->execute(); $st2->get_result()->fetch_assoc(); $st2->close();
+        $j = $resF;
+        $st2->bind_param('i', $j);
+        $st2->execute();
+        $st2->get_result()->fetch_assoc();
+        $st2->close();
 
         DB::query('SET SESSION innodb_lock_wait_timeout = 1');
         $serialBlocked = false;
-        try { \Apps\Hospitality\Services\FrontDeskService::checkout($resF); }
-        catch (\Throwable $e) { $serialBlocked = str_contains($e->getMessage(), 'Lock wait timeout'); }
+        try {
+            \Apps\Hospitality\Services\FrontDeskService::checkout($resF);
+        } catch (\Throwable $e) {
+            $serialBlocked = str_contains($e->getMessage(), 'Lock wait timeout');
+        }
         $rF = DB::fetchOne('SELECT reservation_status FROM hosp_reservations WHERE id = ?', [$resF]);
         ($serialBlocked && ($rF['reservation_status'] ?? '') === 'checked_in')
             ? $pass('row serialization blocks competing checkout (no partial state)')
             : $fail('serialization strategy not proven', json_encode([$serialBlocked, $rF['reservation_status'] ?? null]));
-        try { $lockConn2->commit(); } catch (\Throwable $ignored) {}
-        try { $lockConn2->close(); } catch (\Throwable $ignored) {}
+        try {
+            $lockConn2->commit();
+        } catch (\Throwable $ignored) {
+        }
+        try {
+            $lockConn2->close();
+        } catch (\Throwable $ignored) {
+        }
         rm_fixture_f($resF, $ridF);
         $rmFixture('e');
     }
@@ -341,14 +389,16 @@ try {
     $fail('functional sequence', $e->getMessage());
 }
 
-function rm_fixture_f(int $resId, int $roomId): void {
+function rm_fixture_f(int $resId, int $roomId): void
+{
     try {
         DB::query('DELETE FROM hosp_folio_charges WHERE folio_id IN (SELECT id FROM hosp_folios WHERE reservation_id = ?)', [$resId]);
         DB::query('DELETE FROM hosp_folios WHERE reservation_id = ?', [$resId]);
         DB::query('DELETE FROM hosp_reservations WHERE id = ?', [$resId]);
         DB::query('DELETE FROM hosp_rooms WHERE id = ?', [$roomId]);
         DB::query("DELETE FROM hosp_guests WHERE email = 'op6f@example.invalid'");
-    } catch (\Throwable $e) {}
+    } catch (\Throwable $e) {
+    }
 }
 
 // restoration fingerprints
@@ -356,7 +406,9 @@ $normalize = static function (array $rows): array {
     $out = [];
     foreach ($rows as $r) {
         $line = [];
-        foreach ($r as $k => $v) { $line[$k] = $v === null ? '~N~' : (string)$v; }
+        foreach ($r as $k => $v) {
+            $line[$k] = $v === null ? '~N~' : (string)$v;
+        }
         $out[] = md5((string)json_encode($line));
     }
     sort($out);
@@ -378,8 +430,12 @@ $allRestored
     : $fail('cleanup restoration errors', implode('; ', $restorationErrors));
 
 if ($originalStatus !== '' && $originalStatus !== 'enabled') {
-    try { $registry->setStatus('hospitality', $originalStatus); $pass('original registry status restored'); }
-    catch (\Throwable $e) { $fail('status restore', $e->getMessage()); }
+    try {
+        $registry->setStatus('hospitality', $originalStatus);
+        $pass('original registry status restored');
+    } catch (\Throwable $e) {
+        $fail('status restore', $e->getMessage());
+    }
 } else {
     $pass('original hospitality registry status preserved');
 }

@@ -1115,7 +1115,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Browser verification complete technically (Pass 422): fresh form collapsed + empty rejected_qty + justified defaults, carried-timing/error re-render reopens group with values retained (disposable Playwright, 1280x900); evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md. Prior slices Planner-accepted; broader KPI job technical acceptance pending Planner review of this slice, Owner acceptance separate. Remaining transfers (canonical alias links, /u navigation, P3 cosmetics) stay in brief.'
+  next_action: 'Browser verification complete technically (Pass 422): fresh form collapsed + empty rejected_qty + justified defaults, carried-timing/error re-render reopens group with values retained (disposable Playwright, 1280x900); evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md. Role boundary clarified (Pass 423): exercised roles were bqadmin + bqplanner; bqoperator subsequently exercised with identical behavior (form gate is manufacturing app access; floor entry remains the /u work-entry surface). Prior slices Planner-accepted; broader KPI job technical acceptance pending Planner review of this slice, Owner acceptance separate. Remaining transfers (canonical alias links, /u navigation, P3 cosmetics) stay in brief.'
   provenance:
     derived_from: []
   extensions: {}
@@ -1623,8 +1623,8 @@ jobs:
       source_file: docs/active/hospitality-app-foundation.md
 - id: hospitality-operator-actions-plan
   milestone: null
-  title: 'Hospitality Operator Actions Plan - Slice 1: Housekeeping Status Update'
-  objective: 'Hospitality Operator Actions Plan - Slice 1: Housekeeping Status Update'
+  title: Hospitality Operator Actions Plan — Slices 1-9 + charge void + assign-room implemented (reconciled Pass 423)
+  objective: Hospitality Operator Actions Plan - Slices 1-9 implemented and reconciled (housekeeping, check-in/out, add-charge, cancel, no-show, charge void, reservation creation, assign-room); remaining = register missing probes + runner suite
   status: proposed
   priority:
     value: null
@@ -1654,7 +1654,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: Live brief in docs/active; confirm status against the brief on next touch (seeded 2026-12-25).
+  next_action: 'Reconciled (Pass 423): run_all_hospitality_probes 21/21 groups, 553 assertions PASS in OH_HOSP disposable env; brief/register corrected to verified scope (Slice 7 + assign-room implemented, section 10 generic fix committed). Remaining gap: 11 probe files not in run_all and no regression-runner registration — bounded next slice proposed (verify each missing probe individually, add to run_all, register OH_HOSP runner branch/suite). Technical acceptance pending Planner; Owner separate.'
   provenance:
     derived_from: []
   extensions:

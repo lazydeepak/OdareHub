@@ -1,12 +1,13 @@
 <?php
+
 declare(strict_types=1);
 
 /**
  * Hospitality Slice 4 Routes + Navigation Probe
  *
- * Proves the six canonical Hospitality surfaces register through EXISTING app runtime
+ * Proves the seven canonical Hospitality routes register through EXISTING app runtime
  * loading and that guards/navigation stay consistent:
- *   1. All six GET routes registered by AppRuntimeLoader (real boot path, status
+ *   1. All seven GET routes registered by AppRuntimeLoader (real boot path, status
  *      round-trip restored afterwards).
  *   2. Every route handler requires app access AND a server-side hospitality.view
  *      permission check exists for each module surface.
@@ -55,6 +56,7 @@ $sixRoutes = [
     '/apps/hospitality/rooms',
     '/apps/hospitality/guests',
     '/apps/hospitality/reservations',
+    '/apps/hospitality/reservations/assign-room',
     '/apps/hospitality/front-desk',
     '/apps/hospitality/housekeeping',
 ];
@@ -81,19 +83,22 @@ $c = new Container();
 $router = new Router();
 $view = new View(APP_ROOT . '/public/views');
 $bus = new EventBus();
-$c->set('router', fn() => $router);
-$c->set('view', fn() => $view);
-$c->set('bus', fn() => $bus);
-$c->set('plugins', fn() => new PluginManager(APP_ROOT . '/plugins', $c, $router, $view, $bus));
+$c->set('router', fn () => $router);
+$c->set('view', fn () => $view);
+$c->set('bus', fn () => $bus);
+$c->set('plugins', fn () => new PluginManager(APP_ROOT . '/plugins', $c, $router, $view, $bus));
 
 AppRuntimeLoader::resetLoadedRoutes();
 try {
     (new AppRuntimeLoader($registry))->loadEnabledApps($c, $router, $view);
     $routes = $router->listRoutes();
     foreach ($sixRoutes as $path) {
-        isset($routes['GET'][$path]) || isset($routes['GET'][rtrim($path, '/')])
-            ? $pass("GET {$path} registered by loader")
-            : $fail("GET {$path} registered by loader");
+        // assign-room is a POST action endpoint (manifest-declared); the
+        // six primary surfaces are GET pages.
+        $method = $path === '/apps/hospitality/reservations/assign-room' ? 'POST' : 'GET';
+        isset($routes[$method][$path]) || isset($routes[$method][rtrim($path, '/')])
+            ? $pass("{$method} {$path} registered by loader")
+            : $fail("{$method} {$path} registered by loader");
     }
 } catch (\Throwable $e) {
     $fail('loadEnabledApps ran', $e->getMessage());
@@ -116,9 +121,9 @@ static_groups:
 
 // ---- Group B: server-side permission checks ----
 $routesPhp = (string)file_get_contents($appRoot . '/routes.php');
-(substr_count($routesPhp, "Auth::requireAppAccess('hospitality')") === 6)
-    ? $pass('all six handlers require app access')
-    : $fail('all six handlers require app access', (string)substr_count($routesPhp, 'requireAppAccess'));
+(substr_count($routesPhp, "Auth::requireAppAccess('hospitality')") === 7)
+    ? $pass('all seven handlers require app access')
+    : $fail('all seven handlers require app access', (string)substr_count($routesPhp, 'requireAppAccess'));
 
 foreach (['RoomsController.php', 'GuestsController.php', 'ReservationsController.php', 'FrontDeskController.php', 'HousekeepingController.php'] as $controllerFile) {
     $src = (string)@file_get_contents($appRoot . '/Controllers/' . $controllerFile);
@@ -150,12 +155,12 @@ foreach ($navItems as $item) {
         $navFeatureKeysOk = false;
     }
 }
-(array_keys($navUrls) === $sixRoutes)
-    ? $pass('navigation exposes exactly the six canonical routes')
-    : $fail('navigation exposes exactly the six canonical routes', implode(',', array_keys($navUrls)));
-(count($manifestPaths) === 6)
-    ? $pass('manifest declares exactly six canonical routes')
-    : $fail('manifest declares exactly six canonical routes', (string)count($manifestPaths));
+(array_keys($navUrls) === array_values(array_diff($sixRoutes, ['/apps/hospitality/reservations/assign-room'])))
+    ? $pass('navigation exposes exactly the six primary canonical routes')
+    : $fail('navigation exposes exactly the six primary canonical routes', implode(',', array_keys($navUrls)));
+(count($manifestPaths) === 7)
+    ? $pass('manifest declares exactly seven canonical routes')
+    : $fail('manifest declares exactly seven canonical routes', (string)count($manifestPaths));
 $navFeatureKeysOk ? $pass('feature keys consistent between navigation and manifest') : $fail('feature keys consistent between navigation and manifest');
 
 // nav module attribution matches declared modules

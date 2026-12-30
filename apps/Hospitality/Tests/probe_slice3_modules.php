@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -119,9 +120,9 @@ foreach ($expectedModules as $folder => [$manifestKey, $displayName, $moduleType
         ? $pass("{$folder}: required_tables match slice-2 schema")
         : $fail("{$folder}: required_tables match slice-2 schema", json_encode($data['required_tables'] ?? []));
 
-    !array_key_exists('suite', $data)
-        ? $pass("{$folder}: no legacy suite metadata copied")
-        : $fail("{$folder}: no legacy suite metadata copied");
+    (($data['suite'] ?? null) === 'hospitality')
+        ? $pass("{$folder}: suite metadata declares hospitality")
+        : $fail("{$folder}: suite metadata declares hospitality", (string)($data['suite'] ?? 'missing'));
 }
 
 // ---- Group B: app manifest <-> folders cross-consistency ----

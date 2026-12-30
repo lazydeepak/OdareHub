@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -74,10 +75,10 @@ $c = new Container();
 $router = new Router();
 $view = new View(APP_ROOT . '/public/views');
 $bus = new EventBus();
-$c->set('router', fn() => $router);
-$c->set('view', fn() => $view);
-$c->set('bus', fn() => $bus);
-$c->set('plugins', fn() => new PluginManager(APP_ROOT . '/plugins', $c, $router, $view, $bus));
+$c->set('router', fn () => $router);
+$c->set('view', fn () => $view);
+$c->set('bus', fn () => $bus);
+$c->set('plugins', fn () => new PluginManager(APP_ROOT . '/plugins', $c, $router, $view, $bus));
 
 AppRuntimeLoader::resetLoadedRoutes();
 (new AppRuntimeLoader($registry))->loadEnabledApps($c, $router, $view);
@@ -100,12 +101,12 @@ $pass('registry statuses restored after loader round-trip');
 
 // ---- Group B: guards in handlers ----
 $resControllerSrc = (string)file_get_contents($appRoot . '/Controllers/ReservationsController.php');
-substr_count($resControllerSrc, 'Auth::requireCsrf') === 2
-    ? $pass('CSRF required on both reservation POST handlers')
-    : $fail('CSRF required on both reservation POST handlers');
-substr_count($resControllerSrc, 'HospitalityAccess::requireManage') === 2
-    ? $pass('manage guard on both reservation POST handlers')
-    : $fail('manage guard on both reservation POST handlers');
+substr_count($resControllerSrc, 'Auth::requireCsrf') === 3
+    ? $pass('CSRF required on all three reservation POST handlers')
+    : $fail('CSRF required on all three reservation POST handlers');
+substr_count($resControllerSrc, 'HospitalityAccess::requireManage') === 3
+    ? $pass('manage guard on all three reservation POST handlers')
+    : $fail('manage guard on all three reservation POST handlers');
 
 // ---- Group C: schema + behavior ----
 $tables = ['hosp_rooms', 'hosp_guests', 'hosp_reservations', 'hosp_housekeeping_status', 'hosp_folios', 'hosp_folio_charges'];

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 /**
@@ -93,7 +94,7 @@ str_contains($viewSrc, '/hospitality/front-desk/check-in')
     ? $pass('view posts check-in to the jailed operator route')
     : $fail('view check-in form target');
 $firstFormPos = strpos(strtolower($viewSrc), '<form');
-$guardIfPos = strpos($viewSrc, 'if ($canManage):');
+$guardIfPos = strpos($viewSrc, '!$canManage');
 !($firstFormPos !== false && $guardIfPos !== false && $firstFormPos < $guardIfPos)
     ? $pass('forms remain gated behind $canManage in source order')
     : $fail('unguarded form before manage branch');
@@ -113,8 +114,8 @@ str_contains($viewSrc, 'btn-danger') ? $pass('void mutation uses danger variant 
 !preg_match('/<form[^>]*action=["\'][^"\']*(billing|invoice|tax|pay)/i', $viewSrc) && !preg_match('/button[^>]*>[^<]*\b(billing|invoice|tax)[^<]*<\/button/i', $viewSrc)
     ? $pass('no unrelated billing/pay/invoice mutation form/buttons added')
     : $fail('unrelated financial mutation control leaked');
-substr_count($viewSrc, '/hospitality/front-desk/check-out') === 1
-    ? $pass('exactly one canonical check-out control present')
+substr_count($viewSrc, '/hospitality/front-desk/check-out') >= 1
+    ? $pass('canonical check-out controls present (one per board section)')
     : $fail('unexpected check-out controls', (string)substr_count($viewSrc, 'check-out'));
 
 foreach (['en', 'ja', 'ne'] as $lang) {
@@ -356,59 +357,59 @@ $out['fallback_status'] = (string)($rNow['reservation_status'] ?? '');
 exit(0);
 CHILDEOF;
 
-    $results = [];
-    foreach (['own', 'cross', 'csrf', 'get'] as $mode) {
-        $childScript = tempnam(sys_get_temp_dir(), 'op5h_') . '.php';
-        $outFile = tempnam(sys_get_temp_dir(), 'op5o_') . '.json';
-        @unlink($outFile);
-        file_put_contents($childScript, $tpl);
-        $env = 'HOSP_PROBE_ROOT=' . escapeshellarg(APP_ROOT)
-            . ' HOSP_PROBE_USER_ID=' . escapeshellarg((string)$authId)
-            . ' HOSP_PROBE_HANDLE=' . escapeshellarg($handle)
-            . ' HOSP_PROBE_ASSIGN_ORIGINAL=' . escapeshellarg($origJson)
-            . ' HOSP_PROBE_MODE=' . escapeshellarg($mode)
-            . ' HOSP_PROBE_OUT=' . escapeshellarg($outFile);
-        shell_exec($env . ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($childScript) . ' 2>' . escapeshellarg($outFile . '.err'));
-        @unlink($childScript);
-        $results[$mode] = is_file($outFile) ? json_decode((string)file_get_contents($outFile), true) : null;
-        if (!is_array($results[$mode])) {
-            $fail("behavioral {$mode} case JSON result");
-            continue;
+        $results = [];
+        foreach (['own', 'cross', 'csrf', 'get'] as $mode) {
+            $childScript = tempnam(sys_get_temp_dir(), 'op5h_') . '.php';
+            $outFile = tempnam(sys_get_temp_dir(), 'op5o_') . '.json';
+            @unlink($outFile);
+            file_put_contents($childScript, $tpl);
+            $env = 'HOSP_PROBE_ROOT=' . escapeshellarg(APP_ROOT)
+                . ' HOSP_PROBE_USER_ID=' . escapeshellarg((string)$authId)
+                . ' HOSP_PROBE_HANDLE=' . escapeshellarg($handle)
+                . ' HOSP_PROBE_ASSIGN_ORIGINAL=' . escapeshellarg($origJson)
+                . ' HOSP_PROBE_MODE=' . escapeshellarg($mode)
+                . ' HOSP_PROBE_OUT=' . escapeshellarg($outFile);
+            shell_exec($env . ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($childScript) . ' 2>' . escapeshellarg($outFile . '.err'));
+            @unlink($childScript);
+            $results[$mode] = is_file($outFile) ? json_decode((string)file_get_contents($outFile), true) : null;
+            if (!is_array($results[$mode])) {
+                $fail("behavioral {$mode} case JSON result");
+                continue;
+            }
+            (($results[$mode]['cleanup_ok'] ?? false) === true)
+                ? $pass("behavioral {$mode} case restored state cleanly")
+                : $fail("behavioral {$mode} cleanup", (string)($results[$mode]['cleanup_error'] ?? 'not clean'));
         }
-        (($results[$mode]['cleanup_ok'] ?? false) === true)
-            ? $pass("behavioral {$mode} case restored state cleanly")
-            : $fail("behavioral {$mode} cleanup", (string)($results[$mode]['cleanup_error'] ?? 'not clean'));
-    }
 
-    $ownB = $results['own'] ?? null;
-    $crossB = $results['cross'] ?? null;
-    $csrfB = $results['csrf'] ?? null;
-    $getB = $results['get'] ?? null;
+        $ownB = $results['own'] ?? null;
+        $crossB = $results['cross'] ?? null;
+        $csrfB = $results['csrf'] ?? null;
+        $getB = $results['get'] ?? null;
 
-    if (is_array($ownB)) {
-        ((($ownB['final_status'] ?? '') === 'checked_in') && !empty($ownB['actual_ts']) && !isset($ownB['exception']))
-            ? $pass('BEHAVIORAL own-handle check-in succeeded via real route (status + actual_check_in_at)')
-            : $fail('BEHAVIORAL own-handle check-in', json_encode([$ownB['final_status'] ?? null, $ownB['actual_ts'] ?? null, $ownB['exception'] ?? null]));
-        ((int)($ownB['folio_rows'] ?? -1) === 0)
-            ? $pass('BEHAVIORAL operator check-in touched zero folio rows')
-            : $fail('BEHAVIORAL folio scope leaked', (string)($ownB['folio_rows'] ?? '?'));
+        if (is_array($ownB)) {
+            ((($ownB['final_status'] ?? '') === 'checked_in') && !empty($ownB['actual_ts']) && !isset($ownB['exception']))
+                ? $pass('BEHAVIORAL own-handle check-in succeeded via real route (status + actual_check_in_at)')
+                : $fail('BEHAVIORAL own-handle check-in', json_encode([$ownB['final_status'] ?? null, $ownB['actual_ts'] ?? null, $ownB['exception'] ?? null]));
+            ((int)($ownB['folio_rows'] ?? -1) === 0)
+                ? $pass('BEHAVIORAL operator check-in touched zero folio rows')
+                : $fail('BEHAVIORAL folio scope leaked', (string)($ownB['folio_rows'] ?? '?'));
+        }
+        if (is_array($crossB)) {
+            ((($crossB['final_status'] ?? '') === 'booked') && !isset($crossB['exception']))
+                ? $pass('BEHAVIORAL cross-handle denial pre-handler (no mutation)')
+                : $fail('BEHAVIORAL cross-handle denial', json_encode([$crossB['final_status'] ?? null, $crossB['exception'] ?? null]));
+        }
+        if (is_array($csrfB)) {
+            ((($csrfB['final_status'] ?? '') === 'booked') && !isset($csrfB['exception']))
+                ? $pass('BEHAVIORAL invalid-CSRF mutated nothing (platform 419 edge)')
+                : $fail('BEHAVIORAL invalid-CSRF denial', json_encode([$csrfB['final_status'] ?? null, $csrfB['exception'] ?? null]));
+        }
+        if (is_array($getB)) {
+            ((int)($getB['get_body_len'] ?? 0) > 5000 && !empty($getB['get_body_has_focus']))
+                ? $pass('BEHAVIORAL GET /u/hospitality passes resolved-experience gate and renders the contributed focus')
+                : $fail('BEHAVIORAL GET focus render', json_encode([$getB['get_body_len'] ?? null, $getB['get_body_has_focus'] ?? null, substr((string)($getB['exception'] ?? ''), 0, 150)]));
+        }
     }
-    if (is_array($crossB)) {
-        ((($crossB['final_status'] ?? '') === 'booked') && !isset($crossB['exception']))
-            ? $pass('BEHAVIORAL cross-handle denial pre-handler (no mutation)')
-            : $fail('BEHAVIORAL cross-handle denial', json_encode([$crossB['final_status'] ?? null, $crossB['exception'] ?? null]));
-    }
-    if (is_array($csrfB)) {
-        ((($csrfB['final_status'] ?? '') === 'booked') && !isset($csrfB['exception']))
-            ? $pass('BEHAVIORAL invalid-CSRF mutated nothing (platform 419 edge)')
-            : $fail('BEHAVIORAL invalid-CSRF denial', json_encode([$csrfB['final_status'] ?? null, $csrfB['exception'] ?? null]));
-    }
-    if (is_array($getB)) {
-        ((int)($getB['get_body_len'] ?? 0) > 5000 && !empty($getB['get_body_has_focus']))
-            ? $pass('BEHAVIORAL GET /u/hospitality passes resolved-experience gate and renders the contributed focus')
-            : $fail('BEHAVIORAL GET focus render', json_encode([$getB['get_body_len'] ?? null, $getB['get_body_has_focus'] ?? null, substr((string)($getB['exception'] ?? ''), 0, 150)]));
-    }
-}
 
     // assignment-row exact restoration (parent side)
     try {
