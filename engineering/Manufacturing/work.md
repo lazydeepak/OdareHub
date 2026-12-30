@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 473 Persistent rollout executed on odarehub_demo (003/004/005/007 only)
+
+- Authorization: Owner "Go ahead" to presented package (target odarehub_demo @127.0.0.1:3306, missing 003/004/005/007 only after verified backup, no backfill/grants/stock mutations/deployment).
+- Pre-inventory: warehouse tables pre-existed via ensureSchema (0 rows), ledger 30 rows all NULL, products 6; zero manufacturing.ledger migration records (001/002 unrecorded) -> blanket runner NOT used (would exceed scope).
+- Backup verified before writes: full lock-free mysqldump 675,252 bytes sha256 b4930d52...e7d4, 124/124 tables + footer, session-temp rollout-backup-20261230_170225 (not committed); routines/triggers excluded (privilege), temp-DB restore test denied for app user (1044) -> structural readiness + privileged-import restore procedure recorded.
+- Applied 003/004/005/007 individually via AppSchemaSyncService + runner-identical records (v1.0.0, checksums match git); DDL no-oped (objects existed). Post-verify: row counts/sums-hash/NULL 30-30 identical, uniq_source intact, zero stock mutations. Transfer + writer-locking disposable suites PASS. Rollback: restore dump (preferred) or delete 4 records. No backfill/grants/deployment/other targets.
+
 ## 2026-12-30 — Pass 472 odarehub_demo suitability recommended; exact Owner sentence pending
 
 - Recommendation relay recorded: odarehub_demo (127.0.0.1:3306) confirmed suitable local target, rollout after verified backup recommended. This is NOT the Owner authorization. Exact approval sentence recorded verbatim in brief (missing 003/004/005/007 only after verified backup; no backfill/grants/stock mutations/deployment). Nothing executed until Owner states it.

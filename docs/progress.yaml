@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 472: odarehub_demo (127.0.0.1:3306) confirmed suitable/recommended local rollout target (verified backup first). Recommendation only - NOT Owner authorization. Awaiting Owner to state the exact recorded sentence approving missing Ledger 003/004/005/007 only on that target after verified backup (no backfill/grants/stock mutations/deployment). Nothing executed; Pass 470 sequence starts only after that sentence is recorded.'
+  next_action: 'Pass 473 persistent rollout EXECUTED on odarehub_demo @127.0.0.1:3306 (Owner go-ahead): verified full backup first (675252 bytes, sha256 b4930d52..e7d4, 124/124 tables, session-temp rollout-backup-20261230_170225, not committed); applied missing Ledger 003/004/005/007 only, individually via governed additive checker + runner-identical records (blanket runner avoided - 001/002 unrecorded/outside scope, still unrecorded). Objects pre-existed via ensureSchema so DDL no-oped; post-verify row counts/sums/NULL-preservation identical, zero stock mutations/backfill/grants/deployment. Rollback = restore dump (preferred) or delete 4 records. Technical acceptance pending Planner review; Owner pending. Required-location/confined-operator/live-grant decisions remain separate.'
   provenance:
     derived_from: []
   extensions:
