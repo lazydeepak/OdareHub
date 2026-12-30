@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 487 multi-line DESIGN recorded in brief (design only): recommend Option B header+lines admin-only (008 additive tables, shared org/locations, duplicate products rejected, ascending locks, per-line identities, full reversal) vs A batch-of-singles (post() tx refactor, non-atomic reversal) vs C keep singles. Key constraint: uniq_source has no product component - per-line source ids mandatory. Proposed job OH-MFG-STOCK-TRANSFER-MULTILINE-01 on agreement. Decisions: proceed B vs C, duplicate handling, admin-only scope, UI slots. No implementation/DB changes; prior acceptances stand.'
+  next_action: 'Pass 490: multi-line job TECHNICALLY ACCEPTED (Owner pending). Queue assessment recorded in brief: persistent 008 needs separate target-specific Owner authorization (Pass 481 covered six earlier migrations only); stock_transfer.create/stock_count/dispatch grants need Owner-named recipients+org scopes; blind counting deferred. Recommended next assignment (design-only, on agreement): blind-counting bounded design. No DB actions taken; nothing auto-requested.'
   provenance:
     derived_from: []
   extensions:
@@ -2175,7 +2175,7 @@ jobs:
   milestone: null
   title: "Multi-line stock transfer documents (admin-only)"
   objective: "One transfer document with multiple product lines, shared organization/source/destination, atomic posting and full-document reversal via per-line ledger identities"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2205,8 +2205,8 @@ jobs:
     - Existing single-product transfer behavior unchanged; transfer/cycle-count/writer-locking/receipt-stock suites PASS; PHPStan exit 0
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2222,7 +2222,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'CORRECTION IMPLEMENTED (Pass 489, claimed pending review): reversal headers keep original endpoints (NULL-source put-away reverses into NOT NULL destination safely; legs mirrored, detail shows direction + Reverses #id); postDocument validates org membership before replay return. Disposable multi-transfer SUITE PASS incl NULL-source reversal + foreign-replay denial; transfer suite PASS; analyse exit 0. Migration 008 unchanged; single-product semantics untouched. Owner acceptance separate.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Relay bcdeeb97, Pass 490) incl Pass 489 correction; Owner acceptance pending separately. Reversal headers store original endpoints, reversal_of_id determines compensating direction. No persistent migration/grants/operator access authorized. Queue assessed Pass 490: 008 persistent needs separate target-specific Owner auth; grants/dispatch need Owner-named recipients; recommended next = blind-counting bounded DESIGN on agreement.'
   provenance:
     derived_from: []
   extensions: {}

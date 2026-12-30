@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 490 Multi-line transfers TECHNICALLY ACCEPTED; queue assessed
+
+- Planner accepted OH-MFG-STOCK-TRANSFER-MULTILINE-01 (0797a64a + correction 6d419d64, Relay bcdeeb97); Owner pending. Reversal semantics preserved: stored endpoints = original, reversal_of_id = compensating direction. No persistent migration/grants/operator access authorized.
+- Queue: 008 persistent needs separate target-specific Owner auth (Pass 481 covered six earlier only); live grants + dispatch provisioning need Owner-named recipients/scopes; blind counting deferred pending agreement. Recommended next (design-only): blind-counting bounded design on agreement. No DB actions taken.
+
 ## 2026-12-30 — Pass 489 Multi-line correction: NULL-source reversal + replay authorization
 
 - reverseDocument now stores original endpoints on reversal header (from=original source incl NULL, to=original destination) with legs mirrored; detail/list shows swapped direction + Reverses #id. postDocument validates org membership before posted-replay return.
