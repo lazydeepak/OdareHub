@@ -24,6 +24,15 @@
       </select>
     </div>
     <div class="form-field">
+      <label class="field-label"><?= e(t('location')) ?></label>
+      <select name="location_id">
+        <option value=""><?= e(t('location_unlocated')) ?></option>
+        <?php foreach (($locations ?? []) as $location): ?>
+          <option value="<?= (int)$location['id'] ?>" <?= ((int)($old['location_id'] ?? 0) === (int)$location['id']) ? 'selected' : '' ?>><?= e((string)$location['code']) ?> — <?= e((string)$location['name']) ?> (#<?= (int)$location['organization_id'] ?>)</option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <div class="form-field">
       <label class="field-label"><?= e(t('movement_type')) ?> *</label>
       <select name="movement_type" required>
         <?php foreach (['IN', 'OUT', 'ADJUST', 'PRODUCTION_IN', 'PRODUCTION_OUT', 'DISPATCH_OUT'] as $movement): ?>

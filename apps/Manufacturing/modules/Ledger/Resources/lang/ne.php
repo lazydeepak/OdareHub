@@ -11,4 +11,7 @@ return [
     'ledger.reserved_delta_column' => 'आरक्षित Δ',
     'app.manufacturing.ledger.index.table.title' => '',
     'app.manufacturing.ledger.index.table.display_name' => '',
+    'location' => 'स्थान',
+    'location_unlocated' => 'अनस्थानीयकृत (पुरानो)',
+    'location_balances_title' => 'स्थान अनुसार मौज्दात',
 ];

@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Worker–Planner agreement recorded (Pass 457, user-delegated): approve slice-1 warehouse location foundation for DEVELOPMENT AND DISPOSABLE QUALIFICATION ONLY (stock_locations org-scoped unique code, nullable location_id historical NULL, optional LedgerMutationService locationId with product/location/actor org validation, admin-only, per-location reconcile incl. Unlocated). Persistent application, historical backfill, deployment, transfers and cycle counting remain separately authorized and are excluded. Implementation constrained to disposable environments until that separate decision.'
+  next_action: 'Slice-1 location foundation implemented + disposable-qualified (Pass 457): migration/ensureSchema additive stock_locations + nullable location_id, mutation-service location validation, manual-entry + reconcile surfacing; probe ledger-location-foundation 14/14 PASS, ledger suites + analyse exit 0. Persistent application, receipt-location capture, transfers and cycle counting remain separately authorized (not implemented). Technical acceptance pending Planner review; Owner pending.'
   provenance:
     derived_from: []
   extensions:

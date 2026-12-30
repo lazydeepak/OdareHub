@@ -87,6 +87,7 @@ final class LedgerController
         $view->render('Ledger::add.php', [
             'pageTitle' => 'Add Stock Ledger Entry',
             'products' => self::products(),
+            'locations' => self::locations(),
             'old' => $old,
             'error' => self::pullFlash('err'),
         ]);
@@ -178,6 +179,15 @@ final class LedgerController
             'rows' => $mismatchesOnly
                 ? array_values(array_filter($rows, static fn (array $row): bool => abs((float)($row['variance'] ?? 0)) > 0.0001))
                 : $rows,
+            'location_rows' => DB::fetchAll(
+                "SELECT p.id AS product_id, p.parts_name, p.parts_number, s.location_id, l.code AS location_code, l.name AS location_name, SUM(s.qty_delta) AS balance
+                 FROM stock_ledger_entries s
+                 INNER JOIN products p ON p.id = s.product_id
+                 LEFT JOIN stock_locations l ON l.id = s.location_id
+                 WHERE p.is_active = 1
+                 GROUP BY p.id, p.parts_name, p.parts_number, s.location_id, l.code, l.name
+                 ORDER BY p.parts_name ASC, (s.location_id IS NULL) ASC, l.code ASC"
+            ) ?: [],
             'mismatches_only' => $mismatchesOnly,
             'flash' => self::pullFlash('ok'),
             'error' => self::pullFlash('err'),
@@ -200,8 +210,10 @@ final class LedgerController
     {
         LedgerMaintenance::ensureSchema();
 
+        $locationIdRaw = trim((string)($input['location_id'] ?? ''));
         $data = [
             'product_id' => (int)($input['product_id'] ?? 0),
+            'location_id' => $locationIdRaw === '' ? null : (int)$locationIdRaw,
             'movement_type' => trim((string)($input['movement_type'] ?? 'ADJUST')),
             'qty' => (float)($input['qty'] ?? 0),
             'reference_no' => trim((string)($input['reference_no'] ?? '')),
@@ -222,15 +234,23 @@ final class LedgerController
             exit;
         }
 
-        self::postEntry(
-            $data['product_id'],
-            $data['movement_type'],
-            $delta,
-            $data['reference_no'],
-            'Ledger',
-            null,
-            $data['notes']
-        );
+        try {
+            self::postEntry(
+                $data['product_id'],
+                $data['movement_type'],
+                $delta,
+                $data['reference_no'],
+                'Ledger',
+                null,
+                $data['notes'],
+                $data['location_id'],
+                \App\Core\Auth::user()
+            );
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+            header('Location: /ledger/add?product_id=' . $data['product_id']);
+            exit;
+        }
 
         self::recalculateCoverage([$data['product_id']]);
 
@@ -255,7 +275,7 @@ final class LedgerController
         );
     }
 
-    public static function postEntry(int $productId, string $movementType, float $qtyDelta, string $referenceNo = '', ?string $sourceModule = null, ?int $sourceId = null, string $notes = ''): void
+    public static function postEntry(int $productId, string $movementType, float $qtyDelta, string $referenceNo = '', ?string $sourceModule = null, ?int $sourceId = null, string $notes = '', ?int $locationId = null, ?array $actor = null): void
     {
         // Delegates to the serialized mutation boundary (M1 remaining
         // scope, Owner grant OWNER-DEC-20261228T064309Z-03): product-row
@@ -303,7 +323,9 @@ final class LedgerController
                     null,
                     null,
                     null,
-                    true
+                    true,
+                    $locationId,
+                    $actor
                 );
 
                 $db->commit();
@@ -335,6 +357,18 @@ final class LedgerController
     private static function products(): array
     {
         return DB::fetchAll('SELECT id, parts_name, parts_number FROM products WHERE is_active = 1 ORDER BY parts_name ASC LIMIT 1000');
+    }
+
+    /**
+     * Active stock locations for the manual-entry form (admin surface;
+     * organization admission is enforced again at posting time by
+     * LedgerMutationService::validateLocation).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    private static function locations(): array
+    {
+        return DB::fetchAll('SELECT id, organization_id, code, name FROM stock_locations WHERE is_active = 1 ORDER BY organization_id ASC, code ASC LIMIT 1000') ?: [];
     }
 
     private static function flash(string $key, string $msg): void

@@ -11,4 +11,7 @@ return [
     'ledger.reserved_delta_column' => '予約 Δ',
     'app.manufacturing.ledger.index.table.title' => '',
     'app.manufacturing.ledger.index.table.display_name' => '',
+    'location' => 'ロケーション',
+    'location_unlocated' => '未配置（レガシー）',
+    'location_balances_title' => 'ロケーション別残高',
 ];

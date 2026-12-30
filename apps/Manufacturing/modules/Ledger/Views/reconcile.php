@@ -81,4 +81,30 @@
     </table>
   </div>
 </div>
+<div class="card">
+  <h3><?= e(t('location_balances_title')) ?></h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th><?= e(t('part')) ?></th>
+          <th><?= e(t('location')) ?></th>
+          <th><?= e(t('balance')) ?></th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php foreach (($location_rows ?? []) as $locationRow): ?>
+          <tr>
+            <td><?= e((string)$locationRow['parts_name']) ?> (<code><?= e((string)$locationRow['parts_number']) ?></code>)</td>
+            <td><?= !empty($locationRow['location_id']) ? e((string)($locationRow['location_code'] ?? '')) : e(t('location_unlocated')) ?></td>
+            <td><?= e((string)$locationRow['balance']) ?></td>
+          </tr>
+        <?php endforeach; ?>
+        <?php if (empty($location_rows ?? [])): ?>
+          <tr><td colspan="3" class="muted"><?= e(t('no_stock_balances_available')) ?></td></tr>
+        <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>

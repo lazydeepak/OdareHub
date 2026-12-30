@@ -45,7 +45,9 @@ final class LedgerMutationService
         ?callable $writer = null,
         ?callable $afterWrite = null,
         ?callable $deleter = null,
-        bool $participateInTransaction = false
+        bool $participateInTransaction = false,
+        ?int $locationId = null,
+        ?array $actor = null
     ): array {
         // Decision B (2026-12-28): on the real-writer, independent-
         // transaction path, ensure the ledger schema (including the
@@ -95,6 +97,10 @@ final class LedgerMutationService
                 throw new \RuntimeException('Ledger Product was not found.');
             }
 
+            if ($locationId !== null) {
+                self::validateLocation($productId, $locationId, $actor);
+            }
+
             $ledger = $readLedger($productId, $sourceModule, $sourceId, $movementType);
             $balance = (float)($ledger['balance'] ?? 0);
             $existing = is_array($ledger['existing'] ?? null) ? $ledger['existing'] : null;
@@ -130,6 +136,7 @@ final class LedgerMutationService
             }
             $ledgerId = $writeLedger([
                 'product_id' => $productId,
+                'location_id' => $locationId,
                 'movement_type' => $movementType,
                 'qty_delta' => $qtyDelta,
                 'balance_after' => $balanceAfter,
@@ -164,6 +171,50 @@ final class LedgerMutationService
             'balance_before' => $effectiveBalance,
             'balance_after' => $balanceAfter,
         ];
+    }
+
+    /**
+     * Location validation for located movements (Pass 457 slice 1): the
+     * location must exist and be active, belong to the product's
+     * organization (legacy NULL-org products may post only unlocated),
+     * and the actor must be a member of that organization. Runs inside
+     * the product lock before any write; existing unlocated callers are
+     * unaffected (validation is skipped when $locationId is null).
+     *
+     * @param array<string,mixed>|null $actor
+     */
+    private static function validateLocation(int $productId, int $locationId, ?array $actor): void
+    {
+        if ($locationId <= 0) {
+            throw new \InvalidArgumentException('Stock location identity is invalid.');
+        }
+        $location = DB::fetchOne('SELECT id, organization_id, is_active FROM stock_locations WHERE id=? LIMIT 1', [$locationId]);
+        if (!is_array($location) || (int)($location['is_active'] ?? 0) !== 1) {
+            throw new \RuntimeException('Stock location was not found or inactive.');
+        }
+        $product = DB::fetchOne('SELECT id, organization_id FROM products WHERE id=? LIMIT 1', [$productId]);
+        $productOrganizationId = (int)($product['organization_id'] ?? 0);
+        if ($productOrganizationId <= 0) {
+            throw new \RuntimeException('Stock location requires an organization-owned product.');
+        }
+        $locationOrganizationId = (int)($location['organization_id'] ?? 0);
+        if ($locationOrganizationId !== $productOrganizationId) {
+            throw new \RuntimeException('Stock location organization does not match the product organization.');
+        }
+        $actorArr = $actor ?? \App\Core\Auth::user();
+        if (!is_array($actorArr) || (int)($actorArr['id'] ?? 0) <= 0) {
+            throw new \RuntimeException('Stock location movements require an authenticated actor.');
+        }
+        $scope = \Apps\Catalog\Services\ProductOrganizationScope::resolve(
+            $locationOrganizationId,
+            static fn (): array => $actorArr
+        );
+        $context = $scope['context'] ?? null;
+        if (($scope['allowed'] ?? false) !== true
+            || !$context instanceof \Apps\Platform\Services\OrganizationMembershipContext
+            || $context->organizationId() !== $locationOrganizationId) {
+            throw new \RuntimeException('Stock location organization scope denied.');
+        }
     }
 
     /**
@@ -383,19 +434,44 @@ final class LedgerMutationService
      */
     private static function insert(array $row): int
     {
-        DB::query(
-            'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
-            [
-                (int)$row['product_id'],
-                (string)$row['movement_type'],
-                (float)$row['qty_delta'],
-                (float)$row['balance_after'],
-                (string)$row['reference_no'],
-                (string)$row['source_module'],
-                (int)$row['source_id'],
-                (string)$row['notes'],
-            ]
-        );
+        // Backward-compatible column handling: installs whose ledger table
+        // predates the location foundation (no location_id column) keep
+        // the original insert shape for unlocated movements. Located
+        // movements have already validated the locations schema exists.
+        static $locationColumnExists = null;
+        if ($locationColumnExists === null) {
+            $locationColumnExists = DB::fetchOne("SHOW COLUMNS FROM stock_ledger_entries LIKE 'location_id'") !== null;
+        }
+        if ($locationColumnExists) {
+            DB::query(
+                'INSERT INTO stock_ledger_entries (product_id, location_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?,?)',
+                [
+                    (int)$row['product_id'],
+                    ($row['location_id'] ?? null) !== null ? (int)$row['location_id'] : null,
+                    (string)$row['movement_type'],
+                    (float)$row['qty_delta'],
+                    (float)$row['balance_after'],
+                    (string)$row['reference_no'],
+                    (string)$row['source_module'],
+                    (int)$row['source_id'],
+                    (string)$row['notes'],
+                ]
+            );
+        } else {
+            DB::query(
+                'INSERT INTO stock_ledger_entries (product_id, movement_type, qty_delta, balance_after, reference_no, source_module, source_id, notes) VALUES (?,?,?,?,?,?,?,?)',
+                [
+                    (int)$row['product_id'],
+                    (string)$row['movement_type'],
+                    (float)$row['qty_delta'],
+                    (float)$row['balance_after'],
+                    (string)$row['reference_no'],
+                    (string)$row['source_module'],
+                    (int)$row['source_id'],
+                    (string)$row['notes'],
+                ]
+            );
+        }
         return (int)DB::conn()->insert_id;
     }
 }

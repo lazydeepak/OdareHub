@@ -324,6 +324,9 @@ case "${OH_TEST_ONLY:-}" in
     ledger-source-boundary)
         run_disposable_probe "ledger-source-boundary" "OH_IPM" "scripts/testing/probe_ledger_source_boundary_database.php"
         ;;
+    ledger-location-foundation)
+        run_disposable_probe "ledger-location-foundation" "OH_IPM" "scripts/testing/probe_ledger_location_foundation_database.php"
+        ;;
     lifecycle-decisions)
         run_disposable_probe "lifecycle-decisions" "OH_IPM" "scripts/testing/probe_production_lifecycle_decisions_database.php"
         ;;

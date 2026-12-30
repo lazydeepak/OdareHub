@@ -27,6 +27,7 @@ final class LedgerMaintenance
         DB::query("CREATE TABLE IF NOT EXISTS stock_ledger_entries (
 	id INT AUTO_INCREMENT PRIMARY KEY,
 	product_id INT NOT NULL,
+	location_id INT NULL,
 	movement_type ENUM('IN','OUT','ADJUST','PRODUCTION_IN','PRODUCTION_OUT','DISPATCH_OUT') NOT NULL DEFAULT 'ADJUST',
 	qty_delta DECIMAL(14,2) NOT NULL DEFAULT 0,
 	balance_after DECIMAL(14,2) NOT NULL DEFAULT 0,
@@ -38,13 +39,82 @@ final class LedgerMaintenance
 	updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 	UNIQUE KEY uniq_source (source_module, source_id, movement_type),
 	KEY idx_stock_ledger_product (product_id),
+	KEY idx_stock_ledger_product_location (product_id, location_id),
 	KEY idx_stock_ledger_movement (movement_type),
 	KEY idx_stock_ledger_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
 
         self::ensureUniqSourceIndex();
+        self::ensureLocationSchema();
 
         self::$schemaEnsured = true;
+    }
+
+    /**
+     * Additive location foundation (Pass 457 slice 1): org-scoped location
+     * master + nullable ledger location. Pre-existing installs gain the
+     * column/table here (guarded, idempotent); historical rows keep
+     * location_id NULL (the Unlocated legacy bucket) and product-level
+     * balances are unchanged.
+     */
+    private static function ensureLocationSchema(): void
+    {
+        DB::query("CREATE TABLE IF NOT EXISTS stock_locations (
+	id INT AUTO_INCREMENT PRIMARY KEY,
+	organization_id INT NOT NULL,
+	code VARCHAR(60) NOT NULL,
+	name VARCHAR(160) NOT NULL DEFAULT '',
+	location_type ENUM('warehouse','zone','bin') NOT NULL DEFAULT 'bin',
+	is_active TINYINT(1) NOT NULL DEFAULT 1,
+	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+	UNIQUE KEY uniq_stock_location_code (organization_id, code),
+	KEY idx_stock_locations_org (organization_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+        if (DB::fetchOne("SHOW COLUMNS FROM stock_ledger_entries LIKE 'location_id'") === null) {
+            $result = DB::query('ALTER TABLE stock_ledger_entries ADD COLUMN location_id INT NULL AFTER product_id');
+            if ($result === false) {
+                throw new \RuntimeException('Failed to add location_id to stock_ledger_entries: ' . DB::conn()->error);
+            }
+        }
+        $indexes = DB::fetchAll("SHOW INDEX FROM stock_ledger_entries WHERE Key_name = 'idx_stock_ledger_product_location'") ?: [];
+        if ($indexes === []) {
+            $result = DB::query('ALTER TABLE stock_ledger_entries ADD INDEX idx_stock_ledger_product_location (product_id, location_id)');
+            if ($result === false) {
+                throw new \RuntimeException('Failed to add stock location index: ' . DB::conn()->error);
+            }
+        }
+    }
+
+    /**
+     * Per-location balances for one product (Pass 457 slice 1): grouped
+     * ledger sums including the NULL-location Unlocated bucket. Their sum
+     * always equals the product-level ledger balance.
+     *
+     * @return array<int,array{location_id:int|null,code:string,name:string,balance:float}>
+     */
+    public static function balancesByLocation(int $productId): array
+    {
+        self::ensureSchema();
+        if ($productId <= 0) {
+            return [];
+        }
+        $rows = DB::fetchAll(
+            "SELECT s.location_id AS location_id, COALESCE(l.code, '') AS code, COALESCE(l.name, '') AS name, SUM(s.qty_delta) AS balance
+             FROM stock_ledger_entries s
+             LEFT JOIN stock_locations l ON l.id = s.location_id
+             WHERE s.product_id = ?
+             GROUP BY s.location_id, l.code, l.name
+             ORDER BY (s.location_id IS NULL) ASC, l.code ASC",
+            [$productId]
+        ) ?: [];
+        return array_map(static fn (array $row): array => [
+            'location_id' => $row['location_id'] === null ? null : (int)$row['location_id'],
+            'code' => (string)($row['code'] ?? ''),
+            'name' => (string)($row['name'] ?? ''),
+            'balance' => round((float)($row['balance'] ?? 0), 2),
+        ], $rows);
     }
 
     /**

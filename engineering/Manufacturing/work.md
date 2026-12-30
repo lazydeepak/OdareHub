@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 457 Warehouse location foundation implemented (slice 1, disposable-qualified)
+
+- Additive Ledger-owned foundation per Pass 455 packet + Pass 457 worker-planner agreement (development/disposable only): migration 003 (stock_locations org-scoped unique code + nullable stock_ledger_entries.location_id), guarded ensureSchema, LedgerMutationService optional $locationId/$actor with in-lock product/location/actor organization validation (legacy NULL-org products confined to Unlocated), manual-entry location select (en/ja/ne), reconcile per-location balances incl. Unlocated bucket.
+- Disposable probe ledger-location-foundation 14/14 PASS (historical NULL preserved, valid located post, foreign/non-member/legacy/inactive/missing denials leave no rows, per-location sums reconcile to product total, unlocated callers compatible). Mutation-service 19/19, global-rebuild + source-boundary suites PASS, bootstrap 35/35, composer analyse exit 0, gates PASS. No persistent application, backfill, transfers, counting, or live grants.
+
 ## 2026-12-30 — Pass 453 Ledger rebuild/reconcile dispatch eligibility aligned with governed execution
 
 - Warehouse capability inventory: receiving (procurement receipts -> ledger IN), movements/traceability (stock_ledger_entries + retry-safe mutation service), picking/dispatch (preparation/release/execution governed chain), manual adjustments + rebuild/repair admin surfaces all pre-exist; no location/bin model exists anywhere (separate design decision).

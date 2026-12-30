@@ -68,4 +68,7 @@ return [
     'stock_reconciliation' => 'Stock Reconciliation',
     'stock_reconciliation_subtitle' => 'Stock Reconciliation Subtitle',
     'variance' => 'Variance',
+    'location' => 'Location',
+    'location_unlocated' => 'Unlocated (legacy)',
+    'location_balances_title' => 'Balances by Location',
 ];
