@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 431 R12 management-workspace browser qualification
+
+- Verified in disposable Playwright env: /apps/manufacturing/management authorization states (denied for planner/leader/operator/foreign; unavailable-no-orgs for unmembered admin; available read-only with admitted-org KPIs after disposable membership fixture), jailed /u dashboards per role (leadership vs worker composition), foreign-scope isolation (no org-A content), 375/320 light/dark overflow 0 with correct data-theme. Evidence in docs/active/OH-LP-R10-R12-REQUIREMENTS.md Pass 431 table. No code changes; env torn down.
+
 ## 2026-12-30 — Pass 430 Procurement decision packet + KPI acceptance record
 
 - Presented the Procurement authority decision package to the Owner (exact Core diff, mapping, NULL-org interim-exception recommendation) per Relay 9e7b71ea; no Core change executed. KPI brief/register now record Planner technical acceptance of Pass 429 (0ac1d333) with product-preselection limitation preserved. Next eligible job selected: OH-LP-R10-R12-REQUIREMENTS browser-verification remainder (release condition met by Pass 420/422-proven disposable pattern).

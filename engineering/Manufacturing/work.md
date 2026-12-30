@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 431 R10/R11/R12 browser qualification
+
+- Disposable Playwright verification (seeded bqadmin/planner/leader/operator/foreign roles): Management Workspace gate behaves per contract — non-admins (planner/leader/operator/foreign leader) get administrators-only denial with no data; platform_admin without memberships gets fail-closed unavailable; with a disposable org-A membership fixture the available read-only workspace renders admitted-org KPIs (per-component fail-closed notices where route access denies). Leader dashboards render Leadership view + portal/coverage/demand composition; operator renders worker lanes; foreign session exposes no org-A product content. Desktop + 375/320 light/dark: overflow 0, no fatals, themes applied. Alert items themselves unverified (seed has no alert-triggering demands) — recorded limitation. No code changes.
+
 ## 2026-12-30 — Pass 429 Display floor small-viewport fit
 
 - Disposable Playwright audit found display overflow at 375px (4px) and 320px (59px): fixed 4-column KPI grid min-content, fixed 320px slide column, and oversized header clock. Fix in owning `apps/Manufacturing/styles/display-floor.css` (≤640px: 2-up minmax(0,1fr) KPI grid, stacked slide/activity columns, smaller clock/logo, tighter card padding), asset republished. Re-measured in staged env through served asset chain: overflow 0 at 320/375, all KPI labels/values/clock fully readable (screenshot), readonly controls still zero. Displays remain intentionally always-dark kiosk surfaces (stylesheet :root override by design).

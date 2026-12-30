@@ -2266,7 +2266,7 @@ jobs:
     - reason: 'Authenticated-browser verification outstanding (shared environment blocker with OH-LEADER-WORKSPACE-USABILITY-01); sequencing after LP-P0/M2 completed and those prerequisites are technically accepted'
       owner: owner
       release_condition: 'Authorized disposable HTTP environment with test actors provided (same release condition as umbrella browser scope)'
-  next_action: R12 Slice 2 implemented, database-qualified and published (59dec313); authenticated-browser verification outstanding. Full R12 technical acceptance pending; Owner pending.
+  next_action: 'Browser qualification complete technically (Pass 431): Management Workspace gate verified per role (admin available with admitted orgs, non-admins denied, unmembered admin fail-closed unavailable), leader/operator dashboard composition per assignment, foreign-scope isolation clean, desktop+375/320 light/dark overflow 0. Alert items unverified (seed has no alert-triggering demands). Full R12 technical acceptance pending Planner review; Owner pending. Evidence: docs/active/OH-LP-R10-R12-REQUIREMENTS.md Pass 431 table.'
   provenance:
     derived_from: []
   extensions:

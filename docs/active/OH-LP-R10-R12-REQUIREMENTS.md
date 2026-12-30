@@ -248,3 +248,24 @@ state != available. Coverage-denied activation for admins remains unverified
 (account-class defaults limitation; decision-consistency asserted).
 Slice 2 recorded implemented + database-qualified; complete R12 NOT
 technically accepted; browser verification outstanding; Owner pending.
+
+## Browser-verification assignment (Relay 0b0f9ba3, 2026-12-30)
+
+Planner assignment accepted under standing delegation OWNER-DELEGATION-20261228T172053Z (verified in register): complete the outstanding authenticated-browser qualification for R10/R11 assigned-leader alerts and R12 Slice 2 Management Workspace (`GET /apps/manufacturing/management`, admin-gated per DemandExecutionController) in the disposable Playwright environment with seeded leader/planner/operator/foreign accounts. Verify: authorized management access + regular-operator denial, alert visibility follows assignment contracts, organization/assignment isolation incl. foreign-scope denial, desktop + 375/320px light/dark rendering (overflow, controls, fatal errors). Fix only demonstrated defects in owning layers. Results recorded below when executed.
+
+## Browser-verification results (Pass 431, 2026-12-30)
+
+Method: isolated Playwright Chromium against a fresh staged disposable env (isolated source root + disposable MySQL + browser-qual seed roles), PHP built-in server; desktop 1280 for the role matrix, 375/320 in light+dark for the authorized surfaces. Commands: `stage_env.sh` + `seed.php`, Playwright audits via skill `run.js`, teardown after capture (server stopped, mysqld shut down, temp root removed). No served mutations; the one DB write was a disposable-only membership fixture for the seeded admin (org-A membership) to reach the workspace `available` state.
+
+| Surface / role | Expected | Actual (measured) | Verdict |
+|---|---|---|---|
+| Management `/apps/manufacturing/management` as bqadmin (platform_admin, no memberships initially) | Fail-closed unavailable, no data | "No admitted organization is available for your account." — no records leaked | PASS |
+| Management as bqplanner (production_leader) | Denied (non-admin authority) | "This workspace is available to administrators only." | PASS |
+| Management as bqleader / bqoperator / bqforeign | Denied | Identical administrators-only state, no data | PASS |
+| Management as bqadmin + org-A membership (disposable fixture) | Available read-only workspace for admitted org | "Admitted organizations: Browser Qual A" + Dispatch Ready/Blocked, QC Demand, Assembly Demand, Production Demand tiles (all 0 in seed data); QC/assembly/comparison components individually fail-closed with administrators-only notices (route-access decisions deny in seed env) | PASS |
+| Leader dashboards (bqplanner, bqleader) | Leadership view surfaces | "Leadership view" + Manufacturing Portal + Coverage/Demand cross-functional work rendered; notifications focus renders for both | PASS |
+| Operator dashboard (bqoperator) | Worker view without leader composition | "Your Work" lanes (Current/Upcoming/Needs attention), no leadership portal composition | PASS |
+| Foreign isolation (bqforeign, org B leader) | No org-A data visible | Dashboard/notifications render own-scope only; org-A product name absent from all foreign-session bodies checked | PASS |
+| Small viewports (admin management + planner dashboard, 375/320 × light/dark) | No overflow/fatal, readable controls | Overflow 0, fatal false in all 8 combos; data-theme applied correctly (light/dark verified); screenshot at 375 dark shows readable available workspace | PASS |
+
+Alert-content note: seeded disposable data contains no alert-triggering demands, so R10/R11 alert *items* could not be visually demonstrated; what was verified is the visibility contract — leader dashboards render the leadership/alert surfaces for assigned leaders, the operator dashboard renders worker lanes instead, notifications render per-role, and foreign-scope sessions expose no org-A content. Alert item appearance with live demand data remains unverified (recorded limitation, not a failure of the gate). No defects found requiring fixes in this pass; no production code changed.

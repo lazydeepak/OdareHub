@@ -8706,6 +8706,12 @@ Status: Pass 429 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 430 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 431 — R10/R11/R12 browser qualification (2026-12-30)
+
+- Relay d10f5028 executed in disposable Playwright env with seeded roles: Management Workspace authorization verified end-to-end (administrators-only denial for planner/leader/operator/foreign; fail-closed unavailable for unmembered platform_admin; available read-only workspace with admitted-org KPIs after a disposable membership fixture, per-component fail-closed notices intact); leader vs operator dashboard composition follows assignment contracts; foreign-scope session exposes no org-A content; desktop + 375/320 light/dark all overflow 0 with correct themes; alert items themselves unverified (seed has no alert-triggering demands — recorded limitation in the job brief). No code changes; technical acceptance pending Planner, Owner separate.
+
+Status: Pass 431 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 422 — KPI entry-form browser verification (2026-12-29)
 
 - Relay 909659fb assignment executed read-only in disposable Playwright env (1280x900, bqadmin + bqplanner): fresh production-entry full form shows Timing details collapsed, rejected_qty empty, justified defaults (date today, Day shift, Draft); a server-rejected submit carrying timing values re-renders with the group auto-opened, values retained, and the error banner visible; overflow 0, no fatals in all states. All six criteria PASS with criterion-level evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md; ledger-kpi-entry-form suite PASS. No production code changed; staged env torn down. Technical completion recorded separately from Owner acceptance.
