@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 484 Receipt-location TECHNICALLY ACCEPTED; confined-operator design recorded
+
+- Planner accepted OH-MFG-RECEIPT-LOCATION-REQUIRED-01 (edf91c2c, Relay f847e628); Owner pending. Wording corrected: missing-product receipt creation admits (received, no stock), posting REJECTS at Ledger product lock (rollback) — not silent omission. UI limitation noted (form has no line selector; server authoritative).
+- Confined-operator transfer DESIGN recorded in brief (design only): recommend Option A embedded operator draft creation (existing production surface, no new view token), admin-only post/reverse, proposed manufacturing.stock_transfer.create capability (no live grants). Decisions: option/surface, capability name, maker!=poster, named recipients. No implementation.
+
 ## 2026-12-30 — Pass 483 Required-location implementation complete (claimed, disposable-qualified)
 
 - OH-MFG-RECEIPT-LOCATION-REQUIRED-01 implemented in Procurement receipt creation (product-org-keyed, creation-only); receipt-stock SUITE PASS incl. new cases, transfer/cycle-count PASS, analyse exit 0. No persistent/schema/data changes. Awaiting technical review; Owner separate.

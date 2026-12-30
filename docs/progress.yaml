@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 481 reconciliation TECHNICALLY ACCEPTED (Relay e2aed421); Owner pending. Pass 483 required-location rule implemented under OH-MFG-RECEIPT-LOCATION-REQUIRED-01 (claimed, disposable-qualified). Persistent warehouse schema live on odarehub_demo (history reconciled Pass 481); required-location enforcement is code-only at receipt creation, no further DB operations authorized/pending here.'
+  next_action: 'Pass 483 receipt-location job TECHNICALLY ACCEPTED (Relay f847e628); Owner pending. Pass 484 confined-operator transfer DESIGN recorded in brief: recommend Option A embedded operator draft creation (existing production surface, no new view token), admin-only post/reverse, proposed manufacturing.stock_transfer.create (no live grants). Decisions needed: option/surface, capability name, maker!=poster, named recipients. Design only - no implementation before agreement. Persistent schema live on odarehub_demo (Pass 481 accepted).'
   provenance:
     derived_from: []
   extensions:
@@ -2067,7 +2067,7 @@ jobs:
   milestone: null
   title: "Require stock location for new receipts of organization-owned products"
   objective: "Require a named stock location for newly created receipts whose resolved PO-line product is organization-owned, preserving legacy NULL-org/no-product workflows and historical balances"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2095,8 +2095,8 @@ jobs:
     - Receipt-stock, transfer and cycle-count disposable probes PASS; PHPStan exit 0; progress check ok
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2111,7 +2111,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'IMPLEMENTED + disposable-qualified (Pass 483): product-org-keyed creation-time location requirement in createReceipt (owned product missing location denied pre-insert; named must match PO + product org; NULL-org/no-line/missing-product preserved; NULL drafts grandfathered). Probe procurement-receipt-stock SUITE PASS incl new cases; transfer/cycle-count PASS; phpunit 472/2792; analyse exit 0. Claimed pending Planner technical review; Owner acceptance separate. Missing-product-row case reported in brief, not expanded.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Relay f847e628, Pass 484) on Pass 483 evidence (edf91c2c); Owner acceptance pending separately. Wording corrected: missing-product creation admitted (received), posting rejects at Ledger product lock - no silent omission. UI limitation recorded (form has no line selector; server authoritative).'
   provenance:
     derived_from: []
   extensions: {}

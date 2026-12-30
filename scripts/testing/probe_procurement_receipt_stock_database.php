@@ -252,7 +252,9 @@ $mismatchThrew = $throwsMsg(static fn () => ProcurementOverviewService::createRe
 $mismatchRow = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe product-po mismatch'", [$poLocId]);
 $check($mismatchThrew && $mismatchRow === null, 'product/PO organization mismatch with named location rejected at creation with zero rows');
 
-// Missing referenced product row: existing no-product behavior preserved
+// Missing referenced product row: creation preserved (received, no stock
+// movement); posting a positive missing product ID rejects at the Ledger
+// product lock (existing behavior — not silent omission, not NULL-org).
 // (reported case — not classified as a legitimate NULL-org product).
 DB::query('INSERT INTO procurement_purchase_order_lines (po_id, product_id, ordered_qty, unit_price, line_status) VALUES (?,?,100,1,?)', [$poLocId, 999999, 'open']);
 $missingProductLineId = (int)DB::conn()->insert_id;
@@ -261,7 +263,7 @@ ProcurementOverviewService::createReceipt([
     'receipt_date' => date('Y-m-d'), 'receipt_status' => 'received', 'note' => 'probe missing product receipt',
 ], (string)$locActorA['email']);
 $missingProductReceipt = DB::fetchOne("SELECT id FROM procurement_receipts WHERE po_id=? AND note='probe missing product receipt' ORDER BY id DESC LIMIT 1", [$poLocId]);
-$check(is_array($missingProductReceipt) && $ledgerFor((int)$missingProductReceipt['id']) === [], 'missing referenced product row preserves existing no-product creation behavior (reported case)');
+$check(is_array($missingProductReceipt) && $ledgerFor((int)$missingProductReceipt['id']) === [], 'missing referenced product row: creation admitted without stock movement; posting rejects at Ledger lock (reported case)');
 $byLoc = [];
 foreach (\Plugins\Ledger\LedgerMaintenance::balancesByLocation($ownedProductId) as $entry) {
     $byLoc[$entry['location_id'] === null ? 'NULL' : (string)$entry['location_id']] = $entry['balance'];
