@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 483 receipt-location job TECHNICALLY ACCEPTED (Relay f847e628); Owner pending. Pass 484 confined-operator transfer DESIGN recorded in brief: recommend Option A embedded operator draft creation (existing production surface, no new view token), admin-only post/reverse, proposed manufacturing.stock_transfer.create (no live grants). Decisions needed: option/surface, capability name, maker!=poster, named recipients. Design only - no implementation before agreement. Persistent schema live on odarehub_demo (Pass 481 accepted).'
+  next_action: 'Pass 484/485/486 chain accepted: receipt-location rule + confined-operator drafts technically accepted (Owner pending each). Queue evaluated Pass 486: live-grant/dispatch provisioning blocked on Owner naming recipients+scopes; blind counting deferred. Recommended next job: multi-line/bulk transfer bounded DESIGN (agreement-gated, design only) under this job; implementation blocked until agreement + admin-only/capability choice. No DB actions taken in Pass 486.'
   provenance:
     derived_from: []
   extensions:
@@ -2120,7 +2120,7 @@ jobs:
   milestone: null
   title: "Confined operator stock-transfer draft creation (admin posts)"
   objective: "Allow an explicitly authorized confined operator to create a stock transfer draft via /u/* using existing Ledger contracts; posting/reversal remain admin-only"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2150,8 +2150,8 @@ jobs:
     - Existing admin creation still works; operator-confinement gate PASS; transfer/reversal suites PASS; PHPStan exit 0
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2166,7 +2166,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'IMPLEMENTED + disposable-qualified (Pass 485): confined POST /u/stock-transfers/draft (production surface, manufacturing.stock_transfer.create declared ungranted live), embedded operator form, admin-only post/reverse, no maker!=poster policy. Browser matrix PASS (capable draft + put-away, capability/CSRF/assignment/foreign/inactive denials zero rows, direct admin 403, admin post + replay). Claimed pending Planner technical review; Owner acceptance separate. Live grants need separate Owner named-recipient decision.'
+  next_action: 'TECHNICALLY ACCEPTED (Pass 486 source review, Relay 5761e0c9) on 8e50fda6 + Pass 485 disposable evidence; Owner acceptance pending separately. Zero live grants; operator draft-only (no request idempotency claimed); admin-only post/reverse; no maker!=poster policy. Limitations recorded: display active-status superset (server fail-closed), product is_active pre-existing contract. Live capability recipients + org scopes remain a separate Owner decision.'
   provenance:
     derived_from: []
   extensions: {}

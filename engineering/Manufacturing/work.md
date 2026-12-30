@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 486 Confined-operator drafts TECHNICALLY ACCEPTED; queue evaluated
+
+- Source review PASS: handler order (session/assignment/view/CSRF/capability->createDraft), composer active-membership scoping, capability-gated canonical form, manifest single-token diff, baseline single router-count diff. Multi-org: service membership (active+window, fail-closed) == workspace scope; display superset by window is display-only; product is_active unchecked is pre-existing admin contract (limitation recorded). Zero live grants; no request idempotency claim; admin-only post/reverse.
+- Queue: live-grant + dispatch provisioning blocked on Owner naming; blind counting deferred; recommended next = multi-line/bulk transfer bounded DESIGN (agreement-gated, design only).
+
 ## 2026-12-30 — Pass 485 Confined-operator transfer drafts implemented (claimed, disposable-qualified)
 
 - Embedded draft form in operator production view (capability-gated, org-scoped options) + confined POST /u/stock-transfers/draft -> StockTransferService::createDraft (session actor). Browser matrix PASS: capable draft + put-away created, nocap assigned-denied, CSRF/foreign/inactive/missing-dest zero rows, direct admin 403s, admin post + replay exact. No live grants (synthetic disposable only), admin-only post/reverse, no maker!=poster policy. Claimed pending review.

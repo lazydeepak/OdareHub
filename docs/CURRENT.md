@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 60 · fully_accepted: 0 · claimed: 1 · verified: 0 · technically_accepted: 23 · active: 0 · ready: 0 · proposed: 30 · blocked: 3
+- Jobs: 60 · fully_accepted: 0 · claimed: 0 · verified: 0 · technically_accepted: 24 · active: 0 · ready: 0 · proposed: 30 · blocked: 3
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -42,7 +42,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 - **owner-hold-authenticated-runtime-verification** (technically_accepted) — Owner HOLD — Authenticated-Runtime UI Verification
 - **OH-MFG-INVENTORY-MUTATION-01** (technically_accepted) — Inventory mutation architecture (M1 ledger owner service / Product serialization)
 - **OH-MFG-RECEIPT-LOCATION-REQUIRED-01** (technically_accepted) — Require stock location for new receipts of organization-owned products
-- **OH-MFG-STOCK-TRANSFER-OPERATOR-DRAFT-01** (claimed) — Confined operator stock-transfer draft creation (admin posts)
+- **OH-MFG-STOCK-TRANSFER-OPERATOR-DRAFT-01** (technically_accepted) — Confined operator stock-transfer draft creation (admin posts)
 - **OH-MFG-DISPATCH-RELEASE-01** (technically_accepted) — Atomic dispatch release (conditional, lock-before-write boundaries)
 - **OH-LP-P0-ACCEPTANCE** (technically_accepted) — Leader Planning P0 exact acceptance + published follow-up review (M1)
 - **OH-LP-M2-INTEGRITY-CORRECTION** (technically_accepted) — Leader Planning M2 comparison integrity correction (demand/stock/supply/priority evidence)
