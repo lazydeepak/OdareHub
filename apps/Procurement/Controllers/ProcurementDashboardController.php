@@ -522,6 +522,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requireRecordOrganizationId(ProcurementOverviewService::requestOrganizationId($id));
             ProcurementOverviewService::setRequestStatusDirect($id, 'approved', (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement/requests', 'ok', 'Request approved.');
         } catch (\Throwable $e) {
@@ -539,6 +540,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requireRecordOrganizationId(ProcurementOverviewService::requestOrganizationId($id));
             ProcurementOverviewService::setRequestStatusDirect($id, 'cancelled', (string)(Auth::user()['email'] ?? ''), 'Request cancelled.');
             self::redirect('/apps/procurement/requests', 'ok', 'Request cancelled.');
         } catch (\Throwable $e) {
@@ -552,6 +554,10 @@ final class ProcurementDashboardController
         Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
 
         try {
+            $linkedRequestId = (int)($_POST['request_id'] ?? 0);
+            if ($linkedRequestId > 0) {
+                self::requireRecordOrganizationId(ProcurementOverviewService::requestOrganizationId($linkedRequestId));
+            }
             ProcurementOverviewService::createOrder($_POST, (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement/orders', 'ok', 'Purchase order created.');
         } catch (\Throwable $e) {
@@ -575,6 +581,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requireRecordOrganizationId(ProcurementOverviewService::requestOrganizationId($requestId));
             $result = ProcurementOverviewService::createOrderFromApprovedRequest($requestId, $supplierId > 0 ? $supplierId : null, (string)(Auth::user()['email'] ?? ''));
             if ((bool)($result['already_exists'] ?? false)) {
                 self::redirect($redirectTo, 'ok', 'PO already exists for this request.');
@@ -595,6 +602,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requireRecordOrganizationId(ProcurementOverviewService::purchaseOrderOrganizationId($id));
             ProcurementOverviewService::setOrderStatusDirect($id, 'issued', (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement/orders', 'ok', 'Purchase order issued.');
         } catch (\Throwable $e) {
@@ -612,6 +620,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requireRecordOrganizationId(ProcurementOverviewService::purchaseOrderOrganizationId($id));
             ProcurementOverviewService::setOrderStatusDirect($id, 'cancelled', (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement/orders', 'ok', 'Purchase order cancelled.');
         } catch (\Throwable $e) {
@@ -630,6 +639,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requireRecordOrganizationId(ProcurementOverviewService::purchaseOrderOrganizationId((int)($_POST['po_id'] ?? 0)));
             ProcurementOverviewService::createReceipt($_POST, (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement/receipts', 'ok', 'Receipt created.');
         } catch (\Throwable $e) {
@@ -647,6 +657,7 @@ final class ProcurementDashboardController
         }
 
         try {
+            self::requireRecordOrganizationId(ProcurementOverviewService::receiptOrganizationId($id));
             ProcurementOverviewService::setReceiptStatus($id, 'posted', (string)(Auth::user()['email'] ?? ''));
             self::redirect('/apps/procurement/receipts', 'ok', 'Receipt posted.');
         } catch (\Throwable $e) {
@@ -658,6 +669,21 @@ final class ProcurementDashboardController
     {
         header('Location: ' . $path . '?' . $key . '=' . rawurlencode($message));
         exit;
+    }
+
+    /**
+     * Record-level organization predicate for mutations (Pass 425): the
+     * authenticated actor must be a member of the record's organization
+     * (same resolver createRequest uses). Legacy null-organization
+     * records have no owning organization to enforce and remain governed
+     * by app access + CSRF only.
+     */
+    private static function requireRecordOrganizationId(?int $organizationId): void
+    {
+        if ($organizationId === null) {
+            return;
+        }
+        self::requireOrganizationId($organizationId);
     }
 
     private static function requireOrganizationId($raw): int

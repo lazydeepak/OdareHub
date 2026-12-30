@@ -1,5 +1,10 @@
 # Procurement — Decisions
 
+### 2026-12-30 — Record-level organization predicate + lifecycle terminal guards for mutations (Pass 425, OH-PROC-MUTATION-AUTHORITY-01)
+
+**Decision:** Every record-level Procurement mutation (approve/cancel request, PO creation from/manual request linkage, issue/cancel PO, receipt creation against a PO, receipt posting) must pass a controller-side record-organization predicate: the authenticated actor must resolve as a member of the record's organization through the existing `ProcurementOrganizationScope` resolver (same mechanism `createRequest` already used). Legacy null-organization records remain governed by app access + CSRF only (no owning organization to enforce; documented interim). Lifecycle writes refuse transitions out of cancelled/closed request states, approval from non-draft states, and reopen-to-draft; PO writes refuse any move out of cancelled, and direct issuance requires draft/approved/partial/issued current state (receipt-recompute transitions from closed after reversal are preserved because the issue-source guard lives only in the Direct entry).
+**Deferred (Owner decision required):** per-action permission enforcement (`procurement.manage`/`procurement.approve`) — manifest declares the keys but no ACL grants exist and no precedence rule is recorded; enforcing now would lock out all non-admin users. Release condition: Owner decision recorded (grant seeding incl. Core AclPolicy entry + action mapping). Evidence: docs/active/OH-PROC-MUTATION-AUTHORITY-01.md.
+
 ### 2026-12-15 — Aggregate/detail identity consistency and per-demand bounded detail (OH-OPS-BUSINESS-CONTINUITY-01 final closeout)
 
 **Status:** Accepted and implemented.

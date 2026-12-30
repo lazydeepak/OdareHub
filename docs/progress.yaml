@@ -339,7 +339,7 @@ jobs:
       by: null
   verify_commands: []
   records:
-    record: null
+    record: docs/active/OH-PROC-MUTATION-AUTHORITY-01.md
     history: null
     decisions: []
   conversation: null
@@ -348,8 +348,7 @@ jobs:
       mutation authority not).'
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'Decision-gated: mutation authority not resolved (tenant source resolved by OH-AUTO4-PROC-006,
-    mutation authority not).'
+  next_action: 'Org predicate + lifecycle guards landed (Pass 425): record mutations require actor membership in the record organization (controller gate, legacy null-org interim documented); terminal/source transition guards in locked service writes; disposable probe procurement-mutation-authority 19/19 PASS. Remaining blocker unchanged: per-action permission mapping needs Owner decision (seed procurement.* grants incl. Core AclPolicy entry + manage/approve action mapping + legacy precedence) — release condition: Owner decision recorded in register. Technical acceptance pending Planner; Owner separate.'
   provenance:
     derived_from: []
   extensions: {}

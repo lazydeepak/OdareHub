@@ -1,5 +1,11 @@
 # Procurement — Work
 
+## 2026-12-30 — Pass 425 Mutation authority: record org predicate + lifecycle guards
+
+- Traced all 11 mutation routes to services: gaps were (1) no actor→record-organization membership check on ID-addressed mutations (cross-org mutation by ID possible for any procurement app-access holder), (2) no terminal-state lifecycle guards (approve cancelled/closed resurrects; issue cancelled PO), (3) per-action permissions declared in manifest but nowhere enforced or granted (decision-gated, recorded in brief).
+- Implemented at owning boundaries: controller `requireRecordOrganizationId()` gate on 8 record-mutation handlers (service readers added), service terminal/source guards inside existing locked transactions. Suppliers remain global-master app-access+CSRF by schema design. Receipt stock posting/reversal untouched.
+- Verified: new disposable probe procurement-mutation-authority 19/19 PASS; procurement-report-acceptance + procurement-read-contract PASS; builder probe 144/144; bootstrap-loading 35/35; gates PASS. procurement-concurrency probe shows identical 7-pass/6-fail counts with and without this change (stash A/B verified) — pre-existing manual-env baseline, not a regression.
+
 ## 2026-12-29 — Pass 415 Slice C: Procurement report registry for hub discovery
 
 - New `apps/Procurement/Services/ModuleReportRegistryService.php`: declares the app-owned report (procurement.report.overview) gated by core_apps enabled status, degrading to empty when missing/disabled/unreadable. Hub links View only (export requires category param, stays destination-operated behind admission gates). No business-logic duplication; ProcurementReportService/datasets unchanged. procurement-report-acceptance suite PASS.

@@ -2067,6 +2067,42 @@ final class ProcurementOverviewService
     }
 
     /**
+     * Record organization lookups for controller-side mutation admission
+     * (Pass 425): the owning organization of a request/PO/receipt, or
+     * null when the record is missing or carries no organization
+     * (legacy null-organization rows have no owner to enforce).
+     */
+    public static function requestOrganizationId(int $id): ?int
+    {
+        if ($id <= 0) {
+            return null;
+        }
+        $row = DB::fetchOne('SELECT organization_id FROM procurement_requests WHERE id=? LIMIT 1', [$id]);
+        return is_array($row) ? self::toPositiveInt($row['organization_id'] ?? null) : null;
+    }
+
+    public static function purchaseOrderOrganizationId(int $id): ?int
+    {
+        if ($id <= 0) {
+            return null;
+        }
+        $row = DB::fetchOne('SELECT organization_id FROM procurement_purchase_orders WHERE id=? LIMIT 1', [$id]);
+        return is_array($row) ? self::toPositiveInt($row['organization_id'] ?? null) : null;
+    }
+
+    public static function receiptOrganizationId(int $id): ?int
+    {
+        if ($id <= 0) {
+            return null;
+        }
+        $row = DB::fetchOne(
+            'SELECT po.organization_id FROM procurement_receipts r INNER JOIN procurement_purchase_orders po ON po.id = r.po_id WHERE r.id=? LIMIT 1',
+            [$id]
+        );
+        return is_array($row) ? self::toPositiveInt($row['organization_id'] ?? null) : null;
+    }
+
+    /**
      * Direct, controller-owned request status transition boundary.
      *
      * PO creation already owns a transaction and calls setRequestStatus(), so
@@ -2132,12 +2168,23 @@ final class ProcurementOverviewService
             }
         }
 
+        $oldState = strtolower(trim((string)($before['request_status'] ?? '')));
+        if ($oldState !== $status) {
+            if ($oldState === 'cancelled' || $oldState === 'closed') {
+                throw new \RuntimeException('Request is ' . $oldState . '; no further status transitions are allowed.');
+            }
+            if ($status === 'approved' && $oldState !== 'draft') {
+                throw new \RuntimeException('Only a draft request can be approved.');
+            }
+            if ($status === 'draft') {
+                throw new \RuntimeException('Request status cannot be reopened to draft.');
+            }
+        }
+
         DB::query(
             'UPDATE procurement_requests SET request_status=?, updated_at=NOW(), created_by=COALESCE(created_by, ?) WHERE id=? LIMIT 1',
             [$status, self::nullIfBlank($actor), $id]
         );
-
-        $oldState = strtolower(trim((string)($before['request_status'] ?? '')));
         if ($oldState !== $status) {
             $action = $status === 'approved' ? AuditLogService::ACTION_APPROVED : AuditLogService::ACTION_UPDATED;
             self::recordAudit(
@@ -2172,6 +2219,13 @@ final class ProcurementOverviewService
         }
 
         $status = self::normalizeOrderStatus($status);
+        if ($status === 'issued') {
+            $currentRow = DB::fetchOne('SELECT po_status FROM procurement_purchase_orders WHERE id=? LIMIT 1', [$id]);
+            $currentStatus = is_array($currentRow) ? strtolower(trim((string)($currentRow['po_status'] ?? ''))) : '';
+            if (is_array($currentRow) && !in_array($currentStatus, ['draft', 'approved', 'partial', 'issued'], true)) {
+                throw new \RuntimeException('Only a draft, approved or partially issued order can be issued.');
+            }
+        }
         // AuditLogService::logEvent() can initialize DDL on its first call;
         // complete that before the business transaction begins.
         AuditLogService::ensureSchema();
@@ -2216,6 +2270,11 @@ final class ProcurementOverviewService
         $before = DB::fetchOne('SELECT po_status FROM procurement_purchase_orders WHERE id=? LIMIT 1 FOR UPDATE', [$id]);
         if (!is_array($before)) {
             throw new \RuntimeException('Order not found.');
+        }
+
+        $currentOrderState = strtolower(trim((string)($before['po_status'] ?? '')));
+        if ($currentOrderState === 'cancelled' && $status !== 'cancelled') {
+            throw new \RuntimeException('Order is cancelled; no further status transitions are allowed.');
         }
 
         if ($status === 'cancelled') {
