@@ -436,7 +436,7 @@ final class UserLifecycleWriteService
             throw new \InvalidArgumentException('Route mismatch: selected landing route is incompatible with dashboard.');
         }
         if (!UserDashboardAssignmentService::isDefaultAppCompatible((string)($defaultApp ?? ''), $authorityRole, $canonical)) {
-            $defaultAppLabel = self::appDisplayLabel((string)($defaultApp ?? ''));
+            $defaultAppLabel = UserAccessDefaultsService::appDisplayLabel((string)($defaultApp ?? ''));
             $authorityLabel = match ($authorityRole) {
                 'platform_admin' => 'Platform Admin',
                 'app_admin' => 'App Admin',
@@ -456,7 +456,7 @@ final class UserLifecycleWriteService
 
             $requiredDefault = strtolower(trim((string)($canonical['default_app'] ?? '')));
             if ($requiredDefault !== '') {
-                $requiredLabel = self::appDisplayLabel($requiredDefault);
+                $requiredLabel = UserAccessDefaultsService::appDisplayLabel($requiredDefault);
                 throw new \InvalidArgumentException(
                     'Cannot save: profile `' . $profileLabel . '` requires default app `' . $requiredLabel . '`, but current default app is `' . $defaultAppLabel . '` for access authority `' . $authorityLabel . '`.'
                 );

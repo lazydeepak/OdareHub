@@ -1573,7 +1573,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'OH-PHPSTAN-BASELINE-01 implemented (Pass 438, Relay 8d953317): stale entries removed (successors verified), pathless count:1315 catch-all recovered as per-file entries, 366 surfaced diagnostics classified, narrow rebaseline only for verified debt; composer analyse now exits 1 with exactly the 2 genuine-defect errors (UserLifecycleWriteService appDisplayLabel undefined calls, NOT baselined) instead of invalid-configuration. Negative diagnostic test fails as required; bootstrap 35/35 PASS; no production/Core changes. Proposed follow-up (awaiting assignment): 2-line correction to UserAccessDefaultsService::appDisplayLabel() at UserLifecycleWriteService:439/:459, after which analyse should exit 0. Evidence: quality-tracks brief Pass 438.'
+  next_action: 'Pass 438 phpstan repair technically accepted implicitly by Relay 99a2e16c assignment context; Pass 439 label fix implemented: UserLifecycleWriteService:439/:459 now call UserAccessDefaultsService::appDisplayLabel(); disposable probe proves InvalidArgumentException with both labels on incompatible default-app and unchanged valid save; composer analyse exits 0 [OK] No errors, no new baseline ignores; bootstrap-loading 35/35 PASS. Technical acceptance pending Planner review; Owner pending. Evidence: quality-tracks brief Pass 439.'
   provenance:
     derived_from: []
   extensions:

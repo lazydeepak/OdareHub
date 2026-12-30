@@ -1,5 +1,9 @@
 # Studio — Work
 
+## 2026-12-30 — Pass 439 UserLifecycleWriteService label-resolution defect fixed
+
+- Two undefined self::appDisplayLabel() calls (lines 439/459, incompatible-default-app error path) now call the owning public UserAccessDefaultsService::appDisplayLabel(). Disposable functional probe: incompatible selection raises the intended InvalidArgumentException naming both resolved labels (pre-fix: engine Error); valid compatible save persists unchanged. composer analyse exits 0 [OK] No errors with no new baseline ignores; bootstrap-loading 35/35 PASS. Production diff limited to the 2 defect lines.
+
 ## 2026-12-30 — Pass 438 PHPStan baseline repair (OH-PHPSTAN-BASELINE-01)
 
 - composer analyse now surfaces exactly 2 errors (both one genuine defect) instead of invalid-configuration exit. Removed 12 stale entries (verified deletions: CORE-3 Pass 277, Pass 329, SBAIO->HR route relocation), recovered the pathless count:1315 $router catch-all as narrow per-file variable.undefined entries, classified all 366 surfaced diagnostics (method.unused 161, variable.undefined 46, nullCoalesce.offset 42, classConstant.unused 15, narrowing/type-shape debt, 50 drifted ignore.unmatched removed), and rebuilt narrow path-specific entries only for classified debt. Genuine defect NOT baselined: UserLifecycleWriteService:439/:459 call undefined self::appDisplayLabel() — proposed 2-line correction to UserAccessDefaultsService::appDisplayLabel(), reported not applied. Negative test (temporary undefined-function probe) still fails analysis. Bootstrap-loading 35/35 PASS; production code/Core unchanged.
