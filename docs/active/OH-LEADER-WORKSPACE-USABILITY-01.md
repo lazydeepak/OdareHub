@@ -8760,3 +8760,36 @@ Status: Track 2 Manufacturing documentation technically complete at `0c302866`. 
 - Verification: `material-consumption-concurrency`, `materials-adapter-isolation`, `plant-performance`, `lifecycle-decisions`, `manufacturing-e2e-cycle` suites PASS; PHPStan OK; CS clean; gates PASS (core-lock, capability ownership, operator confinement, business-app modules). File now 1429 lines; new service 1464 lines of cohesive calculation.
 
 Status: Pass 257 implemented and pushed directly on `main`. Umbrella technically_accepted (Owner pending); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
+## Pass 444 — Mutation-browser blocker evidence mapping + dispatch-leg check (2026-12-30)
+
+Assignment (Relay 2f62429a): compare the recorded mutation-browser blocker against Passes 242-249 before running another browser session; run only genuinely missing checks in the authorized disposable Playwright environment. Authority: standing delegation `OWNER-DELEGATION-20261228T172053Z` recorded browser-mutation qualification via isolated Playwright environment (verified in register authorization text).
+
+Evidence mapping for blocker criterion “create -> record -> QC -> dispatch (browser)”:
+- **Plan create (pinned) -> setup gate -> start**: Pass 242 browser evidence (incl. mold-select defect found+fixed).
+- **Production record + validation + replay protection**: Pass 242 (rejected>produced refused; identical submission_identity -> single entry/ledger row).
+- **QC inspection (FirstPiece + InProcess, fail adjustments)**: Pass 242 browser evidence; ledger chain 9->8->10->12->15.
+- **Assembly plan create/approve + progress**: Pass 242 (plan) + Pass 243 (progress via authorized processing-operation route in browser; plan-link field added Pass 249, disposable-verified).
+- **Material receipt/consumption + insufficient-stock rejection + token replay**: Pass 243 browser evidence.
+- **Handover**: Pass 242/243 browser evidence (shift_label script artifact explained, proper value persists).
+- **Entry correction, interrupted-run arc, completion/cancellation, Hold/Resume, short-close, overproduction**: Passes 244/245/248 browser evidence; Pass 249 suite 19/19.
+- **Foreign-org denial in browser**: Pass 242 (org-B user saw no org-A plan/product; direct status POST no effect).
+- **Dispatch leg**: NOT browser-driven in any pass. Release/execute have no confined operator forms by design (governed services only); draft preparation is anchored on the Production surface per-record form. The legacy Dispatch queue page create form posts `product_id` without the `production_entry_id` the governed handler requires — predicted always-denied dead end, to be confirmed in this pass.
+
+Genuinely missing check (this pass): browser-drive the governed dispatch PREPARATION leg (production-surface per-entry form, granted leader fixture) + foreign/ungranted denial + legacy-form confirmation in a fresh disposable env. Release/execute browser forms do not exist on the confined surface (recorded design); their service paths remain disposable-probe-verified (dispatch preparation/release/executor probes). Results appended below when executed.
+
+### Pass 444 dispatch-leg results (2026-12-30)
+
+Fresh disposable env (staged root + disposable MySQL + seeded roles; torn down after — staged mysqld stopped, installed service preserved). Fixtures: InProgress plan + Posted production entry (good 10) + completed QC pass entry for org-A product; disposable-only explicit dispatch grants on the leader's assignment row (mirrors a provisioned dispatch leader; real operator provisioning remains an Owner decision per Pass 428).
+
+| Check | Result |
+|---|---|
+| Granted leader, Production-surface Prepare Draft form (real form submit) | **PASS** — flash “Draft dispatch preparation saved”, `dispatch_entries` row persisted (Draft, qty 10, org-A product) |
+| Foreign leader direct POST (org-A entry id, real DOM form + harvested CSRF) | **PASS (denied)** — no new row (DB count unchanged), no org-A leakage; error flash rendered generically |
+| Ungranted operator direct POST (no explicit dispatch grants) | **PASS (denied)** — no new row; prepare form not rendered for this actor |
+| Legacy Dispatch-queue create form | **Defect confirmed by inspection + routing**: unreachable in current canonical routing (dispatch focus canonicalizes to Fulfillment) and, where rendered, could never succeed — it posts `product_id` without the `production_entry_id` the governed handler requires (always `governed_preparation_required`). **Fixed**: dead create-form section removed from `apps/Manufacturing/Views/operator/dispatch.php` (governed anchored creation remains on the Production surface + admin preparation form, per Pass 193 design). Post-fix browser check: preparation still works (second draft persisted), dispatch focus renders clean, overflow 0 |
+| 375px dark (leader Production page) | Overflow 0, no fatal, correct theme |
+
+Release/execute browser legs: no confined operator forms exist by design (governed services only — Decision D); their service paths remain disposable-probe-verified (`probe_dispatch_preparation_draft`, release authority/executor probes, `probe_dispatch_continuity` 48/48 PASS post-fix). Tablet 834px remains the one honestly unverified environment item from Pass 243 (extension popup limitation) — explicitly unresolved, not reopened here.
+
+Suites: `manufacturing-e2e-cycle` SUITE PASS; `probe_dispatch_continuity` 48/48 PASS; served-bootstrap-loading 35/35 PASS (pre-fix run; view-only change re-verified by php -l + browser). Blocker disposition: the recorded criterion (create -> record -> QC -> dispatch browser acceptance in an authorized disposable environment) is now satisfied by Passes 242-249 + this dispatch-leg pass, so the register blocker is cleared below. Served-demo mutation acceptance remains a separate Owner-gated item and is not claimed. Technical acceptance pending Planner review; Owner acceptance separate.

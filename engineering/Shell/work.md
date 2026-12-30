@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 444 Mutation-browser blocker resolved; dead legacy dispatch form removed
+
+- Evidence mapping vs Passes 242-249 showed only the dispatch leg never browser-driven. Disposable run: granted leader Prepare Draft via Production-surface form persisted (Draft row); foreign + ungranted direct POSTs denied with DB unchanged; 375px overflow 0. Legacy Dispatch-queue create form (product_id-based, can never satisfy governed production_entry_id handler, unreachable in current canonical routing) removed from Manufacturing operator dispatch view; governed anchored creation on Production surface unchanged and re-verified post-fix. Register mutation-browser blocker cleared on Passes 242-249 + 444 evidence; served-demo mutation acceptance remains separately Owner-gated. Suites: e2e-cycle PASS, dispatch-continuity 48/48, bootstrap 35/35.
+
 ## 2026-12-30 — Pass 436 Overstock/Waste/Dispatch tiles + feed pass actor organizations
 
 - OperatorDashboardInsightsComposer overstock/waste/dispatch builders and OperatorKpiFeedService overstock/waste/dispatch helpers now pass resolveEligibleOrganizationIds() (fail-closed) to the Manufacturing-owned reads. Browser-verified per actor (planner A-values only, foreign B-values only, membership-less legacy-only) with tile==feed agreement and 375px overflow 0; overstock tile element is not rendered for seeded profiles (must-have selection), verified via provider probe + feed instead. No Shell business logic added.

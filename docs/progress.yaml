@@ -1156,11 +1156,8 @@ jobs:
     history: docs/active/OH-LEADER-WORKSPACE-USABILITY-01.md
     decisions: []
   conversation: null
-  blockers:
-    - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
-      owner: owner
-      release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Reporting milestone closeout (Pass 419): Slices A-F technically complete with evidence; limitations preserved (9 merged sources, sections filters destination-dependent, live denied-account verification unconfirmed). Next eligible candidate under standing delegation: OH-DARKMODE-SMALL-VIEWPORT-AUDIT (audit-first; release condition = Planner assignment scoping surfaces/viewports, fixes only within delegation). Remaining decisions unchanged (deptrac environment limitation, served-demo mutation acceptance, sbaio_* rename authorization, trigger-based Accounting, realtime WS nginx proxy + supervision). Decision D unchanged. PROPOSED next slice (Relay 61d40858 return, awaiting Planner assignment): browser mutation E2E in staged disposable env (operator work-entry create -> QC record) under delegation browser-mutation clause; release condition met by established staged pattern. No served mutations.'
+  blockers: []
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Mutation-browser blocker CLEARED (Pass 444): Passes 242-249 evidence mapped criterion-by-criterion + dispatch-leg browser check run in disposable env (granted Prepare Draft persists; foreign/ungranted denied, DB unchanged; dead legacy dispatch form removed). Served-demo mutation acceptance remains separately Owner-gated and unclaimed; tablet 834px remains honestly unverified (Pass 243 environment limitation). Reporting milestone closeout (Pass 419) limitations preserved.'
   provenance:
     derived_from: []
   extensions:
