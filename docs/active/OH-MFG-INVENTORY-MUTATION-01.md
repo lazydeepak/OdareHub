@@ -361,3 +361,36 @@ Implemented in the Ledger owning module only (`LedgerMaintenance`, `LedgerContro
 Qualification (disposable): extended `probe_ledger_global_rebuild_atomicity_database.php` with a Draft-dispatch case — **SUITE PASS** (Draft entry synthesizes no DISPATCH_OUT row; existing executed-entry fixtures still rebuild exactly once). `ledger-source-boundary` SUITE PASS. `ledger-rebuild-atomicity` fails identically before and after this change (stash A/B: duplicate `uniq_source` in the probe's own seeding, pre-existing fixture failure — recorded, not hidden, unrelated to dispatch eligibility). served-bootstrap-loading 35/35 PASS; `composer analyse` exit 0; business-module + capability-ownership gates PASS.
 
 Remaining warehouse gaps requiring separate decisions (not in this slice): physical location/bin dimension in stock records (no location model exists — schema/design decision), count-based cycle-count workflow feeding adjustments (adjustments exist admin-only via Ledger manual entries), and picker task allocation beyond governed dispatch preparation. Technical acceptance pending Planner review; Owner acceptance separate.
+
+## Planner technical acceptance — Pass 453 (Relay 827d9eea, 2026-12-30)
+
+Planner technically accepted Pass 453 (commit 82eb8f39) on reported evidence; Owner acceptance remains separate. Preserved: the executed-only rebuild/reconcile rule, reconciliation against legitimate source movements, and the documented atomicity baseline failure (pre-existing fixture duplicate-key, identical on baseline).
+
+## Warehouse locations + cycle counting design (Pass 454, 2026-12-30) — DESIGN ONLY, awaiting Planner/Owner review
+
+Existing contracts relied on (verified): single stock ledger owned by Manufacturing Ledger (`stock_ledger_entries` + serialized `LedgerMutationService::post` with product-row lock and `uniq_source` idempotency); receiving posts IN via Procurement receipts (`ProcurementReceipts` source); adjustments are admin manual `Ledger` entries; reconciliation compares ledger balance to source-document sums (Pass 453 semantics). No location dimension exists in any stock record (`materials.storage_location` is free-text master data on the materials master only). Manufacturing remains stock owner; Procurement receipt integration stays as the receiving source — no separate Warehouse stock master or parallel ledger is proposed.
+
+### Smallest location model
+- New Ledger-owned master `stock_locations`: `organization_id` (NOT NULL, admission via the existing Products-owned organization scope), `code`, `name`, `location_type` enum(`warehouse`,`zone`,`bin`), `is_active`; unique `(organization_id, code)`.
+- Additive `stock_ledger_entries.location_id INT NULL` (+ index on `(product_id, location_id)`), applied by module migration and the existing guarded `ensureSchema` column-add pattern. `LedgerMutationService::post` gains an optional trailing `?int $locationId = null` parameter — all existing positional callers unchanged.
+- Semantics: product-level balance remains `SUM(qty_delta)` over all locations (unchanged); per-location balance is the same sum filtered by location, with `NULL` presented explicitly as the **Unlocated (legacy)** bucket. Historical rows are never backfilled or rewritten — their `NULL` location remains truthful history.
+- Transfers (later slice) reuse the existing movement types: one transfer document posts paired `OUT`/`IN` rows under a single `StockTransfers` source identity (distinct movement types keep both rows inside the existing `uniq_source` key) inside one transaction with `participateInTransaction`.
+
+### Cycle-count workflow (recommended option: count → review → approve → post)
+- New Ledger-owned `stock_counts` (`organization_id`, optional `location_id` NULL = whole-stock/unlocated scope, status draft/counting/review/approved/posted/cancelled, expected-qty snapshot taken at count start, creator/approver/poster audit fields) and `stock_count_lines` (`count_id`, `product_id`, `expected_qty` frozen snapshot, `counted_qty`, variance derived, notes; unique per count+product).
+- Capture: counters enter counted quantities per line (expected hidden = blind-count variant, a display option on the same tables, deferred unless requested). Review: variance report per line vs frozen expected. Approval: separate explicit permission, maker≠poster enforced by state machine (creator cannot approve own count). Posting: one `ADJUST` movement per varied line through `LedgerMutationService` with source `StockCounts` + count id — replay-safe via `uniq_source`; recount creates a new count, never edits a posted one.
+- No auto-approval threshold in the first slice (every variance reviewed); tolerances are a later policy decision on top of recorded variance history.
+
+### Compatibility and rollback
+Additive only: new tables + one nullable column + one optional service parameter. Old code ignores the column; product balances are byte-identical with or without location data. Rollback = stop selecting locations (balances unchanged); schema rollback is drop-column/drop-tables in a reverse migration, never required for operation. Historical movements remain valid exactly as recorded.
+
+### Decisions genuinely requiring Owner approval (before any implementation slice)
+1. Location-master maintenance authority (recommend: existing Ledger admin surfaces only for slice 1).
+2. Count permissions: who may count vs approve vs post (recommend new explicit tokens `manufacturing.stock_count.count` / `.approve`, manifest-declared like draft/release; holders named per capability — same provisioning discipline as dispatch).
+3. Whether receiving must eventually require a location (recommend: optional in slice 1, required only by a later recorded decision after locations are seeded).
+4. Whether blind counting is required in the first count release (recommend: deferred option, expected-visible first).
+
+### Recommended smallest implementation slice + acceptance
+**Slice 1 — locations foundation:** `stock_locations` migration + org-scoped admin CRUD following existing Ledger controller patterns; additive `location_id` (migration + guarded ensureSchema); `LedgerMutationService` optional location parameter threaded from manual Ledger entries; reconcile/location-balance listing with Unlocated bucket. Acceptance: foreign-org location create/read denied; manual entry with location posts and appears in per-location balance; product balance unchanged vs pre-location sum; historical rows remain NULL/Unlocated; existing ledger suites + phpstan + bootstrap PASS.
+**Slice 2 — cycle counting:** tables above + capture/review/approve/post flow with ADJUST posting via the mutation service. Acceptance: frozen expected snapshot; variance review blocks unapproved posting; maker≠approver enforced; posting idempotent under replay; foreign-org count denied; recount never edits posted counts.
+Slice 3 (transfers/put-away enforcement, receipt location capture) only after slices 1–2 evidence. No Core changes in any slice (manifest token declarations ride existing manifest-sync resolution, verified Pass 449).

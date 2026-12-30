@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 453 implemented: Ledger rebuild/reconcile dispatch eligibility aligned with governed execution (executed entries only) + retained-source sums in expected balance; probe extended Draft case PASS, source-boundary PASS, analyse exit 0. Pre-existing ledger-rebuild-atomicity fixture failure identical on baseline (recorded). Remaining warehouse decisions: location/bin model and count-based cycle-count workflow (design/schema decisions, not started). Technical acceptance pending Planner review; Owner pending.'
+  next_action: 'Pass 453 technically accepted (Relay 827d9eea, 82eb8f39); Owner pending. Pass 454 DESIGN recorded for Planner review: smallest location model (org-scoped stock_locations + nullable ledger location_id, Unlocated legacy bucket, no backfill) + cycle-count workflow (snapshot/review/approve/post via StockCounts ADJUST idempotency), phased slices with acceptance criteria. Decisions needed before implementation: location-master authority, count/approve/post holders per capability, receiving-location requirement timing, blind-count requirement. Design only - nothing implemented.'
   provenance:
     derived_from: []
   extensions:
