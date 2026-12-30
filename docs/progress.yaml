@@ -315,7 +315,7 @@ jobs:
   milestone: null
   title: Record-level organization predicate and per-action actor mapping for Procurement mutations
   objective: Record-level organization predicate and per-action actor mapping for Procurement mutations
-  status: proposed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -331,8 +331,8 @@ jobs:
     criteria: []
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: legacy_unmeasured
     owner:
       state: pending
@@ -348,7 +348,7 @@ jobs:
       mutation authority not).'
     owner: owner
     release_condition: Owner decision recorded
-  next_action: 'Implementation complete technically (Pass 442): Owner decision recorded (Relay 34e918e6), Core view+manage seeding landed (approve excluded), controller manage/approve enforcement on all 11 mutation handlers, NULL-org interim retained. Disposable qualification: mutation-authority 32/32, concurrency 13/13 (receipt replay), report-acceptance + read-contract PASS, composer analyse exit 0 no new ignores, bootstrap 35/35, core-lock approved-exception PASS. Technical acceptance pending Planner review; Owner pending. Backfill/strict-denial remain separate authorizations.'
+  next_action: 'Technically accepted by Planner (Relay 61d40858) on Pass 442 evidence (aac1125c); Owner acceptance pending separately. Preserved: legacy NULL-org exception, explicit-only approve, served-admin approval verification unconfirmed. Backfill/strict-denial remain separately authorized. Next-job selection returned separately.'
   provenance:
     derived_from: []
   extensions: {}
@@ -1160,7 +1160,7 @@ jobs:
     - reason: 'Mutation-workflow browser acceptance (create -> record -> QC -> dispatch) unverified: served DB has no mutate-capable test account and no test environment is authorized; no seeding/permissions/live-data changes made'
       owner: owner
       release_condition: 'Owner provides/authorizes a mutate-capable test session or disposable HTTP environment plus recorded authorization for mutation testing'
-  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Reporting milestone closeout (Pass 419): Slices A-F technically complete with evidence; limitations preserved (9 merged sources, sections filters destination-dependent, live denied-account verification unconfirmed). Next eligible candidate under standing delegation: OH-DARKMODE-SMALL-VIEWPORT-AUDIT (audit-first; release condition = Planner assignment scoping surfaces/viewports, fixes only within delegation). Remaining decisions unchanged (deptrac environment limitation, served-demo mutation acceptance, sbaio_* rename authorization, trigger-based Accounting, realtime WS nginx proxy + supervision). Decision D unchanged.'
+  next_action: 'Technically accepted (Planner Pass 147); Owner acceptance pending (preserved separately). Reporting milestone closeout (Pass 419): Slices A-F technically complete with evidence; limitations preserved (9 merged sources, sections filters destination-dependent, live denied-account verification unconfirmed). Next eligible candidate under standing delegation: OH-DARKMODE-SMALL-VIEWPORT-AUDIT (audit-first; release condition = Planner assignment scoping surfaces/viewports, fixes only within delegation). Remaining decisions unchanged (deptrac environment limitation, served-demo mutation acceptance, sbaio_* rename authorization, trigger-based Accounting, realtime WS nginx proxy + supervision). Decision D unchanged. PROPOSED next slice (Relay 61d40858 return, awaiting Planner assignment): browser mutation E2E in staged disposable env (operator work-entry create -> QC record) under delegation browser-mutation clause; release condition met by established staged pattern. No served mutations.'
   provenance:
     derived_from: []
   extensions:
