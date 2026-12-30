@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 497 Migration 008 rollout AUTHORIZED (008-only, isolated-dir runner)
+
+- Owner latest instruction recorded in register/brief before DB contact: proceed for 008 only on odarehub_demo. Isolated temp dir with only 008 (sha-verified) -> fresh verified backup + restore test -> governed runner -> verification. No 009/grants/manual history. Executing.
+
 ## 2026-12-30 — Pass 494 Blind counting TECHNICALLY ACCEPTED; queue assessed (blocked on Owner decisions)
 
 - Planner accepted OH-MFG-STOCK-COUNT-BLIND-01 (16b56563 + correction b8aaa18d, Relay 0c2aa0c7); Owner pending. Creator redaction through terminal states, org-scoped reviewer access, 009 disposable-only preserved.

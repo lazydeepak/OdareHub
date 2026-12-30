@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 496 runner-scope caveat VERIFIED (source read-only): blanket runMigrations on the real Ledger dir would also apply unrecorded 009 - scoped execution must use an isolated dir containing only 008 (checksum-verified), so 009 stays untouched/unrecorded. Persistent 008 execution still NOT authorized (awaiting target-specific Owner authorization + fresh backup); 009/grants separately blocked. Prior acceptances stand.'
+  next_action: 'Pass 497 AUTHORIZED EXECUTING: Owner contextual authorization for migration 008 ONLY on odarehub_demo (recorded in resolved_owner_decisions OWNER-REC-20261230-MIG008 before DB contact). Isolated-dir runner (never full migrations dir - 009 must stay untouched), fresh verified backup + restore test first, stop on any failed precondition. 009/grants remain separately gated. Execution evidence recorded in brief when run.'
   provenance:
     derived_from: []
   extensions:
@@ -2739,6 +2739,12 @@ resolved_owner_decisions:
   scope: "odarehub_demo @127.0.0.1:3306; manufacturing.ledger migrations 001/002/003/004/005/007 via governed runner after fresh verified backup; nullable stock_transfers.to_location_id deviation accepted"
   context: "Contextual approval of the identified demo-target operation within Pass 478 packet safeguards (Planner decision Relay d25def50, recorded Pass 481); Passes 473-479 incident/hold history preserved"
   execution_record: "docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 481"
+- id: OWNER-REC-20261230-MIG008
+  statement: "Owner latest instruction to proceed without further approval (relayed Pass 497)"
+  recorded_at: "2026-12-30"
+  scope: "odarehub_demo @127.0.0.1:3306; migration 008_stock_transfer_documents.sql ONLY via governed runner against isolated directory containing only that file, after fresh verified backup with tested restoration; documented nullable deviation and prior history preserved"
+  context: "Contextual authorization for the discussed 008 rollout only (Passes 496-497); Pass 481 authorization covered 001/002/003/004/005/007 only; 009 and live grants remain separately gated; incident/hold history preserved (Passes 473-479)"
+  execution_record: "docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 497"
 technical_debt: []
 decisions: []
 extensions:
