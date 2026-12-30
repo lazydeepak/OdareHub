@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 472 odarehub_demo suitability recommended; exact Owner sentence pending
+
+- Recommendation relay recorded: odarehub_demo (127.0.0.1:3306) confirmed suitable local target, rollout after verified backup recommended. This is NOT the Owner authorization. Exact approval sentence recorded verbatim in brief (missing 003/004/005/007 only after verified backup; no backfill/grants/stock mutations/deployment). Nothing executed until Owner states it.
+
 ## 2026-12-30 — Pass 471 Rollout target candidate: odarehub_demo (awaiting explicit Owner confirmation)
 
 - Owner asked if target is previously used `odarehub_demo` or another DB; scope restated (003/004/005/007 only, after verified backup, no backfill/grants/deployment). Verified read-only from records: odarehub_demo = this tree served DB (storage/db_config.php; 127.0.0.1:3306 precedent under OWNER-DEC-20261228T101356Z-01 with backups/rollback). Recommendation: same target, local first. Explicit confirmation for THIS migration set still required (prior authorization names older inventory); nothing executed.

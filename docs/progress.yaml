@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Awaiting Owner confirmation (Pass 471): recommended target is previously used odarehub_demo (@127.0.0.1:3306, this tree served DB per storage/db_config.php + recorded precedent) for staged local-first rollout of missing Ledger 003/004/005/007 only, after verified backup; no backfill/grants/deployment. Prior authorization does not name these migrations, so explicit confirmation still required. NOTHING executed until confirmation recorded; then inventory -> verified backup -> governed-runner apply -> balance/NULL-preservation verification -> rollback reference.'
+  next_action: 'Pass 472: odarehub_demo (127.0.0.1:3306) confirmed suitable/recommended local rollout target (verified backup first). Recommendation only - NOT Owner authorization. Awaiting Owner to state the exact recorded sentence approving missing Ledger 003/004/005/007 only on that target after verified backup (no backfill/grants/stock mutations/deployment). Nothing executed; Pass 470 sequence starts only after that sentence is recorded.'
   provenance:
     derived_from: []
   extensions:
