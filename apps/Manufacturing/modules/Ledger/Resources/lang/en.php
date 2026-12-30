@@ -103,4 +103,5 @@ return [
     'count_capture' => 'Record Count',
     'count_expected' => 'Expected',
     'count_counted' => 'Counted',
+    'transfer_reverse' => 'Reverse Transfer',
 ];

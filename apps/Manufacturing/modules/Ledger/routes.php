@@ -128,6 +128,17 @@ $postStockTransfer = function () {
 $router->post('/apps/manufacturing/ledger/transfers/post', $postStockTransfer);
 $router->post('/ledger/transfers/post', $postStockTransfer); // compatibility alias for existing forms; canonical route above
 
+$reverseStockTransfer = function () {
+	Auth::requireAdmin();
+	Auth::bootSession();
+	Auth::requireCsrf((string)($_POST['csrf'] ?? ''));
+	LedgerController::reverseTransfer((int)($_POST['transfer_id'] ?? 0));
+	header('Location: /apps/manufacturing/ledger/transfers');
+	exit;
+};
+$router->post('/apps/manufacturing/ledger/transfers/reverse', $reverseStockTransfer);
+$router->post('/ledger/transfers/reverse', $reverseStockTransfer); // compatibility alias for existing forms; canonical route above
+
 $renderStockCounts = function () use ($view) {
 	Auth::requireAdmin();
 	Auth::bootSession();

@@ -46,4 +46,5 @@ return [
     'count_capture' => '実数入力',
     'count_expected' => '期待数',
     'count_counted' => '実数',
+    'transfer_reverse' => '振替を取消',
 ];

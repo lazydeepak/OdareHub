@@ -474,11 +474,12 @@ final class LedgerController
             'pageTitle' => 'Stock Transfers',
             'transfers' => DB::fetchAll(
                 "SELECT t.*, p.parts_name, p.parts_number,
-                        fl.code AS from_code, tl.code AS to_code
+                        fl.code AS from_code, tl.code AS to_code,
+                        (SELECT COUNT(*) FROM stock_transfers r WHERE r.reversal_of_id = t.id AND r.status = 'posted') AS reversal_count
                  FROM stock_transfers t
                  INNER JOIN products p ON p.id = t.product_id
                  LEFT JOIN stock_locations fl ON fl.id = t.from_location_id
-                 INNER JOIN stock_locations tl ON tl.id = t.to_location_id
+                 LEFT JOIN stock_locations tl ON tl.id = t.to_location_id
                  ORDER BY t.id DESC LIMIT 200"
             ) ?: [],
             'products' => self::products(),
@@ -515,6 +516,22 @@ final class LedgerController
             }
             $result = \Plugins\Ledger\Services\StockTransferService::post($transferId, $actor);
             self::flash('ok', ($result['replayed'] ?? false) ? 'Stock transfer already posted.' : 'Stock transfer posted.');
+        } catch (\Throwable $e) {
+            self::flash('err', $e->getMessage());
+        }
+    }
+
+    public static function reverseTransfer(int $transferId): void
+    {
+        LedgerMaintenance::ensureSchema();
+        require_once APP_ROOT . '/apps/Manufacturing/modules/Ledger/Services/StockTransferService.php';
+        try {
+            $actor = \App\Core\Auth::user();
+            if (!is_array($actor)) {
+                throw new \RuntimeException('Stock transfers require an authenticated actor.');
+            }
+            $result = \Plugins\Ledger\Services\StockTransferService::reversePosted($transferId, $actor);
+            self::flash('ok', ($result['replayed'] ?? false) ? 'Stock transfer already reversed.' : 'Stock transfer reversed.');
         } catch (\Throwable $e) {
             self::flash('err', $e->getMessage());
         }

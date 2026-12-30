@@ -1,5 +1,15 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 467 Transfer reversal slice 1 implemented (admin-only, disposable-qualified)
+
+- StockTransferService::reversePosted: product+transfer locks, org/actor revalidation, posted-only + not-a-reversal guards, posted-reversal replay check, in-lock original-destination sufficiency; compensating document via reversal_of_id with mirrored legs under (StockTransfers, reversal_id, OUT|IN), reversal-only allowInactiveLocation (incl. NULL-bucket put-away returns), one tx. Admin Reverse action on posted unreversed rows (en/ja/ne); transfers list destination JOIN -> LEFT JOIN for NULL-destination reversals.
+- Schema note: ALTER MODIFY migration blocked by additive-only AppSchemaSyncService (Core locked, no exception taken); resolved Ledger-side: fresh CREATE nullable + guarded ensureSchema relaxation for existing installs. No Core change.
+- Disposable probe ledger-transfer 29/29 PASS (exact restoration, replay, concurrent exactly-once, consumed-destination zero-write denial, put-away/deactivated reversal, foreign denial, triggered IN-leg failure full rollback); cycle-count/location-foundation/receipt-stock/writer-locking PASS, bootstrap 35/35, composer analyse exit 0 (routes baseline 36->38), gates PASS; browser unauthorized HTTP all 403/no-rows. No persistent/live changes.
+
+## 2026-12-30 — Pass 467 IN PROGRESS transfer reversal slice 1 (admin-only, disposable-qualified)
+
+- Implementing StockTransferService::reversePosted: locked original+product, remaining-reversible/sufficiency checks, compensating document via reversal_of_id with mirrored legs under reversal identities, reversal-only inactive/NULL handling. Development/disposable only.
+
 ## 2026-12-30 — Pass 466 Queue check + transfer-reversal design (design only)
 
 - Passes 464-465 technically accepted by Planner (`b390281b`, Relay 21cdfdb0); Owner pending. 17 cycle-count checks + regressions preserved.

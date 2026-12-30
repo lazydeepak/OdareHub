@@ -46,4 +46,5 @@ return [
     'count_capture' => 'गणना रेकर्ड गर्नुहोस्',
     'count_expected' => 'अपेक्षित',
     'count_counted' => 'गणना गरिएको',
+    'transfer_reverse' => 'स्थानान्तरण उल्टाउनुहोस्',
 ];

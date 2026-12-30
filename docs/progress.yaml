@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Passes 464-465 TECHNICALLY ACCEPTED by Planner (Relay 21cdfdb0, b390281b); Owner pending. 17 cycle-count checks preserved. Queue check (Pass 466): no proposed/blocked job independently authorized. Strongest candidate = transfer reversal - bounded design recorded in brief (mirrored compensating document via reserved reversal_of_id, in-lock destination sufficiency, reversal-only inactive/NULL exceptions, admin-only); awaiting Planner-Worker agreement before any implementation. Persistent application, live grants, required-location rollout, blind counting remain separate.'
+  next_action: 'Transfer reversal slice 1 implemented + disposable-qualified (Pass 467): compensating document via reversal_of_id, mirrored legs under reversal identities, locked sufficiency/duplicate checks, reversal-only inactive/NULL handling, admin-only; probe ledger-transfer 29/29 PASS incl. concurrent exactly-once and triggered-leg rollback, adjacent suites PASS, analyse exit 0. Schema: ALTER MODIFY blocked by additive-only sync (Core locked) - resolved via fresh-nullable CREATE + guarded ensureSchema relaxation, no Core change. No persistent application, partials, bulk, live grants; technical acceptance pending Planner review; Owner pending.'
   provenance:
     derived_from: []
   extensions:

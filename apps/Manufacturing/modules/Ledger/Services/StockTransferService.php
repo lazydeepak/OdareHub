@@ -16,8 +16,8 @@ use Plugins\Ledger\LedgerMaintenance;
  * (StockTransfers, transfer_id, IN) — replay of a posted transfer is a
  * no-op, and any leg failure rolls back both legs. Unlocated source
  * (from_location_id NULL) is the legacy put-away path; named → NULL and
- * same-location transfers are denied. Reversal documents are a later
- * slice and are never created here.
+ * same-location transfers are denied. Compensating reversal documents
+ * are created only by reversePosted() (Pass 467), never by post().
  */
 final class StockTransferService
 {
@@ -173,12 +173,140 @@ final class StockTransferService
         }
     }
 
+    /**
+     * Reverse a posted transfer with a compensating document (Pass 467):
+     * locks product + original transfer, checks remaining reversible
+     * quantity and destination sufficiency in-lock, then posts mirrored
+     * legs under the reversal document's own (StockTransfers, reversal_id,
+     * OUT|IN) identities in one transaction. Original legs are never
+     * edited. Reversal-only handling permits locations deactivated since
+     * the original posting and Unlocated (NULL) returns of put-aways;
+     * normal placements keep the existing denials. Full quantity only.
+     *
+     * @param array<string,mixed> $actor authenticated actor row
+     * @return array{posted:bool,replayed:bool,transfer_id:int,reversal_id:int|null}
+     */
+    public static function reversePosted(int $transferId, array $actor): array
+    {
+        LedgerMaintenance::ensureSchema();
+
+        if ($transferId <= 0) {
+            throw new \InvalidArgumentException('Transfer identity is required.');
+        }
+        $discovered = DB::fetchOne('SELECT product_id FROM stock_transfers WHERE id=? LIMIT 1', [$transferId]);
+        if (!is_array($discovered)) {
+            throw new \RuntimeException('Stock transfer was not found.');
+        }
+        $productId = (int)$discovered['product_id'];
+
+        $db = DB::conn();
+        if (!$db->begin_transaction()) {
+            throw new \RuntimeException('Could not begin the stock transfer reversal transaction.');
+        }
+        try {
+            $product = DB::fetchOne('SELECT id, organization_id FROM products WHERE id=? LIMIT 1 FOR UPDATE', [$productId]);
+            if (!is_array($product)) {
+                throw new \RuntimeException('Transfer product was not found.');
+            }
+            $original = DB::fetchOne('SELECT * FROM stock_transfers WHERE id=? LIMIT 1 FOR UPDATE', [$transferId]);
+            if (!is_array($original)) {
+                throw new \RuntimeException('Stock transfer was not found.');
+            }
+            $organizationId = (int)($original['organization_id'] ?? 0);
+            if ((int)($product['organization_id'] ?? 0) !== $organizationId || $organizationId <= 0) {
+                throw new \RuntimeException('Stock transfer organization does not match the product organization.');
+            }
+            self::assertActorInOrganization($actor, $organizationId);
+
+            if (($original['reversal_of_id'] ?? null) !== null) {
+                throw new \RuntimeException('A reversal transfer cannot be reversed.');
+            }
+            if (strtolower(trim((string)($original['status'] ?? ''))) !== 'posted') {
+                throw new \RuntimeException('Only a posted stock transfer can be reversed.');
+            }
+            $existingReversal = DB::fetchOne(
+                "SELECT id FROM stock_transfers WHERE reversal_of_id=? AND status='posted' LIMIT 1 FOR UPDATE",
+                [$transferId]
+            );
+            if (is_array($existingReversal)) {
+                $db->commit();
+                return ['posted' => false, 'replayed' => true, 'transfer_id' => $transferId, 'reversal_id' => (int)$existingReversal['id']];
+            }
+
+            $fromLocationId = $original['from_location_id'] === null ? null : (int)$original['from_location_id'];
+            $toLocationId = (int)$original['to_location_id'];
+            if ($fromLocationId === $toLocationId) {
+                throw new \RuntimeException('Transfer source and destination must differ.');
+            }
+            self::assertReversalUsableLocation($toLocationId, $organizationId);
+            if ($fromLocationId !== null) {
+                self::assertReversalUsableLocation($fromLocationId, $organizationId);
+            }
+
+            $qty = round((float)$original['qty'], 2);
+            if ($qty <= 0) {
+                throw new \RuntimeException('Transfer quantity must be positive.');
+            }
+            $destinationBalance = self::locationBalance($productId, $toLocationId);
+            if ($destinationBalance + 0.0001 < $qty) {
+                throw new \RuntimeException('Insufficient stock at the original destination to reverse this transfer.');
+            }
+
+            $actorLabel = self::nullIfBlank((string)($actor['email'] ?? $actor['username'] ?? ''));
+            $referenceBase = 'REV-' . $transferId;
+            DB::query(
+                'INSERT INTO stock_transfers (organization_id, product_id, from_location_id, to_location_id, qty, status, reference_no, reversal_of_id, created_by, posted_by, posted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+                [$organizationId, $productId, $toLocationId, $fromLocationId, $qty, 'posted', $referenceBase, $transferId, $actorLabel, $actorLabel]
+            );
+            $reversalId = (int)DB::conn()->insert_id;
+
+            LedgerMutationService::post(
+                $productId, 'OUT', -$qty, $referenceBase . '-OUT', 'StockTransfers', $reversalId,
+                'Stock transfer reversal out (reverses transfer #' . $transferId . ').', null, false, null, null, null, null, null, null, true,
+                $toLocationId, $actor, true
+            );
+            LedgerMutationService::post(
+                $productId, 'IN', $qty, $referenceBase . '-IN', 'StockTransfers', $reversalId,
+                'Stock transfer reversal in (reverses transfer #' . $transferId . ').', null, false, null, null, null, null, null, null, true,
+                $fromLocationId, $actor, true
+            );
+
+            if (!$db->commit()) {
+                throw new \RuntimeException('Could not commit the stock transfer reversal transaction.');
+            }
+            return ['posted' => true, 'replayed' => false, 'transfer_id' => $transferId, 'reversal_id' => $reversalId];
+        } catch (\Throwable $e) {
+            try {
+                $db->rollback();
+            } catch (\Throwable) {
+            }
+            throw $e;
+        }
+    }
+
     private static function locationBalance(int $productId, ?int $locationId): float
     {
         $row = $locationId === null
             ? DB::fetchOne('SELECT COALESCE(SUM(qty_delta),0) AS balance FROM stock_ledger_entries WHERE product_id=? AND location_id IS NULL', [$productId])
             : DB::fetchOne('SELECT COALESCE(SUM(qty_delta),0) AS balance FROM stock_ledger_entries WHERE product_id=? AND location_id=?', [$productId, $locationId]);
         return round((float)($row['balance'] ?? 0), 2);
+    }
+
+    /**
+     * Reversal-only location check: the location must exist and belong to
+     * the organization, but deactivation since the original posting does
+     * not trap stock — compensating movements must be able to return.
+     * Used solely by reversePosted; placements keep assertUsableLocation.
+     */
+    private static function assertReversalUsableLocation(int $locationId, int $organizationId): void
+    {
+        $location = DB::fetchOne('SELECT id, organization_id FROM stock_locations WHERE id=? LIMIT 1', [$locationId]);
+        if (!is_array($location)) {
+            throw new \RuntimeException('Stock location was not found.');
+        }
+        if ((int)($location['organization_id'] ?? 0) !== $organizationId) {
+            throw new \RuntimeException('Stock location organization does not match the product organization.');
+        }
     }
 
     private static function assertUsableLocation(int $locationId, int $organizationId): void
