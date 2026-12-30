@@ -1573,7 +1573,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 438 phpstan repair technically accepted implicitly by Relay 99a2e16c assignment context; Pass 439 label fix implemented: UserLifecycleWriteService:439/:459 now call UserAccessDefaultsService::appDisplayLabel(); disposable probe proves InvalidArgumentException with both labels on incompatible default-app and unchanged valid save; composer analyse exits 0 [OK] No errors, no new baseline ignores; bootstrap-loading 35/35 PASS. Technical acceptance pending Planner review; Owner pending. Evidence: quality-tracks brief Pass 439.'
+  next_action: 'OH-PHPSTAN-BASELINE-01 COMPLETE and technically accepted by Planner (Relay a156f38a, 8318e337); Owner acceptance pending separately. composer analyse exits 0 with no additional suppressions; functional regression evidence preserved in brief Pass 439. PHPStan baseline repair history (Pass 438) preserved. Do not repeat completed analysis. Next-job selection returned separately per Relay a156f38a.'
   provenance:
     derived_from: []
   extensions:

@@ -133,3 +133,7 @@ Functional verification (disposable staged env + seed, session actor = seeded pl
 - Valid compatible save (`default_app=manufacturing`): completes without exception and persists `default_app='manufacturing'` — lifecycle authorization/save behavior otherwise unchanged (probe RESULT PASS).
 
 Checks: `php -l` clean; `composer analyse` (`vendor/bin/phpstan analyse --no-progress --memory-limit=2G`) exits **0** `[OK] No errors` with **no new baseline ignores** (baseline untouched this pass); served-bootstrap-loading 35/35 PASS; business-module-contract gate PASS; progress check PASS. No dedicated user-lifecycle suite exists in the targeted runners (searched registry/Tests) — the functional probe above is the lifecycle evidence. Production changes limited to the two defect lines; no Core/schema/permission/deployment changes. Staged env torn down. Technical acceptance pending Planner review; Owner acceptance separate.
+
+## Planner technical acceptance — Pass 439 (Relay a156f38a, 2026-12-30)
+
+Planner technically accepted Pass 439 (commit 8318e337) on reported evidence; Owner acceptance remains separate. The two-line correction is justified; PHPStan exits 0 without additional suppressions. Functional regression evidence (incompatible-selection InvalidArgumentException with both labels; valid save persists) and the narrow baseline repair history (Pass 438) are preserved above. Do not repeat the completed analysis or add unrelated refactoring.
