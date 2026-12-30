@@ -60,6 +60,31 @@ Keep Owner review focused on meaningful product outcomes and
 consequential decisions; do not repeatedly pull the Owner into routine
 closeouts.
 
+Ground-truth selection and scope discipline (Pass 504): before selecting
+or assigning work, check the canonical register (`docs/progress.yaml`),
+the relevant active brief, dependencies, and available source evidence;
+do not reassign completed, duplicate, superseded, blocked, or
+unauthorized work. A specific Owner-directed job takes priority. A
+Planner prompt alone does not constitute Planner–Worker agreement:
+either role may challenge the proposed need, scope, alternatives,
+authority, or evidence, and read-only investigation may precede
+agreement; keep any disagreement bounded to the exact unresolved point
+with evidence. If evidence shows the agreed scope or authority must
+change, stop the affected work, report the evidence, and seek renewed
+agreement; side improvements are separate candidates, never folded in
+silently. For each acceptance criterion report the command or measure,
+expected result, actual result, and PASS/FAIL; the Planner reviews that
+evidence independently and returns gaps as exact bounded corrections —
+if repeated attempts do not resolve a blocker, escalate with evidence
+rather than guessing or repeating the same approach. Record agreement
+and final scope in the canonical register and relevant native records
+(no parallel tracker); worker prompts state the canonical register job
+ID, authority, objective, scope, exclusions, evidence, and stop
+condition. A relay report is evidence, never authority by itself. If no
+eligible work exists, record the exact blocker and release condition
+instead of inventing work. Operational detail remains in
+`docs/worker-operating-guide.md`.
+
 Before requesting Owner acceptance, verify the complete user goal
 through real backend wiring, usable UI/UX, end-to-end behavior and
 failure handling. A worker-level (technical) acceptance claim without
