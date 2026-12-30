@@ -53,6 +53,21 @@ use App\Services\AppMigrationService;
 use Plugins\Ledger\Services\LedgerMutationService;
 use Plugins\Ledger\Services\StockTransferService;
 
+// Child worker (Pass 461 concurrency case): php <thisfile> post-transfer-child <transferId> <actorUserId> <resultFile>
+if (($argv[1] ?? '') === 'post-transfer-child') {
+    $childTransferId = (int)($argv[2] ?? 0);
+    $childActorId = (int)($argv[3] ?? 0);
+    $childOut = (string)($argv[4] ?? '');
+    $childActor = DB::fetchOne('SELECT * FROM users WHERE id=? LIMIT 1', [$childActorId]);
+    try {
+        $childResult = StockTransferService::post($childTransferId, is_array($childActor) ? $childActor : []);
+        file_put_contents($childOut, json_encode(['ok' => true, 'result' => $childResult]));
+    } catch (\Throwable $e) {
+        file_put_contents($childOut, json_encode(['ok' => false, 'error' => $e->getMessage()]));
+    }
+    exit(0);
+}
+
 $passed = 0;
 $failed = 0;
 $check = static function (bool $condition, string $label, string $detail = '') use (&$passed, &$failed): void {
@@ -187,6 +202,48 @@ $routesSrc = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/L
 $check(str_contains($routesSrc, "ledger/transfers/create") && str_contains($routesSrc, "ledger/transfers/post"), 'admin transfer routes registered (canonical + alias)');
 $controllerSrc = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Ledger/Controllers/LedgerController.php');
 $check(str_contains($controllerSrc, 'StockTransferService::createDraft') && str_contains($controllerSrc, 'StockTransferService::post'), 'controller delegates create/post to StockTransferService');
+
+// 8) Pass 461: unlocated put-away respects the ACTUAL unlocated balance.
+$tTooMuch = StockTransferService::createDraft(['product_id' => $productId, 'qty' => 9, 'to_location_id' => $locA2], $actorA);
+$check($throwsContaining(static fn () => StockTransferService::post($tTooMuch, $actorA), 'Insufficient stock'), 'put-away exceeding actual unlocated balance denied');
+$check($legsFor($tTooMuch) === [], 'overdrawn put-away wrote no legs');
+
+// 9) Pass 461: concurrent transfers cannot overdraw the same source location.
+// Source locA balance is 6 here; two simultaneous qty-4 posts race — exactly one wins.
+$tConc1 = StockTransferService::createDraft(['product_id' => $productId, 'qty' => 4, 'from_location_id' => $locA, 'to_location_id' => $locA2], $actorA);
+$tConc2 = StockTransferService::createDraft(['product_id' => $productId, 'qty' => 4, 'from_location_id' => $locA, 'to_location_id' => $locA2], $actorA);
+$spawnChild = static function (int $transferId, string $outFile) use ($actorA): array {
+    $envAll = [];
+    foreach (array_merge(getenv() ?: [], $_ENV) as $k => $v) {
+        if (is_scalar($v)) {
+            $envAll[(string)$k] = (string)$v;
+        }
+    }
+    $pipes = [];
+    $process = proc_open([PHP_BINARY, __FILE__, 'post-transfer-child', (string)$transferId, (string)$actorA['id'], $outFile], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $envAll);
+    return ['process' => $process, 'pipes' => $pipes, 'out' => $outFile];
+};
+$finishChild = static function (array $worker): array {
+    $out = (string)stream_get_contents($worker['pipes'][1]);
+    $err = (string)stream_get_contents($worker['pipes'][2]);
+    fclose($worker['pipes'][1]);
+    fclose($worker['pipes'][2]);
+    $exit = proc_close($worker['process']);
+    $data = json_decode((string)@file_get_contents($worker['out']), true);
+    return ['exit' => $exit, 'out' => $out, 'err' => $err, 'data' => is_array($data) ? $data : []];
+};
+$w1 = $spawnChild($tConc1, APP_ROOT . '/storage/tr-conc1-' . $suffix . '.json');
+$w2 = $spawnChild($tConc2, APP_ROOT . '/storage/tr-conc2-' . $suffix . '.json');
+$r1 = $finishChild($w1);
+$r2 = $finishChild($w2);
+$wins = (int)(($r1['data']['ok'] ?? false) === true) + (int)(($r2['data']['ok'] ?? false) === true);
+$byLocConc = [];
+foreach (\Plugins\Ledger\LedgerMaintenance::balancesByLocation($productId) as $entry) {
+    $byLocConc[$entry['location_id'] === null ? 'NULL' : (string)$entry['location_id']] = $entry['balance'];
+}
+$check($wins === 1 && abs(($byLocConc[(string)$locA] ?? -1) - 2.0) < 0.001 && abs($totalOf() - 15.0) < 0.001,
+    'concurrent transfers: exactly one wins, source never overdrawn, product total preserved',
+    json_encode([$r1['data'], $r2['data'], $byLocConc]));
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

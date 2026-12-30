@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 461 Final verification: concurrency, lock serialization, unlocated balance, unauthorized HTTP
+
+- Concurrent transfer posts (two child processes, qty 4+4 vs source 6): exactly one wins, loser denied insufficient-stock, source ends at 2 and product total preserved — product-row lock serializes transfers against each other and against other Ledger writers (ledger-writer-locking suite PASS on current tree).
+- Put-away respects ACTUAL unlocated balance: qty-9 draft vs NULL balance 5 denied with zero legs written.
+- Correction: validateLocation gained allowInactiveLocation opt-in used only by receipt reversal (compensating OUT into since-deactivated original location); placements into inactive locations remain denied everywhere else.
+- Disposable browser direct-HTTP checks: non-admin operator create/post/GET all 403 Access denied, unauthenticated posts create no rows (stock_transfers stayed 0), admin page renders clean. Receipt-stock probe 19/19, location-foundation 14/14, bootstrap 35/35, composer analyse exit 0.
+
 ## 2026-12-30 — Pass 462 Slice-1 stock transfers implemented (disposable-qualified)
 
 - Ledger-owned stock_transfers (single-product): migration 004 + guarded ensureSchema; StockTransferService createDraft/post with product-lock atomic paired OUT/IN legs under (StockTransfers, id, OUT|IN) identities, per-location sufficiency checked in-lock, org alignment for product/locations/actor, Unlocated->named put-away allowed, named->NULL + same-location denied, replay idempotent. Admin transfers page/create/post under existing requireAdmin+CSRF (en/ja/ne).
