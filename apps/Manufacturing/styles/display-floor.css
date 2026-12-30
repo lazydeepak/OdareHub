@@ -96,3 +96,14 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);height:100vh
 .slide-dots{display:flex;align-items:center;gap:8px}
 .slide-dot{width:9px;height:9px;border-radius:50%;background:var(--border);transition:background .3s,transform .3s;cursor:pointer}
 .slide-dot.active{background:var(--accent);transform:scale(1.4)}
+/* Small-viewport kiosk fit (Pass 429): KPI tiles go 2-up and fixed
+   columns stack so 320px displays never overflow horizontally. */
+@media (max-width:640px){
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-card{padding:18px 14px 14px}
+  .slide-cols{grid-template-columns:minmax(0,1fr)}
+  .activity-feed{grid-template-columns:minmax(0,1fr)}
+  .d-header{padding:10px 14px}
+  .d-clock{font-size:26px}
+  .d-logo-fallback{font-size:16px;max-width:120px}
+}

@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 429 Display floor small-viewport fit
+
+- Disposable Playwright audit found display overflow at 375px (4px) and 320px (59px): fixed 4-column KPI grid min-content, fixed 320px slide column, and oversized header clock. Fix in owning `apps/Manufacturing/styles/display-floor.css` (≤640px: 2-up minmax(0,1fr) KPI grid, stacked slide/activity columns, smaller clock/logo, tighter card padding), asset republished. Re-measured in staged env through served asset chain: overflow 0 at 320/375, all KPI labels/values/clock fully readable (screenshot), readonly controls still zero. Displays remain intentionally always-dark kiosk surfaces (stylesheet :root override by design).
+
 ## 2026-12-30 — Pass 428 Dispatch mutation assessment + delete-guard fix (OH-MFG-DISPATCH-MUTATION-01)
 
 - Traced preparation/admission, release authority/executor, execution service, admin generic-save gates, confined operator routes, import and CLI consumers against the OH-AUTO4-MFG-002 seven-point contract: eligibility, state mapping, schema readiness, transaction/audit, duplicate/replay, and quantity allocation are all implemented in the governed DispatchEntries services (capability + explicit grant + org membership + assignment scope; execution boundary Ready+released_at+audit evidence; ledger uniq_source idempotence; release/execution quantity revalidation vs outstanding order, releasable QC qty excluding other released entries, and stage allowance). Import path hard-refuses dispatch_manifest; no CLI writers exist.

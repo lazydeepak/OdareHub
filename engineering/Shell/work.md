@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 429 KPI navigation/display verification
+
+- Disposable Playwright verification (bqadmin aliases, bqoperator jailed navigation + cross-user guard, displays 320/375 light+dark): canonical production-entry aliases preserve query params and land canonical (edit alias resolves via handler redirect when fixture entry absent); /u Work Entry/Production/Demand links resolve jailed to own workspace and cross-user URL redirects to own dashboard; displays expose zero forms/buttons/inputs/links. One demonstrated defect fixed in Manufacturing-owned display CSS (≤640px rules; overflow 59px->0 at 320, screenshot-verified). Evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md Pass 429 table. No production PHP changes this pass.
+
 ## 2026-12-30 — Pass 429 Dispatch closeout + next-job selection
 
 - Planner Relay b1eb609c technically accepts OH-MFG-DISPATCH-MUTATION-01 on Pass 428 evidence (commit 98f2513f); Owner acceptance remains separate. Brief status updated; pre-existing probe form-render $this fatal preserved as documented baseline (identical without the change). Partial execution, post-execution reversal, and operator capability-grant provisioning remain separate Owner decisions. Next eligible job selected: OH-KPI-SCOPE-UNIFICATION remainder (displays browser items + canonical alias//u-navigation verification) — release condition already met by the Pass 420/422-proven disposable Playwright pattern; awaits Planner assignment, not started here.

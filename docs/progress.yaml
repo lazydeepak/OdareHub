@@ -1114,7 +1114,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Browser verification complete technically (Pass 422): fresh form collapsed + empty rejected_qty + justified defaults, carried-timing/error re-render reopens group with values retained (disposable Playwright, 1280x900); evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md. Role boundary clarified (Pass 423): exercised roles were bqadmin + bqplanner; bqoperator subsequently exercised with identical behavior (form gate is manufacturing app access; floor entry remains the /u work-entry surface). Prior slices Planner-accepted; broader KPI job technical acceptance pending Planner review of this slice, Owner acceptance separate. Remaining transfers (canonical alias links, /u navigation, P3 cosmetics) stay in brief.'
+  next_action: 'Navigation/display verification complete technically (Pass 429): canonical aliases preserve params, jailed /u navigation verified incl. cross-user redirect to own dashboard, displays read-only at 320/375 both themes (always-dark by design) with overflow fix in display-floor.css (59px->0 at 320). Evidence in brief Pass 429 table. Broader KPI job technical acceptance pending Planner review; Owner separate. Remaining transfers: P3 cosmetics only (no demonstrated defect).'
   provenance:
     derived_from: []
   extensions: {}
