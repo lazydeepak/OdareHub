@@ -1,0 +1,10 @@
+{
+    "ledger_index_names": [
+        "PRIMARY",
+        "uniq_source",
+        "idx_stock_ledger_product",
+        "idx_stock_ledger_movement",
+        "idx_stock_ledger_created",
+        "idx_stock_ledger_product_location"
+    ]
+}

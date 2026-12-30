@@ -1,5 +1,12 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 476 Schema/history reconciliation design (read-only, no writes)
+
+- Matrix at engineering/Manufacturing/evidence/pass473-incident/reconciliation-476.md. Records zero for manufacturing.ledger while 001-005/007 objects pre-exist via ensureSchema (existence != execution). 001 superset-equivalent, 002 exact, 003/005/007 verified equivalent; ONLY mismatch: stock_transfers.to_location_id live NULL vs 004 NOT NULL. 006 never committed/applied persistent - intentionally absent, no row ever.
+- Nullable compatible: sole writer createDraft enforces named dest; reversal NULL returns live in reversals table; rebuild ignores transfers table. Divergence = defense-in-depth only.
+- Backup gap narrowed: source routines/triggers/views/events all 0 (exclusion lost nothing); restore test still denied for app user -> privileged disposable import rehearsal (D0) + history-insert rehearsal/rollback (D1) designed, no persistent writes. Schema changes: none proposed (MODIFY tightening rejected).
+- Smallest authorization decision (single, after D0/D1): insert 6 history rows (001,002,003,004,005,007; checksums from git) accepting documented deviation, no schema/data changes. Rollout approval not re-requested until reconciliation+backup gaps resolved.
+
 ## 2026-12-30 — Pass 475 Incident review: read-only schema/history findings, no writes
 
 - Recorded bcd82f53 as incident evidence: Pass 473 apply + Pass 474 record deletion lacked the required specific authorization; rollback inventory matches pre-apply but does not by itself establish migration-history consistency. No retry, no further DB writes in this pass.

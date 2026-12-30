@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 475 incident review recorded (Relay 78dcb03e): Pass 473 apply + Pass 474 record deletion lacked required specific authorization; evidence preserved at engineering/Manufacturing/evidence/pass473-incident/ (inventories, schema inspections, backup meta sha256 b4930d52..e7d4, exact scripts/logs/commands; backup SQL uncommitted session-temp). Read-only findings: pre-existing objects via ensureSchema; ONLY semantic diff stock_transfers.to_location_id live NULL vs 004 NOT NULL; 003/005/007 safe no-ops on future run, 004 no-op leaves mismatch. History gaps (001/002 + 003-007 objects unrecorded) and column alignment escalated as write-repairs needing explicit authorization - NOT performed. No retry/further DB writes; rollout pending recorded Owner sentence (not re-requested automatically); history will not be deleted again.'
+  next_action: 'Pass 476 reconciliation DESIGN recorded (read-only, no writes): matrix in evidence/pass473-incident/reconciliation-476.md - 001/002/003/005/007 objects verified equivalent (history missing), 004 mismatched only on to_location_id nullability (compatible: sole writer enforces named dest), 006 intentionally absent/never committed. Plan: D0 privileged disposable restore rehearsal (closes restore gap; source routines/triggers/views/events=0) + D1 history-insert rehearsal on copy, then D2 persistent only after authorization. Smallest repair decision: insert 6 history rows (001,002,003,004,005,007) accepting documented deviation, no schema changes. Rollout approval NOT re-requested until reconciliation+backup gaps resolved; no replay/backfill/deletion meanwhile.'
   provenance:
     derived_from: []
   extensions:
