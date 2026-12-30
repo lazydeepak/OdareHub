@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 470 Staged persistent rollout decision package recorded (no execution)
+
+- Planner accepted `b8255d96` (Relay 316a5d1a); Owner pending. Baseline preserved (records only, no code/schema change).
+- Staged rollout = designated local target first. Required Owner decision fields recorded in brief: exact DB target identity, authorization for missing Ledger 003/004/005/007 to that target only, verified-backup/rollback confirmation. No target is identified in existing records and nothing was executed. Post-authorization sequence (inventory -> backup -> governed-runner apply -> balance/NULL-preservation verification -> recorded rollback reference) and exclusions (no backfill/grants/stock mutations/deployment/other targets) documented once; no repeated audits/messages.
+
 ## 2026-12-30 — Pass 469 Transfer reversal technically accepted; queue check for business delivery
 
 - Passes 467-468 technically accepted by Planner (`7bd109db`, Relay e20ca86c); Owner pending. 31/31 transfer evidence, transaction safeguards, and separate transfer/reversal ID namespaces preserved.

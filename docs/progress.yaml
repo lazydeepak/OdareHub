@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Passes 467-468 TECHNICALLY ACCEPTED by Planner (Relay e20ca86c, 7bd109db); Owner pending. 31/31 transfer evidence + ID-namespace separation preserved. Queue check (Pass 469): no independently authorized job qualifies (Accounting trigger-blocked; Procurement backfill needs Owner mapping; Warehouse residuals separate/inert pre-persistent; dispatch awaits named recipients; rest roadmap/stale/complete-pending). SINGLE recommended decision: authorize persistent application of additive Ledger migrations 003/004/005/007 to one Owner-identified target (pre-flight inventory, verified backup, runner apply, no backfill, read-only verification) - recorded in brief. Nothing applied; live grants/Core/deployment remain separate.'
+  next_action: 'Pass 469 ACCEPTED by Planner (Relay 316a5d1a, b8255d96); Owner pending. Warehouse slices technically complete in disposable envs; baseline preserved. AWAITING single Owner decision for staged persistent rollout (local target first): (1) exact DB target identity, (2) authorization to apply missing Ledger 003/004/005/007 to that target only, (3) verified-backup/rollback confirmation - fields recorded in brief Pass 470. No target identified in existing records; NOTHING executed until recorded. Post-authorization: read-only inventory -> verified backup -> governed-runner apply -> balance/NULL-preservation verification -> rollback reference. No backfill/grants/stock mutations/deployment/other targets.'
   provenance:
     derived_from: []
   extensions:
