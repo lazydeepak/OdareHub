@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 478 Revised decision packet: governed runner execution of six migrations (pending Owner approval)
+
+- Planner accepted c949cc11 rehearsal (Relay d25def50); rollout still blocked, this review authorizes nothing persistent.
+- Superseding scope: after explicit Owner approval for odarehub_demo @127.0.0.1:3306, run governed runner for exactly 001/002/003/004/005/007 (no 006), relying on idempotent file behavior rehearsed in Pass 477; record objects predated execution + runs established history. Preserve nullable to_location_id deviation; no fabricated/manual history, no Core adoption mechanism, no tightening/backfill/grants/deployment.
+- Preconditions recorded: fresh verified backup w/ tested restoration (Pass 477 procedure), runner scoped by app_key+dir (cannot touch unrelated migrations; zero ledger rows -> no failed-row deletion), rollback = delete only run-created rows (other history preserved) or restore backup, rollback itself needs authorization. Rehearsal not repeated; approval not auto-requested.
+
 ## 2026-12-30 — Pass 477 Disposable reconciliation rehearsal PASS (copy only, zero persistent writes)
 
 - Runner contract: NO verified-adoption support (status ENUM applied/failed only; runMigrations skip-applied/delete-failed-retry/sha256+now; executePlannedStep needs ReleaseMigrationPlanEvidence, executes, already_applied only with matching record). Adoption vs execution indistinguishable in history.

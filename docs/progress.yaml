@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 477 disposable rehearsal PASS (copy only, zero odarehub_demo writes): runner has NO verified-adoption support (applied/failed only; sha256+now records indistinguishable adoption vs execution). D0 restore verified (124 tables, sums match); runner on copy applied 001,002,003,004,005,007 idempotently (checksums match), rollback/re-run demo on copy OK, warehouse ops (transfer/reverse/count) PASS on restored schema incl nullable deviation. Remedies: R1 runner re-run adoption (recommended), R2 Core adopted-status, R3 leave blank. Smallest authorization pending: fresh backup + runner re-run on odarehub_demo accepting documented 004 deviation, no other writes. Persistent rollout still blocked; approval not re-requested automatically.'
+  next_action: 'Pass 478: rehearsal ACCEPTED by Planner (Relay d25def50, c949cc11); rollout STILL BLOCKED, nothing persistent authorized. Revised decision packet recorded (supersedes Pass 470/473 scope): after explicit Owner approval for odarehub_demo @127.0.0.1:3306, governed runner executes exact set 001/002/003/004/005/007 only (idempotent no-ops rehearsed), records state objects predated execution; nullable to_location_id deviation preserved; no manual history fabrication, Core adoption, tightening, backfill, grants or deployment. Preconditions: fresh verified backup w/ tested restoration, runner scoping confirmed (app_key+dir only, zero ledger rows so no failed-row deletion), rollback deletes only run-created rows under separate authorization. Approval not re-requested automatically; rehearsal not repeated.'
   provenance:
     derived_from: []
   extensions:
