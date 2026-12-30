@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 508 Planner-Worker rule delta recorded (AGENTS edit follows)
+
+- Instruction recorded in register before guidance edit: verdict responsibility (Planner decides, Worker records, Planner verifies), lifecycle wording limited to tool-supported statuses, five-exchange counts substantive attempts only. Five delta sentences to root AGENTS.md only; guide/Git/autonomy unchanged.
+
 ## 2026-12-30 — Pass 507 Wording reconciliation recorded (AGENTS edit follows)
 
 - Owner instruction recorded in register before guidance edit: agreement aligns scope within recorded authority (does not create authorization); fully_accepted only via Owner acceptance of meaningful outcome, routine sub-steps close technically; technical acceptance bounded criteria vs complete-goal verification reserved for Owner review. Four exact AGENTS.md changes follow; guide/one-assignment/Git wording unchanged.
