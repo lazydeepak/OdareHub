@@ -32,7 +32,14 @@ intentional refactors, not product regressions:
    redirect registrations (literal + loop forms) and no `generateCsrf`
    in either fragment.
 
-4. **`operatorViews` empty-CSV test predated the profile-resolution fix**
+4. **ShellCheck SC2164 in the architecture-gate regression script**
+   Surfaced only after the unit step went green in CI (run #1095):
+   `test_gate_boundary_corrections.sh` used a bare `cd` under
+   `shellcheck -S warning`. Fix: `cd "$REPO" || exit 1`. Full-repo
+   ShellCheck, repo-layout, deployment-readiness and cloud payload build
+   were then pre-checked locally before re-push.
+
+5. **`operatorViews` empty-CSV test predated the profile-resolution fix**
    `d07dcbca`/`14648ec7` intentionally resolve views from profile when a
    profile signal (`dashboard_type`/`workspace_profile_key`) is present
    and keep the `[dashboard, account]` fallback only for legacy rows

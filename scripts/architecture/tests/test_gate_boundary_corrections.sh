@@ -28,7 +28,7 @@ cp "$ROOT_DIR/scripts/architecture/probe_operator_focus_declaration_parity.php" 
 cp "$ROOT_DIR/scripts/architecture/studio_boundary_guard.php" \
   "$REPO/scripts/architecture/studio_boundary_guard.php"
 
-cd "$REPO"
+cd "$REPO" || exit 1
 
 passed=0
 failed=0
