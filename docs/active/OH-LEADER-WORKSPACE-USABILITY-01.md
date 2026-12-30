@@ -8700,6 +8700,12 @@ Status: Pass 428 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 429 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 430 — Procurement authority decision presented (2026-12-30)
+
+- Per Relay 9e7b71ea: the exact Procurement Core-grant decision package is presented to the Owner in `docs/architecture/procurement-authority-decision-request-2026-12-30.md` (grant seeding diff for view+manage, approve explicit-only, receipt-post-to-manage mapping, NULL-org interim exception with backfill as separate authorization). No Core/permission/code changes made; Pass 425/426 protections remain the ceiling and the register blocker/release condition are unchanged. KPI brief/register record Planner technical acceptance of Pass 429 (0ac1d333) with Owner acceptance separate and the product-preselection limitation preserved. Next eligible job selected: OH-LP-R10-R12-REQUIREMENTS browser-verification remainder (disposable env release condition met by Passes 420/422 pattern) — awaits Planner assignment.
+
+Status: Pass 430 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 422 — KPI entry-form browser verification (2026-12-29)
 
 - Relay 909659fb assignment executed read-only in disposable Playwright env (1280x900, bqadmin + bqplanner): fresh production-entry full form shows Timing details collapsed, rejected_qty empty, justified defaults (date today, Day shift, Draft); a server-rejected submit carrying timing values re-renders with the group auto-opened, values retained, and the error banner visible; overflow 0, no fatals in all states. All six criteria PASS with criterion-level evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md; ledger-kpi-entry-form suite PASS. No production code changed; staged env torn down. Technical completion recorded separately from Owner acceptance.

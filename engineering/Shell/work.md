@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 430 Procurement decision packet + KPI acceptance record
+
+- Presented the Procurement authority decision package to the Owner (exact Core diff, mapping, NULL-org interim-exception recommendation) per Relay 9e7b71ea; no Core change executed. KPI brief/register now record Planner technical acceptance of Pass 429 (0ac1d333) with product-preselection limitation preserved. Next eligible job selected: OH-LP-R10-R12-REQUIREMENTS browser-verification remainder (release condition met by Pass 420/422-proven disposable pattern).
+
 ## 2026-12-30 — Pass 429 KPI navigation/display verification
 
 - Disposable Playwright verification (bqadmin aliases, bqoperator jailed navigation + cross-user guard, displays 320/375 light+dark): canonical production-entry aliases preserve query params and land canonical (edit alias resolves via handler redirect when fixture entry absent); /u Work Entry/Production/Demand links resolve jailed to own workspace and cross-user URL redirects to own dashboard; displays expose zero forms/buttons/inputs/links. One demonstrated defect fixed in Manufacturing-owned display CSS (≤640px rules; overflow 59px->0 at 320, screenshot-verified). Evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md Pass 429 table. No production PHP changes this pass.

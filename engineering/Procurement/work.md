@@ -1,5 +1,9 @@
 # Procurement — Work
 
+## 2026-12-30 — Pass 430 Authority decision presented to Owner (no enforcement change)
+
+- Decision packet presented via the existing process: `docs/architecture/procurement-authority-decision-request-2026-12-30.md` — exact Core grant diff (view+manage by assignment, approve explicit-only), action mapping (receipt posting to manage pending Owner confirmation), NULL-org interim exception recommendation (retain now; backfill+strict denial as separate authorizations). No Core/permission/code changes made; Pass 425 org predicate + lifecycle guards remain the enforcing ceiling. Register blocker/release condition unchanged and now points at the packet.
+
 ## 2026-12-30 — Pass 427 Concurrency fixture repair + targeted runner registration
 
 - Root-caused the 6 baseline concurrency failures (identical pre/post Pass 425): missing products/stock_ledger_entries in the probe's minimal disposable DB while receipt workers post through LedgerMutationService. Fixture now provisions owning schemas idempotently (products table + fixture product 1 + LedgerMaintenance::ensureSchema()); assertions unchanged. Targeted acceptance: `OH_TEST_ONLY=procurement-concurrency` SUITE PASS (probe 13/13: both concurrent posted receipts commit, distinct rows, total == ordered, order closed, duplicate ref exactly one writer). Registered as its own runner case. procurement-mutation-authority + procurement-report-acceptance re-PASS; bootstrap-loading 35/35; gates PASS.
