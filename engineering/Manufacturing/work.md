@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 494 Blind counting TECHNICALLY ACCEPTED; queue assessed (blocked on Owner decisions)
+
+- Planner accepted OH-MFG-STOCK-COUNT-BLIND-01 (16b56563 + correction b8aaa18d, Relay 0c2aa0c7); Owner pending. Creator redaction through terminal states, org-scoped reviewer access, 009 disposable-only preserved.
+- Queue: no independently eligible implementation job. Smallest Owner decision = persistent 008 authorization on odarehub_demo (fresh backup + runner, separate from Pass 481's six); 009 likewise separate; grants/dispatch need named recipients+scopes. No DB actions taken.
+
 ## 2026-12-30 — Pass 493 Blind-count GET authorization correction (claimed)
 
 - countsPage now resolves actor + active in-window memberships first: list scoped to admitted orgs, foreign/expired detail denied generically with no count data loaded. Creator redaction unchanged; visible behavior unchanged for authorized actors.

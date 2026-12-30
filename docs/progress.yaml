@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 491 blind-counting DESIGN recorded in brief (design only): recommend admin-only Option A (migration 009 is_blind column, immutable from creation, server-side expected redaction by state/creator, creator-only capture for blind counts, reviewer visibility post-submit); B operator blind deferred (no operator count surface), C visible-only retained as alternative. Proposed job OH-MFG-STOCK-COUNT-BLIND-01 on agreement. Decisions: A vs C, creator-only capture, terminal visibility, 009 authorization at implementation. No implementation/DB changes; prior acceptances stand.'
+  next_action: 'Pass 494: blind-count job TECHNICALLY ACCEPTED (Owner pending). Queue assessed: no independently eligible implementation job remains. Blockers: persistent 008 and 009 each need separate target-specific Owner authorization (Pass 481 covered 001-005,007 only); stock_transfer/stock_count/dispatch live grants need Owner-named recipients+org scopes. Smallest outstanding Owner decision: authorize persistent 008 on odarehub_demo after fresh verified backup (governed runner, rollback reference). No DB actions taken; nothing auto-requested.'
   provenance:
     derived_from: []
   extensions:
@@ -2231,7 +2231,7 @@ jobs:
   milestone: null
   title: "Optional blind stock counting (admin-only)"
   objective: "Add immutable blind mode to existing stock-count documents: counters capture without seeing expected quantities; reviewers see discrepancies after submission"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2261,8 +2261,8 @@ jobs:
     - Historical counts default visible unchanged; cycle-count/writer-locking/transfer suites PASS; PHPStan exit 0
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2278,7 +2278,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'CORRECTION IMPLEMENTED (Pass 493, claimed pending review): countsPage enforces active in-window organization membership before any count detail/list exposure (foreign/expired denied generically, no data loaded); creator redaction preserved in every state. Disposable suites PASS (blind+cycle), browser authz matrix PASS (foreign/expired denied, DB unchanged), analyse exit 0. No persistent writes/grants/migrations. Owner acceptance separate.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Relay 0c2aa0c7, Pass 494) incl Pass 493 correction; Owner acceptance pending separately. Creator redacted in every state, org-scoped reviewer visibility, migration 009 disposable-only (persistent requires separate Owner authorization). No live grants or operator counting.'
   provenance:
     derived_from: []
   extensions: {}
