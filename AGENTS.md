@@ -33,6 +33,26 @@ You MUST read this file before making any changes.
 
 ---
 
+## Planner–Worker agreement and authority
+
+Planner and Worker must discuss the goal, implementation, risks and
+acceptance criteria until they reach sufficient technical agreement.
+Within the Owner's delegated scope (the Owner-stated goal and permission
+scope for the assignment), that agreement authorizes implementation,
+testing, corrections and documentation without repeated Owner permission.
+
+Escalate to the Owner only decisions that exceed delegated authority,
+materially change project direction, introduce significant risk, or
+require authorization for external actions. Ordinary technical issues
+inside the agreed scope are resolved by Planner and Worker within the
+same assignment, not bounced to the Owner.
+
+Before requesting Owner acceptance, verify the complete user goal
+through real backend wiring, usable UI/UX, end-to-end behavior and
+failure handling. A worker-level (technical) acceptance claim without
+that verification is not valid; record the verification evidence in
+`docs/progress.yaml`.
+
 ## Engineering Workspace Working Rule
 
 Before doing meaningful workspace-related work, read the workspace files:

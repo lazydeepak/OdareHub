@@ -2403,7 +2403,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Technically accepted (Planner, Relay 60a1bbf69f1a44f285dc91c3): admission contract recorded in brief (Pass 14/25); legacy comparison evidence retained with readiness honestly context-gated (browser-verified Passes 143-145); admission suite legacy branches PASS in 170/170. Owner acceptance pending.'
+  next_action: 'Technically accepted (Planner, Relay 60a1bbf69f1a44f285dc91c3): admission contract recorded in brief (Pass 14/25); legacy comparison evidence retained with readiness honestly context-gated (browser-verified Passes 143-145); admission suite legacy branches PASS in 170/170. Owner acceptance pending. Planner-Worker agreement and authority rules recorded in root AGENTS.md 2026-12-30 (owner instruction); applied to future assignments.'
   provenance:
     derived_from:
       - OH-LEADER-WORKSPACE-USABILITY-01
