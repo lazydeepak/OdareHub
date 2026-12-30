@@ -34,12 +34,17 @@ final class ProductionKpiReadService
     }
 
     /**
-     * Count of materials short for today's open plans (site-wide KPI
-     * feed): required quantity from part-material map vs on-hand
-     * (material_ledger) minus active reservations.
+     * Count of materials short for today's open plans within the
+     * actor's organizations (alert-scope Pass 432; legacy
+     * NULL-organization products included, unresolved memberships fail
+     * closed to legacy-only): required quantity from part-material map
+     * vs on-hand (material_ledger) minus active reservations.
+     *
+     * @param array<int,mixed> $organizationIds
      */
-    public static function materialShortageCountForDate(string $today): int
+    public static function materialShortageCountForDate(string $today, array $organizationIds = []): int
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         try {
             $row = DB::fetchOne(
                 "SELECT COUNT(*) AS c
@@ -47,6 +52,7 @@ final class ProductionKpiReadService
                    SELECT m.id
                    FROM production_plans pp
                    INNER JOIN part_material_map pm ON pm.product_id = pp.product_id
+                   INNER JOIN products p ON p.id = pp.product_id
                    INNER JOIN materials m ON m.id = pm.material_id
                    LEFT JOIN (
                      SELECT material_id, SUM(qty_delta) AS on_hand
@@ -59,13 +65,14 @@ final class ProductionKpiReadService
                      GROUP BY material_id
                    ) res ON res.material_id = m.id
                    WHERE pp.plan_date = ?
+                     AND " . $orgSql . "
                      AND LOWER(COALESCE(pp.status,'planned')) NOT IN ('cancelled','canceled','completed','closed')
                      AND COALESCE(pm.is_active, 1) = 1
                    GROUP BY m.id
                    HAVING SUM(pp.planned_qty * COALESCE(NULLIF(pm.qty_per_part,0), pm.usage_qty, 0))
                         > COALESCE(MAX(led.on_hand),0) - COALESCE(MAX(res.reserved),0)
                  ) x",
-                [$today]
+                array_merge([$today], $orgParams)
             );
             return (int)($row['c'] ?? 0);
         } catch (\Throwable) {
@@ -90,17 +97,23 @@ final class ProductionKpiReadService
     }
 
     /**
-     * Distinct critical parts (usable stock below ordered qty) for a date.
+     * Distinct critical parts (usable stock below ordered qty) for a
+     * date, within the actor's organizations (alert-scope Pass 432).
+     *
+     * @param array<int,mixed> $organizationIds
      */
-    public static function criticalPartsCountForDate(string $today): int
+    public static function criticalPartsCountForDate(string $today, array $organizationIds = []): int
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         try {
             $row = DB::fetchOne(
                 "SELECT COUNT(DISTINCT d.product_id) AS c
                  FROM daily_orders d
+                 LEFT JOIN products p ON p.id = d.product_id
                  WHERE d.order_date = ?
+                   AND " . $orgSql . "
                    AND COALESCE(d.usable_stock_qty, 0) < COALESCE(d.qty, 0)",
-                [$today]
+                array_merge([$today], $orgParams)
             );
             return (int)($row['c'] ?? 0);
         } catch (\Throwable) {
@@ -160,19 +173,23 @@ final class ProductionKpiReadService
     /**
      * Material shortage insights for today's open plans including
      * scrap-factor demand (extracted Pass 252 from the Shell
-     * dashboard-insights composer; SQL verbatim). Returns the
+     * dashboard-insights composer; alert-scope Pass 432 restricts to
+     * the actor's organizations via the plan product). Returns the
      * shortage count and top rows for display shaping by callers.
      *
+     * @param array<int,mixed> $organizationIds
      * @return array{count:int,rows:array<int,array<string,mixed>>}
      */
-    public static function materialShortageInsights(string $today): array
+    public static function materialShortageInsights(string $today, array $organizationIds = []): array
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         $countRow = DB::fetchOne(
             "SELECT COUNT(*) AS c
              FROM (
                 SELECT m.id AS material_id
                 FROM production_plans pp
                 INNER JOIN part_material_map pm ON pm.product_id = pp.product_id
+                INNER JOIN products p ON p.id = pp.product_id
                 INNER JOIN materials m ON m.id = pm.material_id
                 LEFT JOIN (
                     SELECT material_id, SUM(qty_delta) AS on_hand_qty
@@ -186,6 +203,7 @@ final class ProductionKpiReadService
                     GROUP BY material_id
                 ) res ON res.material_id = m.id
                 WHERE pp.plan_date = ?
+                  AND " . $orgSql . "
                   AND LOWER(COALESCE(pp.status, 'planned')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
                   AND COALESCE(pm.is_active, 1) = 1
                 GROUP BY m.id, led.on_hand_qty, res.reserved_qty
@@ -195,7 +213,7 @@ final class ProductionKpiReadService
                     0
                 ) > 0
              ) x",
-            [$today]
+            array_merge([$today], $orgParams)
         ) ?: [];
         $rows = DB::fetchAll(
             "SELECT
@@ -208,6 +226,7 @@ final class ProductionKpiReadService
                 COALESCE(NULLIF(m.uom, ''), m.unit, 'kg') AS uom
              FROM production_plans pp
              INNER JOIN part_material_map pm ON pm.product_id = pp.product_id
+             INNER JOIN products p ON p.id = pp.product_id
              INNER JOIN materials m ON m.id = pm.material_id
              LEFT JOIN (
                  SELECT material_id, SUM(qty_delta) AS on_hand_qty
@@ -221,13 +240,14 @@ final class ProductionKpiReadService
                  GROUP BY material_id
              ) res ON res.material_id = m.id
              WHERE pp.plan_date = ?
+               AND " . $orgSql . "
                AND LOWER(COALESCE(pp.status, 'planned')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
                AND COALESCE(pm.is_active, 1) = 1
              GROUP BY m.id, material_name, uom, led.on_hand_qty, res.reserved_qty
              HAVING shortage_qty > 0
              ORDER BY shortage_qty ASC, material_name ASC
              LIMIT 4",
-            [$today]
+            array_merge([$today], $orgParams)
         ) ?: [];
 
         return ['count' => (int)($countRow['c'] ?? 0), 'rows' => $rows];
@@ -259,21 +279,27 @@ final class ProductionKpiReadService
     }
 
     /**
-     * Critical-parts count + top shortage rows for a date (moved Pass 254).
+     * Critical-parts count + top shortage rows for a date (moved
+     * Pass 254; alert-scope Pass 432 restricts to the actor's
+     * organizations via the ordered product).
      *
+     * @param array<int,mixed> $organizationIds
      * @return array{count:int,rows:array<int,array<string,mixed>>}
      */
-    public static function criticalPartsInsights(string $today): array
+    public static function criticalPartsInsights(string $today, array $organizationIds = []): array
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         $countRow = DB::fetchOne(
-            "SELECT COUNT(DISTINCT product_id) AS c
-             FROM daily_orders
-             WHERE order_date = ?
+            "SELECT COUNT(DISTINCT d.product_id) AS c
+             FROM daily_orders d
+             LEFT JOIN products p ON p.id = d.product_id
+             WHERE d.order_date = ?
+               AND " . $orgSql . "
                AND (
-                   LOWER(COALESCE(coverage_status, '')) = 'low'
-                   OR COALESCE(shortage_qty, 0) > 0
+                   LOWER(COALESCE(d.coverage_status, '')) = 'low'
+                   OR COALESCE(d.shortage_qty, 0) > 0
                )",
-            [$today]
+            array_merge([$today], $orgParams)
         ) ?: [];
         $rows = DB::fetchAll(
             "SELECT
@@ -283,6 +309,7 @@ final class ProductionKpiReadService
              FROM daily_orders d
              LEFT JOIN products p ON p.id = d.product_id
              WHERE d.order_date = ?
+               AND " . $orgSql . "
                AND (
                    LOWER(COALESCE(d.coverage_status, '')) = 'low'
                    OR COALESCE(d.shortage_qty, 0) > 0
@@ -290,7 +317,7 @@ final class ProductionKpiReadService
              GROUP BY d.product_id, part_name
              ORDER BY total_shortage DESC, min_coverage ASC, part_name ASC
              LIMIT 4",
-            [$today]
+            array_merge([$today], $orgParams)
         ) ?: [];
 
         return ['count' => (int)($countRow['c'] ?? 0), 'rows' => $rows];
@@ -546,7 +573,8 @@ final class ProductionKpiReadService
     }
 
     /**
-     * Organization predicate for daily-order chart reads.
+     * Organization predicate for scoped daily-order / material reads
+     * (shared by the Pass 372 chart reads and the Pass 432 alert reads).
      *
      * Mirrors machineOptionsForScope(): member organizations plus legacy
      * NULL-organization rows; an empty (unresolved) membership set falls
@@ -659,12 +687,17 @@ final class ProductionKpiReadService
 
     /**
      * Critical-parts detail rows for a date (moved Pass 256 from the
-     * Shell surface composer; SQL verbatim).
+     * Shell surface composer; alert-scope Pass 432 restricts to the
+     * actor's organizations via the ordered product — previously this
+     * read was global and leaked other organizations' shortage rows
+     * to every workspace user).
      *
+     * @param array<int,mixed> $organizationIds
      * @return array<int,array<string,mixed>>
      */
-    public static function criticalPartsDetailRows(string $today): array
+    public static function criticalPartsDetailRows(string $today, array $organizationIds = []): array
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         return DB::fetchAll(
             "SELECT
                     d.product_id AS product_id,
@@ -676,21 +709,26 @@ final class ProductionKpiReadService
                  FROM daily_orders d
                  LEFT JOIN products p ON p.id = d.product_id
                  WHERE d.order_date = ?
+                   AND " . $orgSql . "
                  GROUP BY d.product_id, part_name
                  HAVING shortage_qty > 0 OR min_coverage < 100
                  ORDER BY shortage_qty DESC, min_coverage ASC, part_name ASC
                  LIMIT 8",
-            [$today]
+            array_merge([$today], $orgParams)
         );
     }
 
     /**
-     * Material-shortage detail rows for a date (moved Pass 256; SQL verbatim).
+     * Material-shortage detail rows for a date (moved Pass 256;
+     * alert-scope Pass 432 restricts to the actor's organizations via
+     * the plan product, mirroring MaterialsAdapter visibility).
      *
+     * @param array<int,mixed> $organizationIds
      * @return array<int,array<string,mixed>>
      */
-    public static function materialShortageDetailRows(string $today): array
+    public static function materialShortageDetailRows(string $today, array $organizationIds = []): array
     {
+        [$orgSql, $orgParams] = self::dailyOrderChartOrganizationPredicate('p', $organizationIds);
         return DB::fetchAll(
             "SELECT
                     m.id AS material_id,
@@ -706,6 +744,7 @@ final class ProductionKpiReadService
                     COALESCE(NULLIF(m.uom, ''), m.unit, 'kg') AS uom
                  FROM production_plans pp
                  INNER JOIN part_material_map pm ON pm.product_id = pp.product_id
+                 INNER JOIN products p ON p.id = pp.product_id
                  INNER JOIN materials m ON m.id = pm.material_id
                  LEFT JOIN (
                      SELECT material_id, SUM(qty_delta) AS on_hand_qty
@@ -719,13 +758,14 @@ final class ProductionKpiReadService
                      GROUP BY material_id
                  ) res ON res.material_id = m.id
                  WHERE pp.plan_date = ?
+                   AND " . $orgSql . "
                    AND LOWER(COALESCE(pp.status, 'planned')) NOT IN ('cancelled', 'canceled', 'completed', 'closed')
                    AND COALESCE(pm.is_active, 1) = 1
                  GROUP BY m.id, material_name, uom, led.on_hand_qty, res.reserved_qty
                  HAVING shortage_qty > 0
                  ORDER BY shortage_qty DESC, material_name ASC
                  LIMIT 8",
-            [$today]
+            array_merge([$today], $orgParams)
         );
     }
 

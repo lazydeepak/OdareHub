@@ -8712,6 +8712,12 @@ Status: Pass 430 implemented and pushed directly on `main`. Class-gap/index-accu
 
 Status: Pass 431 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
 
+## Pass 432 — Alert-item evidence + cross-org shortage leak fix (2026-12-30)
+
+- Relay 79ece0bc executed in a fresh disposable env with seeded qualifying fixtures (shorted org-A/B demands, fully-covered org-A control, org-A/B material plans, membership-less disposable leader). Pre-fix audit demonstrated the leak: all roles saw both organizations' rows on Critical Items. Fixed at the owning Manufacturing read service (six shortage reads now apply the Pass 372 eligible-organization predicate via the product organization; Shell callers resolve memberships server-side). Post-fix: org-A leader/operator see A only, org-B leader sees B only, unassigned leader sees neither, non-triggering fixture produces no alert, 375/320 light+dark overflow 0 (screenshot-verified). Suites r12 18/18, leader-plan-intake 188/188, bootstrap 35/35. LP browser-verification remainder closed on this evidence; technical acceptance pending Planner, Owner separate; Procurement Core decision still pending.
+
+Status: Pass 432 implemented and pushed directly on `main`. Class-gap/index-accuracy increment technically complete (Owner acceptance pending — preserved separately); mutation-browser blocker unchanged; Decision D/dispatch restrictions unchanged beyond the governed execution path above.
+
 ## Pass 422 — KPI entry-form browser verification (2026-12-29)
 
 - Relay 909659fb assignment executed read-only in disposable Playwright env (1280x900, bqadmin + bqplanner): fresh production-entry full form shows Timing details collapsed, rejected_qty empty, justified defaults (date today, Day shift, Draft); a server-rejected submit carrying timing values re-renders with the group auto-opened, values retained, and the error banner visible; overflow 0, no fatals in all states. All six criteria PASS with criterion-level evidence in docs/active/OH-KPI-SCOPE-UNIFICATION.md; ledger-kpi-entry-form suite PASS. No production code changed; staged env torn down. Technical completion recorded separately from Owner acceptance.

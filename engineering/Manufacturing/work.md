@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 432 Critical alert organization scoping (R10/R11 remainder)
+
+- Disposable fixture audit demonstrated a cross-org leak: ProductionKpiReadService critical/material shortage reads were global, so every workspace user (foreign leader, unassigned contexts, operators) saw all organizations' shortage rows on /u/{user}/critical and dashboard tiles. Fixed in the owning service: criticalPartsDetailRows, materialShortageDetailRows, criticalPartsInsights, materialShortageInsights, criticalPartsCountForDate, materialShortageCountForDate now take eligible organization ids and apply the shared Pass 372 predicate on the product organization (material reads via plan product join). Re-verified in staged env: org-A leader/operator see A only, org-B leader sees B only, membership-less leader sees neither, fully-covered fixture produces no alert row, 375/320 light+dark overflow 0. Suites: r12 18/18, leader-plan-intake 188/188, bootstrap 35/35. No Core/schema/permission changes.
+
 ## 2026-12-30 — Pass 431 R10/R11/R12 browser qualification
 
 - Disposable Playwright verification (seeded bqadmin/planner/leader/operator/foreign roles): Management Workspace gate behaves per contract — non-admins (planner/leader/operator/foreign leader) get administrators-only denial with no data; platform_admin without memberships gets fail-closed unavailable; with a disposable org-A membership fixture the available read-only workspace renders admitted-org KPIs (per-component fail-closed notices where route access denies). Leader dashboards render Leadership view + portal/coverage/demand composition; operator renders worker lanes; foreign session exposes no org-A product content. Desktop + 375/320 light/dark: overflow 0, no fatals, themes applied. Alert items themselves unverified (seed has no alert-triggering demands) — recorded limitation. No code changes.

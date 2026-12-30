@@ -8,6 +8,37 @@ use App\Core\DB;
 
 final class OperatorDashboardInsightsComposer
 {
+    /**
+     * Eligible organization ids for the current actor (alert-scope
+     * Pass 432, mirroring OperatorSurfaceComposer): unresolved
+     * evidence yields [] and owning services fail closed to legacy
+     * NULL-organization rows only. Memoized per request.
+     *
+     * @return array<int,int>
+     */
+    private static function resolveEligibleOrganizationIds(): array
+    {
+        static $organizationIds = null;
+        if ($organizationIds !== null) {
+            return $organizationIds;
+        }
+        $organizationIds = [];
+        try {
+            $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+            if (($memberships['state'] ?? '') === 'ok') {
+                foreach ((array)($memberships['ids'] ?? []) as $membershipId) {
+                    $membershipId = (int)$membershipId;
+                    if ($membershipId > 0) {
+                        $organizationIds[] = $membershipId;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            $organizationIds = [];
+        }
+        return $organizationIds;
+    }
+
     public static function buildOrdersInsights(callable $tr): array
     {
         $today = new \DateTimeImmutable('today');
@@ -84,7 +115,7 @@ final class OperatorDashboardInsightsComposer
         $today = (new \DateTimeImmutable('today'))->format('Y-m-d');
 
         try {
-            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::criticalPartsInsights($today);
+            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::criticalPartsInsights($today, self::resolveEligibleOrganizationIds());
             $countRow = ['c' => $insights['count']];
             $topRows = $insights['rows'];
         } catch (\Throwable $e) {
@@ -168,7 +199,7 @@ final class OperatorDashboardInsightsComposer
             // Manufacturing-owned read (Pass 252): Shell no longer
             // queries plans/materials/ledgers directly for this tile.
             require_once APP_ROOT . '/apps/Manufacturing/Services/ProductionKpiReadService.php';
-            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::materialShortageInsights(date('Y-m-d'));
+            $insights = \Apps\Manufacturing\Services\ProductionKpiReadService::materialShortageInsights(date('Y-m-d'), self::resolveEligibleOrganizationIds());
             $countRow = ['c' => $insights['count']];
             $rows = $insights['rows'];
         } catch (\Throwable $e) {

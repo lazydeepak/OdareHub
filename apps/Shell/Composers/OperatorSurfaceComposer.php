@@ -1641,7 +1641,7 @@ final class OperatorSurfaceComposer
         ];
 
         try {
-            $rows = \Apps\Manufacturing\Services\ProductionKpiReadService::criticalPartsDetailRows(date('Y-m-d'));
+            $rows = \Apps\Manufacturing\Services\ProductionKpiReadService::criticalPartsDetailRows(date('Y-m-d'), $this->resolveEligibleOrganizationIds());
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildCriticalPartsDetailData: ' . $e->getMessage());
             return $empty;
@@ -1687,7 +1687,7 @@ final class OperatorSurfaceComposer
         ];
 
         try {
-            $rows = \Apps\Manufacturing\Services\ProductionKpiReadService::materialShortageDetailRows(date('Y-m-d'));
+            $rows = \Apps\Manufacturing\Services\ProductionKpiReadService::materialShortageDetailRows(date('Y-m-d'), $this->resolveEligibleOrganizationIds());
         } catch (\Throwable $e) {
             error_log('OperatorSurfaceComposer::buildCriticalZairyoDetailData: ' . $e->getMessage());
             return $empty;
@@ -1726,6 +1726,20 @@ final class OperatorSurfaceComposer
         // Org-scoped chart (Pass 372): resolve the actor's eligible
         // memberships; unresolved evidence fails closed to legacy
         // NULL-organization products only inside the composer/service.
+        return (new OperatorDailyOrderChartComposer())->build($this->resolveEligibleOrganizationIds());
+    }
+
+    /**
+     * Eligible organization ids for the current actor (Pass 432,
+     * extracted from the Pass 372 chart resolution so the critical
+     * alert reads share the same fail-closed contract: unresolved
+     * evidence yields [] and owning services fall back to legacy
+     * NULL-organization rows only).
+     *
+     * @return array<int,int>
+     */
+    private function resolveEligibleOrganizationIds(): array
+    {
         $organizationIds = [];
         try {
             $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
@@ -1740,7 +1754,7 @@ final class OperatorSurfaceComposer
         } catch (\Throwable) {
             $organizationIds = [];
         }
-        return (new OperatorDailyOrderChartComposer())->build($organizationIds);
+        return $organizationIds;
     }
 
     /**

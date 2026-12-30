@@ -26,15 +26,42 @@ final class OperatorKpiFeedService
     public static function getKpis(): array
     {
         $today = date('Y-m-d');
+        $organizationIds = self::resolveEligibleOrganizationIds();
 
         return [
             ['key' => 'orders',    'value' => (string)self::ordersToday($today)],
-            ['key' => 'parts',     'value' => (string)self::criticalPartsToday($today)],
+            ['key' => 'parts',     'value' => (string)self::criticalPartsToday($today, $organizationIds)],
             ['key' => 'overstock', 'value' => (string)self::overstockToday($today)],
             ['key' => 'plans',     'value' => (string)self::wasteToday($today)],
-            ['key' => 'processing','value' => (string)self::materialShortageToday($today)],
+            ['key' => 'processing','value' => (string)self::materialShortageToday($today, $organizationIds)],
             ['key' => 'dispatch',  'value' => (string)self::dispatchProblemsToday($today)],
         ];
+    }
+
+    /**
+     * Eligible organization ids for the current actor (alert-scope
+     * Pass 432): unresolved evidence yields [] and owning services
+     * fail closed to legacy NULL-organization rows only.
+     *
+     * @return array<int,int>
+     */
+    private static function resolveEligibleOrganizationIds(): array
+    {
+        $organizationIds = [];
+        try {
+            $memberships = \Plugins\ProductionPlans\Services\ProductionPlanRecordAdmissionService::eligibleMembershipsForCurrentUser();
+            if (($memberships['state'] ?? '') === 'ok') {
+                foreach ((array)($memberships['ids'] ?? []) as $membershipId) {
+                    $membershipId = (int)$membershipId;
+                    if ($membershipId > 0) {
+                        $organizationIds[] = $membershipId;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            $organizationIds = [];
+        }
+        return $organizationIds;
     }
 
     private static function ordersToday(string $today): int
@@ -44,11 +71,14 @@ final class OperatorKpiFeedService
         return \Apps\Manufacturing\Services\ProductionKpiReadService::ordersCountForDate($today);
     }
 
-    private static function criticalPartsToday(string $today): int
+    /**
+     * @param array<int,int> $organizationIds
+     */
+    private static function criticalPartsToday(string $today, array $organizationIds = []): int
     {
         // Manufacturing-owned read (Pass 253): Shell KPI tiles delegate
         // to ProductionKpiReadService (no direct Manufacturing queries).
-        return \Apps\Manufacturing\Services\ProductionKpiReadService::criticalPartsCountForDate($today);
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::criticalPartsCountForDate($today, $organizationIds);
     }
 
     private static function overstockToday(string $today): int
@@ -65,11 +95,14 @@ final class OperatorKpiFeedService
         return number_format(\Apps\Manufacturing\Services\ProductionKpiReadService::rejectedQuantityForDate($today), 0, '.', '');
     }
 
-    private static function materialShortageToday(string $today): int
+    /**
+     * @param array<int,int> $organizationIds
+     */
+    private static function materialShortageToday(string $today, array $organizationIds = []): int
     {
         // Manufacturing-owned read (Pass 251): Shell no longer queries
         // material_ledger/plans directly for this KPI.
-        return \Apps\Manufacturing\Services\ProductionKpiReadService::materialShortageCountForDate($today);
+        return \Apps\Manufacturing\Services\ProductionKpiReadService::materialShortageCountForDate($today, $organizationIds);
     }
 
     private static function dispatchProblemsToday(string $today): int

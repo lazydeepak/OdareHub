@@ -2266,7 +2266,7 @@ jobs:
     - reason: 'Authenticated-browser verification outstanding (shared environment blocker with OH-LEADER-WORKSPACE-USABILITY-01); sequencing after LP-P0/M2 completed and those prerequisites are technically accepted'
       owner: owner
       release_condition: 'Authorized disposable HTTP environment with test actors provided (same release condition as umbrella browser scope)'
-  next_action: 'Browser qualification complete technically (Pass 431): Management Workspace gate verified per role (admin available with admitted orgs, non-admins denied, unmembered admin fail-closed unavailable), leader/operator dashboard composition per assignment, foreign-scope isolation clean, desktop+375/320 light/dark overflow 0. Alert items unverified (seed has no alert-triggering demands). Full R12 technical acceptance pending Planner review; Owner pending. Evidence: docs/active/OH-LP-R10-R12-REQUIREMENTS.md Pass 431 table.'
+  next_action: 'LP browser-verification remainder complete technically (Passes 431-432): R12 gate per role, alert items positive/negative incl. unassigned-leader fail-closed and non-triggering control, 375/320 light+dark overflow 0. Pass 432 fixed a demonstrated cross-org shortage leak in ProductionKpiReadService (six reads org-scoped) with Shell callers resolving memberships. Operator case: existing Critical Items surface is workspace-wide, so own-org operator sees own-org alerts (leader-only gating would be a new permission decision, flagged in brief). Technical acceptance pending Planner review; Owner pending. Evidence: docs/active/OH-LP-R10-R12-REQUIREMENTS.md Pass 432 table.'
   provenance:
     derived_from: []
   extensions:

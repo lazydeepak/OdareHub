@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2026-12-30 — Pass 432 Alert reads resolve actor organizations in Shell callers
+
+- OperatorSurfaceComposer critical builders now pass resolveEligibleOrganizationIds() (extracted from the Pass 372 chart resolution, fail-closed to [] on unresolved evidence); OperatorDashboardInsightsComposer shortage tiles and OperatorKpiFeedService parts/processing counts resolve the same way. Disposable Playwright re-verification: org-A leader/operator A-only, org-B leader B-only, unassigned leader empty, covered fixture quiet, 375/320 light+dark overflow 0 (screenshot-verified). Evidence in docs/active/OH-LP-R10-R12-REQUIREMENTS.md Pass 432 table. No Shell-owned business logic added; scoping predicate lives in the Manufacturing read service.
+
 ## 2026-12-30 — Pass 431 R12 management-workspace browser qualification
 
 - Verified in disposable Playwright env: /apps/manufacturing/management authorization states (denied for planner/leader/operator/foreign; unavailable-no-orgs for unmembered admin; available read-only with admitted-org KPIs after disposable membership fixture), jailed /u dashboards per role (leadership vs worker composition), foreign-scope isolation (no org-A content), 375/320 light/dark overflow 0 with correct data-theme. Evidence in docs/active/OH-LP-R10-R12-REQUIREMENTS.md Pass 431 table. No code changes; env torn down.
