@@ -2058,7 +2058,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 480: claimed unit/CI repairs verified (evidence handoff only, no acceptance claimed, no DB actions). Owner statement preserved verbatim in brief: applicability to Pass 478 revised packet assessed as supportive (demo-data rationale) but not by its terms naming target/set/backup - NOT silently expanded. Proposed next job (single, conditional): Pass 478 runner execution 001/002/003/004/005/007 on odarehub_demo after fresh verified backup, iff Planner confirms statement applicability; otherwise exact Pass 478 sentence remains the release condition. Persistent rollout still blocked meanwhile; rehearsal not repeated.'
+  next_action: 'Pass 481 AUTHORIZED EXECUTING: Owner contextual approval recorded in resolved_owner_decisions (exact statement preserved) for odarehub_demo @127.0.0.1:3306 manufacturing.ledger 001/002/003/004/005/007 via governed runner after fresh verified backup, nullable deviation accepted. Preconditions read-only first (target identity, six files, zero ledger history); stop on discrepancy. Execution claim recorded in brief when run; technical review + Owner acceptance remain separate. Unit/CI repairs separately Planner-accepted this pass.'
   provenance:
     derived_from: []
   extensions:
@@ -2438,8 +2438,8 @@ jobs:
       - 'Root causes recorded in docs/history/unit-baseline-repair-2026-12-30.md'
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2454,7 +2454,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 480 DEV verification handoff: phpunit unit exit 0 (472 tests, 2792 assertions), composer analyse exit 0, progress check ok; hosted arc 257cb6a failure -> 50901bd success. No defects, no code changes. Status remains claimed; Planner technical acceptance and Owner acceptance pending separately (not claimed by worker). Evidence addendum in docs/history/unit-baseline-repair-2026-12-30.md.'
+  next_action: 'Planner TECHNICALLY ACCEPTED (Relay d25def50, Pass 481) on Pass 480 evidence (cb8053ca): unit 472/2792 exit 0, PHPStan OK, hosted fail->fix->success arc. Owner acceptance pending separately. Evidence: docs/history/unit-baseline-repair-2026-12-30.md.'
   provenance:
     derived_from: []
   extensions: {}
@@ -2486,8 +2486,8 @@ jobs:
       - 'Workflow parses hosted-side (dispatch API accepts; push run starts validate job steps)'
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2501,7 +2501,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Pass 480 DEV verification handoff: cloud.yml inspected (paths-ignore docs-only, push/PR-only cancel, quick condition !(scope==quick && !deploy) so deploy=true always full); hosted: 51a762a push success, quick dispatch success with gated steps skipped, docs-only pushes no runs, superseded cancelled. Limitation: no hosted deploy=true run (dispatching would deploy; condition-inspection evidence instead). Status remains claimed; Planner technical + Owner acceptance pending. Evidence addendum in docs/history/ci-push-control-2026-12-30.md.'
+  next_action: 'Planner TECHNICALLY ACCEPTED (Relay d25def50, Pass 481) on Pass 480 evidence (cb8053ca): cloud.yml conditions verified (deploy=true cannot skip gates), hosted full push + quick dispatch success, docs-only skipped, superseded cancelled; hosted deploy=true remains untested by design. Owner acceptance pending separately. Evidence: docs/history/ci-push-control-2026-12-30.md.'
   provenance:
     derived_from: []
   extensions: {}
@@ -2512,7 +2512,13 @@ blockers:
     CURRENT).
   next_action: Owner supplies attestation evidence.
 pending_owner_decisions: []
-resolved_owner_decisions: []
+resolved_owner_decisions:
+- id: OWNER-REC-20261230-RECONCILIATION
+  statement: "On approved coz it’s all demo data not real production data yet."
+  recorded_at: "2026-12-30"
+  scope: "odarehub_demo @127.0.0.1:3306; manufacturing.ledger migrations 001/002/003/004/005/007 via governed runner after fresh verified backup; nullable stock_transfers.to_location_id deviation accepted"
+  context: "Contextual approval of the identified demo-target operation within Pass 478 packet safeguards (Planner decision Relay d25def50, recorded Pass 481); Passes 473-479 incident/hold history preserved"
+  execution_record: "docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 481"
 technical_debt: []
 decisions: []
 extensions:

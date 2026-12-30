@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 481 Authorization recorded; governed reconciliation executing
+
+- Owner authorization recorded before execution (exact statement + Planner contextual-scope decision, Relay d25def50): odarehub_demo @127.0.0.1:3306, manufacturing.ledger 001/002/003/004/005/007 via governed runner after fresh verified backup; nullable deviation accepted. Incident/hold history preserved.
+- Separately: Planner technical acceptance recorded for OH-UNIT-BASELINE-REPAIR-01 + OH-CI-PUSH-CONTROL-01 (Pass 480 evidence); Owner acceptance pending for both. Execution sequence + verification results appended in brief when run.
+
 ## 2026-12-30 — Pass 480 Verification handoff (unit/CI claimed repairs) + next-job proposal
 
 - Verified OH-UNIT-BASELINE-REPAIR-01 (phpunit 472/2792 exit 0, analyse exit 0, hosted fail->fix->success arc) and OH-CI-PUSH-CONTROL-01 (cloud.yml inspection: deploy=true cannot skip gates; hosted full push success, quick dispatch skipped correctly, docs-only pushes no runs, superseded cancelled). No defects, no code changes; both remain claimed pending Planner/Owner acceptance. Detail in docs/history/unit-baseline-repair-2026-12-30.md + ci-push-control-2026-12-30.md addenda.
