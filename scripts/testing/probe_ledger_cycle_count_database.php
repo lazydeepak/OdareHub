@@ -53,6 +53,36 @@ use App\Services\AppMigrationService;
 use Plugins\Ledger\Services\LedgerMutationService;
 use Plugins\Ledger\Services\StockCountService;
 
+// Child workers (Pass 461 concurrency cases), invoked via proc_open by the parent probe.
+if (($argv[1] ?? '') === 'post-count-child') {
+    $childCountId = (int)($argv[2] ?? 0);
+    $childActorId = (int)($argv[3] ?? 0);
+    $childOut = (string)($argv[4] ?? '');
+    $childActor = DB::fetchOne('SELECT * FROM users WHERE id=? LIMIT 1', [$childActorId]);
+    try {
+        $childResult = StockCountService::postCount($childCountId, is_array($childActor) ? $childActor : []);
+        file_put_contents($childOut, json_encode(['ok' => true, 'result' => $childResult]));
+    } catch (\Throwable $e) {
+        file_put_contents($childOut, json_encode(['ok' => false, 'error' => $e->getMessage()]));
+    }
+    exit(0);
+}
+if (($argv[1] ?? '') === 'move-child') {
+    $childProductId = (int)($argv[2] ?? 0);
+    $childActorId = (int)($argv[3] ?? 0);
+    $childSourceId = (int)($argv[4] ?? 0);
+    $childOut = (string)($argv[5] ?? '');
+    $childLocationId = (int)($argv[6] ?? 0);
+    $childActor = DB::fetchOne('SELECT * FROM users WHERE id=? LIMIT 1', [$childActorId]);
+    try {
+        $childResult = LedgerMutationService::post($childProductId, 'IN', 1.0, 'RACE-MOVE', 'Ledger', $childSourceId, 'concurrent movement', null, false, null, null, null, null, null, null, false, $childLocationId > 0 ? $childLocationId : null, is_array($childActor) ? $childActor : null);
+        file_put_contents($childOut, json_encode(['ok' => true, 'result' => $childResult]));
+    } catch (\Throwable $e) {
+        file_put_contents($childOut, json_encode(['ok' => false, 'error' => $e->getMessage()]));
+    }
+    exit(0);
+}
+
 $passed = 0;
 $failed = 0;
 $check = static function (bool $condition, string $label, string $detail = '') use (&$passed, &$failed): void {
@@ -199,6 +229,137 @@ $check(abs(($nullExpected[$product1] ?? -1) - 4.0) < 0.001 && count($nullAdjustm
     && array_key_exists('location_id', $nullAdjustments[0]) && $nullAdjustments[0]['location_id'] === null
     && abs((float)($nullAdjustments[0]['qty_delta'] ?? 0) + 2.0) < 0.001 && abs(($nullBucketBalance ?? -1) - 2.0) < 0.001,
     'unlocated-bucket count freezes, adjusts NULL bucket only, located stock untouched', json_encode([$nullExpected, $nullAdjustments, $nullBucketBalance]));
+
+// 8) Pass 461: concurrent posting of the SAME count — exactly one adjustment set.
+$countConc = StockCountService::createCount(['organization_id' => $orgA, 'location_id' => $locA], $maker);
+StockCountService::startCount($countConc, $maker);
+StockCountService::captureLine($countConc, $product1, 11.0, $maker);
+StockCountService::captureLine($countConc, $product2, 7.0, $maker);
+StockCountService::submitForReview($countConc, $maker);
+StockCountService::approve($countConc, $approver);
+$spawn = static function (array $args): array {
+    $envAll = [];
+    foreach (array_merge(getenv() ?: [], $_ENV) as $k => $v) {
+        if (is_scalar($v)) {
+            $envAll[(string)$k] = (string)$v;
+        }
+    }
+    $pipes = [];
+    $process = proc_open(array_merge([PHP_BINARY, __FILE__], $args), [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $envAll);
+    return ['process' => $process, 'pipes' => $pipes];
+};
+$finish = static function (array $worker, string $outFile): array {
+    $out = (string)stream_get_contents($worker['pipes'][1]);
+    $err = (string)stream_get_contents($worker['pipes'][2]);
+    fclose($worker['pipes'][1]);
+    fclose($worker['pipes'][2]);
+    $exit = proc_close($worker['process']);
+    $data = json_decode((string)@file_get_contents($outFile), true);
+    return ['exit' => $exit, 'out' => $out, 'err' => $err, 'data' => is_array($data) ? $data : []];
+};
+$concOut1 = APP_ROOT . '/storage/cc-conc1-' . $suffix . '.json';
+$concOut2 = APP_ROOT . '/storage/cc-conc2-' . $suffix . '.json';
+$wConc1 = $spawn(['post-count-child', (string)$countConc, (string)$approver['id'], $concOut1]);
+$wConc2 = $spawn(['post-count-child', (string)$countConc, (string)$approver['id'], $concOut2]);
+$rConc1 = $finish($wConc1, $concOut1);
+$rConc2 = $finish($wConc2, $concOut2);
+$concWins = (int)(($rConc1['data']['ok'] ?? false) === true && (($rConc1['data']['result']['posted'] ?? false) === true))
+    + (int)(($rConc2['data']['ok'] ?? false) === true && (($rConc2['data']['result']['posted'] ?? false) === true));
+$concAdjustments = $adjustmentsFor($countConc);
+$check($concWins === 1 && count($concAdjustments) === 1 && $statusOf($countConc) === 'posted',
+    'concurrent posting of same count produces exactly one adjustment set', json_encode([$rConc1['data'], $rConc2['data'], $concAdjustments]));
+
+// 9) Pass 461: concurrent stock movement cannot slip between snapshot validation and posting.
+// Either the posting wins first (balance = counted + movement, one adjustment) or the
+// movement wins first (posting stale-denied, zero adjustments) — never an overwrite.
+$countRace = StockCountService::createCount(['organization_id' => $orgA, 'location_id' => $locA], $maker);
+StockCountService::startCount($countRace, $maker);
+$raceLines = DB::fetchAll('SELECT * FROM stock_count_lines WHERE count_id=? ORDER BY product_id ASC', [$countRace]) ?: [];
+$raceExpected = [];
+foreach ($raceLines as $line) {
+    $raceExpected[(int)$line['product_id']] = (float)$line['expected_qty'];
+}
+StockCountService::captureLine($countRace, $product1, ($raceExpected[$product1] ?? 0) + 2.0, $maker);
+StockCountService::captureLine($countRace, $product2, $raceExpected[$product2] ?? 0.0, $maker);
+StockCountService::submitForReview($countRace, $maker);
+StockCountService::approve($countRace, $approver);
+$racePostOut = APP_ROOT . '/storage/cc-race-post-' . $suffix . '.json';
+$raceMoveOut = APP_ROOT . '/storage/cc-race-move-' . $suffix . '.json';
+$wRacePost = $spawn(['post-count-child', (string)$countRace, (string)$approver['id'], $racePostOut]);
+$wRaceMove = $spawn(['move-child', (string)$product1, (string)$maker['id'], '9301', $raceMoveOut, (string)$locA]);
+$rRacePost = $finish($wRacePost, $racePostOut);
+$rRaceMove = $finish($wRaceMove, $raceMoveOut);
+$raceAdjustments = $adjustmentsFor($countRace);
+$raceBalance = null;
+foreach (\Plugins\Ledger\LedgerMaintenance::balancesByLocation($product1) as $entry) {
+    if ($entry['location_id'] === $locA) {
+        $raceBalance = $entry['balance'];
+    }
+}
+$racePostedWon = ($rRacePost['data']['ok'] ?? false) === true && (($rRacePost['data']['result']['posted'] ?? false) === true);
+$raceMoveWon = ($rRacePost['data']['ok'] ?? false) === false;
+$expectedBase = $raceExpected[$product1] ?? 0.0;
+$raceConsistent = ($racePostedWon && count($raceAdjustments) === 1 && abs(($raceBalance ?? -1) - ($expectedBase + 3.0)) < 0.001)
+    || ($raceMoveWon && count($raceAdjustments) === 0 && abs(($raceBalance ?? -1) - ($expectedBase + 1.0)) < 0.001);
+$check($raceConsistent && ($rRaceMove['data']['ok'] ?? false) === true,
+    'concurrent movement vs posting: serialized outcome only (posted-then-move or stale-denied), never overwritten',
+    json_encode([$rRacePost['data'], $rRaceMove['data'], $raceAdjustments, $raceBalance, $expectedBase]));
+
+// 10) Pass 461: zero-variance count posts no movements.
+$countZero = StockCountService::createCount(['organization_id' => $orgA, 'location_id' => $locA], $maker);
+StockCountService::startCount($countZero, $maker);
+foreach (DB::fetchAll('SELECT * FROM stock_count_lines WHERE count_id=? ORDER BY product_id ASC', [$countZero]) ?: [] as $zeroLine) {
+    StockCountService::captureLine($countZero, (int)$zeroLine['product_id'], (float)$zeroLine['expected_qty'], $maker);
+}
+StockCountService::submitForReview($countZero, $maker);
+StockCountService::approve($countZero, $approver);
+$zeroResult = StockCountService::postCount($countZero, $approver);
+$check(($zeroResult['posted'] ?? false) === true && ($zeroResult['adjustments'] ?? -1) === 0 && $adjustmentsFor($countZero) === [] && $statusOf($countZero) === 'posted',
+    'zero-variance count posts with no ledger movements');
+
+// 11) Pass 461: failure on a later line rolls back earlier adjustments completely.
+$countFail = StockCountService::createCount(['organization_id' => $orgA, 'location_id' => $locA], $maker);
+StockCountService::startCount($countFail, $maker);
+StockCountService::captureLine($countFail, $product1, 0.0, $maker);
+StockCountService::captureLine($countFail, $product2, 0.0, $maker);
+StockCountService::submitForReview($countFail, $maker);
+StockCountService::approve($countFail, $approver);
+DB::query('DELETE FROM products WHERE id=?', [$product2]);
+$failThrew = false;
+try {
+    StockCountService::postCount($countFail, $approver);
+} catch (Throwable) {
+    $failThrew = true;
+}
+$check($failThrew && $adjustmentsFor($countFail) === [] && $statusOf($countFail) === 'approved',
+    'later-line failure rolls back earlier adjustments (zero writes, count stays approved)');
+
+// 12) Pass 461: stale detection is scoped — other-location and other-bucket movements do not stale a count.
+$countScope = StockCountService::createCount(['organization_id' => $orgA, 'location_id' => $locA2], $maker);
+StockCountService::startCount($countScope, $maker);
+$scopeLines = DB::fetchAll('SELECT * FROM stock_count_lines WHERE count_id=? ORDER BY product_id ASC', [$countScope]) ?: [];
+foreach ($scopeLines as $scopeLine) {
+    StockCountService::captureLine($countScope, (int)$scopeLine['product_id'], (float)$scopeLine['expected_qty'], $maker);
+}
+// Intervening movement at a DIFFERENT location (locA) must not stale this locA2 count.
+LedgerMutationService::post($product1, 'IN', 1.0, 'SCOPE-OTHERLOC', 'Ledger', 9401, 'other-location movement', null, false, null, null, null, null, null, null, false, $locA, $maker);
+StockCountService::submitForReview($countScope, $maker);
+StockCountService::approve($countScope, $approver);
+$scopeResult = StockCountService::postCount($countScope, $approver);
+$check(($scopeResult['posted'] ?? false) === true && $statusOf($countScope) === 'posted',
+    'other-location movement does not stale a correctly scoped count');
+
+$countScopeNull = StockCountService::createCount(['organization_id' => $orgA], $maker);
+StockCountService::startCount($countScopeNull, $maker);
+foreach (DB::fetchAll('SELECT * FROM stock_count_lines WHERE count_id=? ORDER BY product_id ASC', [$countScopeNull]) ?: [] as $nullLine) {
+    StockCountService::captureLine($countScopeNull, (int)$nullLine['product_id'], (float)$nullLine['expected_qty'], $maker);
+}
+LedgerMutationService::post($product1, 'IN', 1.0, 'SCOPE-NAMED', 'Ledger', 9402, 'named-location movement', null, false, null, null, null, null, null, null, false, $locA, $maker);
+StockCountService::submitForReview($countScopeNull, $maker);
+StockCountService::approve($countScopeNull, $approver);
+$nullScopeResult = StockCountService::postCount($countScopeNull, $approver);
+$check(($nullScopeResult['posted'] ?? false) === true && $statusOf($countScopeNull) === 'posted',
+    'named-location movement does not stale an Unlocated-bucket count');
 
 echo sprintf("RESULTS passed=%d failed=%d\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

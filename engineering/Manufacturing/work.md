@@ -1,5 +1,11 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 465 Final verification: cycle-count concurrency, atomicity, unauthorized HTTP
+
+- Probe sections 8–12: concurrent posts of one count -> exactly one adjustment set; concurrent movement vs posting -> serialized outcome only (posted-then-move or stale-denied, never overwritten); zero-variance count posts zero movements; later-line failure (product deleted mid-posting) rolls back earlier adjustments completely, count stays approved; stale watermarks are per product+location (other-location and named-vs-NULL movements do not stale correctly scoped counts; same-scope movement still does).
+- Browser direct-HTTP (disposable staged env): non-admin operator create/start/capture/submit/approve/reject/post/cancel POSTs and GET all 403 Access denied; unauthenticated posts write nothing (stock_counts stayed 0); admin page renders clean.
+- Suites: cycle-count 17 PASS, receipt-stock 19 PASS, location-foundation/transfer PASS, writer-locking PASS, bootstrap 35/35, composer analyse exit 0. No persistent/live changes.
+
 ## 2026-12-30 — Pass 464 Cycle counting slice 1 implemented (admin-only, disposable-qualified)
 
 - Schema: migration 005 stock_counts/stock_count_lines (org/product/location scopes, status machine, frozen expected + per-line snapshot_ledger_max_id watermarks) + guarded ensureSchema. StockCountService: start locks products ascending and freezes scoped expected/watermarks; capture (incl. zero-balance line creation); submit requires all lines counted; approve maker≠approver; post maker≠poster (approver may post), stale watermark anywhere rejects whole posting (fail-closed recount), varied lines post one ADJUST each via LedgerMutationService under (StockCounts,line_id,ADJUST) in one tx, replay no-op, zero-variance lines skip. NULL location = explicit Unlocated bucket throughout.
