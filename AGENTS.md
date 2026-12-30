@@ -47,6 +47,19 @@ require authorization for external actions. Ordinary technical issues
 inside the agreed scope are resolved by Planner and Worker within the
 same assignment, not bounced to the Owner.
 
+Owner acceptance boundaries (Owner instruction, Pass 499): do not ask the
+Owner to accept routine implementation details, migration numbers,
+internal technical steps, or other small matters already within an agreed
+job scope — Planner and Worker verify those against the agreed acceptance
+criteria and record technical acceptance. Ask for Owner acceptance when
+the Owner can meaningfully review the delivered outcome (a completed
+user-facing workflow, functional result, or UI/UX experience), and for
+Owner authorization before major architectural changes, Core edits,
+adding a different subsystem, or other work outside the agreed scope.
+Keep Owner review focused on meaningful product outcomes and
+consequential decisions; do not repeatedly pull the Owner into routine
+closeouts.
+
 Before requesting Owner acceptance, verify the complete user goal
 through real backend wiring, usable UI/UX, end-to-end behavior and
 failure handling. A worker-level (technical) acceptance claim without

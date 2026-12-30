@@ -1,5 +1,10 @@
 # Manufacturing — Work
 
+## 2026-12-30 — Pass 499 Owner acceptance/authorization boundaries recorded
+
+- Owner instruction recorded in register (OWNER-INST-20261230-ACCEPTANCE-BOUNDARIES) + root AGENTS.md: routine in-scope details verified as technical acceptance without Owner closeouts; Owner acceptance for meaningful delivered outcomes, Owner authorization for major/architectural/Core/out-of-scope work.
+- 008 slice wording adjusted: closed under agreed scope/authorization, no separate Owner acceptance sought for the routine migration detail. Job-level Owner acceptance unchanged; 009/grants remain separately gated. No other statuses changed.
+
 ## 2026-12-30 — Pass 498 Migration 008 rollout TECHNICALLY ACCEPTED (closeout)
 
 - Planner accepted 6ab226ad rollout (auth c0fa21da/OWNER-REC-20261230-MIG008): isolated 008-only runner, checksum independently matched, history 23->24 (+008 only), 009 absent, data/sums/NULL identical, rollback ref recorded. Owner pending. 009 persistent remains separately gated - not authorized by this acceptance. No DB contact in closeout.
