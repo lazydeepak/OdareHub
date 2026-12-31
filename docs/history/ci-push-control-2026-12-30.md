@@ -49,3 +49,15 @@ Local inspection of `.github/workflows/cloud.yml` on `main` (`5fb65c6a`) plus ho
 - Limitation: no hosted `deploy=true` run exists (dispatching one would deploy — not done, correctly). Deploy safety rests on condition inspection above plus the unchanged deploy job; hosted full-validate success on push covers the gated steps themselves.
 
 Status remains **claimed**; Planner technical acceptance and Owner acceptance pending. No defect demonstrated; workflow unchanged in this pass.
+
+## Review correction (independent audit, 2026-12-30)
+
+P1 found: the workflow concurrency group was shared by push and
+manual dispatch on refs/heads/main. GitHub replaces a group's
+pending run whenever a new run arrives regardless of
+cancel-in-progress, and a running manual deploy could be cancelled
+by an incoming push — the deploy job's own group cannot prevent
+workflow-level cancellation. Fixed by including github.event_name
+in the group (cloud-validate-<event>-<ref>), isolating manual
+dispatch runs from push/PR cancellation. Hosted validate runs
+before the fix were unaffected (no dispatch overlapped).

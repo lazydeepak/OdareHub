@@ -28,7 +28,11 @@ permissions:
 # each other. Manual dispatch (deploy) runs are never cancelled here;
 # the deploy job keeps its own no-cancel concurrency group below.
 concurrency:
-  group: cloud-validate-${{ github.ref }}
+  # Event name in the group keeps manual dispatch runs out of the
+  # push/PR group: GitHub replaces a pending run in a group whenever a
+  # new run arrives (regardless of cancel-in-progress), so a shared
+  # refs/heads/main group could silently cancel a queued deploy run.
+  group: cloud-validate-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 jobs:
   validate:
