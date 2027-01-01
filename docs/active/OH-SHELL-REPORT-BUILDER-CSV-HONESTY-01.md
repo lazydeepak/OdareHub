@@ -48,7 +48,7 @@ Worker evidence (implementation commit `a2955d1c` record → this commit; served
 
 Probes/gates: builder probe 157/157 PASS exit 0 (incl. 6 new Pass 514 assertions: redirect/no-data handling, listing-fallback removal, Merged-only gating, en/ja/ne strings); hub probe 15/15; route-drift 69/69; shell-CSS-ownership + operator-confinement gates PASS; PHPStan `[OK]` exit 0; php -l clean (routes, view, 3 lang files); progress check ok. Existing merged data/filters/authorization and CSV-safety (`$csvSafe`) unchanged — diff limited to CSV branch gating/schema handling, view link gating + two notices, lang keys, probe assertions.
 
-Joint inspection: Worker rendered/fetch verification recorded above; Planner independent review of this evidence and rendered Sections/Merged inspection at desktop + 375px still required before technical acceptance (job remains claimed, technical state pending).
+Joint inspection at implementation submission: Worker rendered/fetch verification recorded above; Planner independent review of this evidence and rendered Sections/Merged inspection at desktop + 375px was still required at that point and the job remained claimed (technical state pending). That review and inspection were later completed and the job technically accepted in Pass 514 — see the Planner technical acceptance section below.
 
 Separate unresolved items preserved, untouched: repeated full chrome inside Sections previews (decision-gated); mobile filter placement after previews.
 
