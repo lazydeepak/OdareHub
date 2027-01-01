@@ -2,7 +2,7 @@
 
 ## 2027-01-01 — Pass 520 correction: Coverage fragment theme parity
 
-- Coverage fragment view only: server fallback theme attrs from ThemePreferenceService (header.php derivation) + early bootstrap applying erp-theme-preference localStorage/system media before stylesheets. Measured parity with direct report for stored light/dark/system (dataset + computed table colors identical; contrast 15.25:1 light / 13.23:1 dark vs 1.14:1 pre-fix). Direct report and shared theme code unchanged. Evidence in Shell brief; claimed pending Planner re-inspection.
+- Coverage fragment view only: server fallback theme attrs from ThemePreferenceService (header.php derivation) + early bootstrap applying erp-theme-preference localStorage/system media before stylesheets. Measured parity with direct report for stored light/dark/system (dataset + computed table colors identical; contrast 15.25:1 light / 13.23:1 dark vs 1.14:1 pre-fix). Direct report and shared theme code unchanged. Evidence in Shell brief; claimed pending Planner re-inspection at theme-correction implementation submission — that re-inspection was later completed and the job technically accepted in Pass 520 (see Shell brief/register acceptance records).
 
 ## 2027-01-01 — Pass 520 correction: Coverage fragment body scrollable
 
