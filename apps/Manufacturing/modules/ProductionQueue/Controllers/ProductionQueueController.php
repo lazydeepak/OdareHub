@@ -36,7 +36,7 @@ final class ProductionQueueController
      * NULL-owned plans and discloses that scope. A query failure renders a
      * localized unavailable state instead of an empty queue.
      */
-    public static function report(View $view): void
+    public static function report(View $view, bool $fragment = false): void
     {
         $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveReport('manufacturing.production_queue.overview');
         if (!is_array($report)) {
@@ -48,6 +48,7 @@ final class ProductionQueueController
         $admission = self::resolveReportAdmission();
         $data = [
             'report' => $report,
+            'fragment' => $fragment,
             'selection_state' => $admission['state'],
             'organization_id' => $admission['organization_id'],
             'eligible_organization_ids' => $admission['eligible'],

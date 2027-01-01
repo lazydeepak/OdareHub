@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 518 Production Queue fragment implemented (Worker evidence; Planner inspection pending)
+
+- Single-source extension under Owner standing scoped authorization: ProductionQueue fragment reusing existing app-access/active-report gate + controller report/admission path (fragment flag threaded to view), conditional wrapper + registry styles + current_lang lang, org form to fragment; Shell fragment only for manufacturing.production_queue.overview iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Evidence in brief: desktop+375 frame chromeless/usable, direct full chrome intact, style parity 34/34, locale ja/en, unauth curl parity 302 x2 (unauthorized by shared-path construction, limitation recorded); probes 168/15/73, gates PASS, PHPStan OK (baseline router 4->5). Claimed (implementation+evidence complete) pending Planner same-preview inspection.
+
 ## 2027-01-01 — Pass 518 Production Queue fragment job recorded (agreement: ready; implementation follows)
 
 - OH-SHELL-REPORT-BUILDER-PRODUCTIONQUEUE-FRAGMENT-01 recorded before code under Owner direct standing scoped authorization (2027-01-01: authorization/acceptance must not stop work; everything in-project scoped is authorized) + proven fragment pattern. Single-source Production Queue only: module fragment reusing existing gate/controller admission path, conditional wrapper + registry styles + current_lang, org form to fragment, Shell fragment URL only for manufacturing.production_queue.overview iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Job ready (claimed only after implementation+evidence); joint desktop+375 inspection required before technical acceptance.

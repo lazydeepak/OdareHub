@@ -8,7 +8,7 @@ use Plugins\ProductionQueue\Controllers\ProductionQueueController;
 require_once __DIR__ . '/Controllers/ProductionQueueController.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/ModuleReportRegistryService.php';
 
-$renderProductionQueueReport = function() use ($view) {
+$renderProductionQueueReport = function(bool $fragment = false) use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.production_queue.overview');
@@ -17,10 +17,13 @@ $renderProductionQueueReport = function() use ($view) {
         echo t('common.report_unavailable');
         return null;
     }
-    ProductionQueueController::report($view);
+    ProductionQueueController::report($view, $fragment);
     return null;
 };
 $router->get('/apps/manufacturing/production-queue/report', $renderProductionQueueReport);
+$router->get('/apps/manufacturing/production-queue/report/fragment', function () use ($renderProductionQueueReport) {
+    return $renderProductionQueueReport(true);
+});
 $router->get('/production-queue/report', function() {
     $query = $_SERVER['QUERY_STRING'] ?? '';
     $target = '/apps/manufacturing/production-queue/report' . ($query !== '' ? ('?' . $query) : '');
