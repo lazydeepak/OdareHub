@@ -2273,7 +2273,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Correction implemented (Pass 523): Dispatch fragment report key wraps (report-key-value overflow-wrap:anywhere in fragment head only; direct computed behavior unchanged). Worker recheck in brief (375px key client==scroll 271 right291<=308 anywhere; desktop fits; direct overflow-wrap normal; snapshot present; builder probe 180/180, hub 15/15, drift 78/78). Claimed pending Planner re-inspection of corrected preview at desktop+375 before technical acceptance.'
+  next_action: 'Backdrop correction implemented (Pass 523): Dispatch fragment head disables .card backdrop-filter (standard+prefixed, !important vs liquid-glass themed rule); dark colors/content/gates/direct report unchanged, other fragments untouched. Worker recheck in brief (connected-Chrome desktop scrolled cards uniformly dark/no wash with computed backdrop none; 375px key wraps + snapshot + no overflow; direct computed blur retained; builder probe 180/180, hub 15/15, drift 78/78). Claimed pending Planner same-preview desktop+375 re-inspection before technical acceptance.'
   provenance:
     derived_from: []
   extensions: {}

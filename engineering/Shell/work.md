@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 523 backdrop correction implemented (Worker evidence; Planner re-inspection pending)
+
+- Fragment-head .card backdrop-filter disabled (standard+prefixed, !important to beat liquid-glass themed rule specificity) in Dispatch fragment view only; dark colors/content/routes/gates/direct report unchanged, other fragments untouched. Connected-Chrome recheck in brief: desktop scrolled cards uniformly dark/no wash (computed backdrop none), 375px key wraps + snapshot + no overflow, direct computed blur retained; builder probe 180/180. Claimed pending Planner same-preview re-inspection.
+
 ## 2027-01-01 — Pass 523 backdrop correction agreement recorded (Dispatch fragment only; implementation follows)
 
 - Mutual agreement (Relay ddbb358f proposal + Worker confirmation + Relay e7dd9205 confirmation) recorded before code: disable backdrop-filter/-webkit-backdrop-filter on .card in Dispatch fragment head only. Basis: connected-Chrome captures reproduce pale wash over lower fragment cards after scroll/settle while computed styles are dark/no overlay and runtime backdrop-off repaint cleared it - treated as real desktop rendering defect for target browser. Direct report/other fragments/shared Shell CSS untouched. Recheck criteria in brief; claimed pending re-inspection.

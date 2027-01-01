@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 523 correction: Dispatch fragment backdrop-filter disabled
+
+- Dispatch fragment head now disables .card backdrop-filter (standard + -webkit-, !important vs liquid-glass themed rule) in fragment branch only, eliminating connected-Chrome pale wash over lower cards after scroll while keeping dark colors/content/gates unchanged; direct report backdrop behavior retained. Evidence in Shell brief; claimed pending Planner re-inspection.
+
 ## 2027-01-01 — Pass 523 backdrop correction agreement recorded (Dispatch fragment)
 
 - Agreement recorded before code: Dispatch fragment head disables .card backdrop-filter (standard + prefixed) only in fragment branch; dark colors/content/routes/gates/direct report unchanged, other fragments untouched. Claimed pending re-inspection after implementation.

@@ -146,7 +146,7 @@ foreach ($fragmentStyles as $fragmentStyle) {
 }
 ?>
   <link rel="stylesheet" href="/assets/branding/ipm-logo.css">
-  <style>body{height:auto;min-height:0;overflow-y:auto}.report-key-value{overflow-wrap:anywhere}</style>
+  <style>body{height:auto;min-height:0;overflow-y:auto}.report-key-value{overflow-wrap:anywhere}.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}</style>
 </head>
 <body>
 <?php endif; ?>

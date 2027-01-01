@@ -73,3 +73,15 @@ Evidence basis: Planner connected-Chrome desktop captures show a broad pale wash
 Agreed correction (Dispatch fragment view only, fragment head): disable `backdrop-filter` and `-webkit-backdrop-filter` on `.card` in the existing fragment-head style block. Keep existing dark colors, route/gate/data behavior, report-key wrapping, direct report behavior, and all other fragments unchanged. No shared Shell CSS/layout changes.
 
 Acceptance recheck: desktop scroll-through with no pale wash and readable cards; 375px report key still wraps, empty state reachable, no page-level horizontal overflow; direct report backdrop behavior unchanged; probe assertion updated; relevant probes/gates pass; joint re-inspection before acceptance.
+
+## Correction implementation evidence (backdrop-filter wash)
+
+Implemented correction (commit follows agreement record `8c72bf6f`): Dispatch fragment-head style block now also disables backdrop filtering on fragment cards (`.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}` — `!important` required because the liquid-glass themed `.card` rule in the shared stylesheets has higher specificity (0,2,0) than the plain fragment rule; measured computed backdrop remained blur before this change). Existing dark colors, route/gate/data behavior, report-key wrapping, and direct report unchanged; shared Shell CSS untouched. Builder probe assertion updated to the final style string.
+
+Worker recheck (served demo, connected Chrome `report-builder-pass513` + account `admin`):
+- Desktop (1414x770, emulation reset): fragment card computed `backdropFilter: none`; screenshot after scrolling the frame shows all cards uniformly dark with **no pale wash** (Status Pressure / Status & Completion Mix / Upcoming Dispatches readable). PASS.
+- 375x812 (emulated on the same connected tab, then reset): builder innerWidth 375, no document overflow; fragment theme dark, computed backdrop none, report key clientWidth == scrollWidth (275, fits/wraps), snapshot present, banner false. PASS.
+- Direct report unchanged: computed card `backdropFilter: blur(24px) saturate(1.6)` retained, banner present. PASS.
+- Probes: builder 180/180 incl. updated backdrop assertion; hub 15/15 and route-drift 78/78 rerun at implementation stage; progress check ok.
+
+Joint inspection: Worker rendered recheck recorded above; Planner same-preview re-inspection at desktop + 375px still required before technical acceptance. Job remains `claimed`, technical state pending.
