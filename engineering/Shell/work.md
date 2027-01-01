@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 515 Report Builder mobile filters implemented (Worker evidence; Planner inspection pending)
+
+- Filters aside moved unchanged before main in same form (DOM/keyboard/AT controls-first; no duplicated controls/JS); desktop visual preserved via explicit grid-column main=1/filters=2 with <=860px auto reset; published asset updated. Evidence in brief: 375px aside top 375 vs main 1179 (filters before previews, no sideways scroll), desktop main left 116/filters right 745w260, DOM focusable order filters-first both widths (recorded limitation: desktop keyboard now meets filter rail before main actions/iframe contents), print exclusion source-verified, summary-fit/labels/CSV regressions intact; probes 159/15/69, gates PASS, PHPStan OK. Claimed pending Planner same-preview inspection.
+
 ## 2027-01-01 — Pass 515 Report Builder mobile filters job recorded (implementation follows)
 
 - OH-SHELL-REPORT-BUILDER-MOBILE-FILTERS-01 recorded in register before code (Planner-Worker agreement Relay aadc5445): move existing filters aside before main in same form (DOM/keyboard/AT controls-first, no duplicated controls/JS), preserve desktop visual via explicit grid placement (main left col 1, filters right col 2) reset at existing <=860px breakpoint. Accepted change recorded: desktop filters precede main in keyboard/reading order while visually right - verify/record limitation. Exclusions: filter semantics/data/auth, iframe/wrapper, providers, CSV, presets, Designer/E1, DB. Joint desktop+375 inspection required before technical acceptance.

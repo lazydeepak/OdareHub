@@ -2261,7 +2261,7 @@ jobs:
       mode: planner_required
       state: pending
       by: null
-    verification: legacy_unmeasured
+    verification: measured
     owner:
       state: pending
       by: null
@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Agreement recorded before code (Relay aadc5445); implementation follows in next commit. Worker evidence + claimed status after implementation; Planner same-preview inspection before technical acceptance.'
+  next_action: 'Implemented (Pass 515): filters aside moved before main in same form (unchanged block), explicit desktop grid placement main=1/filters=2 with <=860px reset. Worker evidence measured in brief (375px aside top 375 vs main 1179, no sideways scroll; desktop main left/filters right preserved; DOM focusable order filters-first both widths with desktop limitation recorded; print exclusion source-backed; summary-fit/labels/CSV regressions intact; probes 159/15/69, gates PASS, PHPStan OK). Claimed pending Planner same-preview desktop+375 inspection before technical acceptance.'
   provenance:
     derived_from: []
   extensions: {}

@@ -174,6 +174,65 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
     </div>
 
     <div class="report-builder-body">
+      <aside class="report-builder-filters">
+        <h3><?= e($tt('reports.builder_global_filters')) ?></h3>
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_date_from')) ?></span>
+          <input type="date" name="date_from" value="<?= e((string)($globalFilters['date_from'] ?? '')) ?>">
+        </label>
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_date_to')) ?></span>
+          <input type="date" name="date_to" value="<?= e((string)($globalFilters['date_to'] ?? '')) ?>">
+        </label>
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_search')) ?></span>
+          <input type="search" name="q" value="<?= e((string)($globalFilters['q'] ?? '')) ?>">
+        </label>
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_status')) ?></span>
+          <input type="text" name="status" value="<?= e((string)($globalFilters['status'] ?? '')) ?>">
+        </label>
+        <p class="muted"><?= e($tt('reports.builder_forward_note')) ?></p>
+
+        <?php $filterGroupIndex = 0; ?>
+        <?php foreach ($selectedSources as $source): ?>
+          <?php $sourceKey = (string)$source['report_key'];
+            $own = is_array($perSourceFilters[$sourceKey] ?? null) ? $perSourceFilters[$sourceKey] : []; ?>
+          <details class="report-builder-filter-group"<?= $filterGroupIndex === 0 ? ' open' : '' ?>>
+            <summary><?= e((string)($source['title'] ?? $sourceKey)) ?></summary>
+            <label class="form-field">
+              <span class="field-label"><?= e($tt('reports.builder_date_from')) ?></span>
+              <input type="date" name="f[<?= e($sourceKey) ?>][date_from]" value="<?= e((string)($own['date_from'] ?? '')) ?>">
+            </label>
+            <label class="form-field">
+              <span class="field-label"><?= e($tt('reports.builder_date_to')) ?></span>
+              <input type="date" name="f[<?= e($sourceKey) ?>][date_to]" value="<?= e((string)($own['date_to'] ?? '')) ?>">
+            </label>
+            <label class="form-field">
+              <span class="field-label"><?= e($tt('reports.builder_search')) ?></span>
+              <input type="search" name="f[<?= e($sourceKey) ?>][q]" value="<?= e((string)($own['q'] ?? '')) ?>">
+            </label>
+            <label class="form-field">
+              <span class="field-label"><?= e($tt('reports.builder_status')) ?></span>
+              <input type="text" name="f[<?= e($sourceKey) ?>][status]" value="<?= e((string)($own['status'] ?? '')) ?>">
+            </label>
+          </details>
+          <?php $filterGroupIndex++; ?>
+        <?php endforeach; ?>
+
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_preset_name')) ?></span>
+          <input type="text" id="reportPresetName" placeholder="">
+        </label>
+        <button type="button" class="btn" id="reportPresetSave"><?= e($tt('reports.builder_preset_save')) ?></button>
+        <label class="form-field">
+          <span class="field-label"><?= e($tt('reports.builder_presets')) ?></span>
+          <select id="reportPresetList"></select>
+        </label>
+        <button type="button" class="btn" id="reportPresetApply"><?= e($tt('reports.builder_preset_apply')) ?></button>
+        <button type="button" class="btn" id="reportBuilderPrint"><?= e($tt('reports.builder_print_save')) ?></button>
+        <button type="button" class="btn" id="reportBuilderCopyLink"><?= e($tt('reports.builder_copy_link')) ?></button>
+      </aside>
       <main class="report-builder-main<?= ($mode === 'sections' && $layout === 'grid') ? ' report-builder-main--grid' : '' ?>">
         <div class="report-builder-main-actions">
           <button type="button" class="btn" id="reportBuilderPrintMain"><?= e($tt('reports.builder_print_save')) ?></button>
@@ -322,65 +381,6 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
         <?php endif; ?>
       </main>
 
-      <aside class="report-builder-filters">
-        <h3><?= e($tt('reports.builder_global_filters')) ?></h3>
-        <label class="form-field">
-          <span class="field-label"><?= e($tt('reports.builder_date_from')) ?></span>
-          <input type="date" name="date_from" value="<?= e((string)($globalFilters['date_from'] ?? '')) ?>">
-        </label>
-        <label class="form-field">
-          <span class="field-label"><?= e($tt('reports.builder_date_to')) ?></span>
-          <input type="date" name="date_to" value="<?= e((string)($globalFilters['date_to'] ?? '')) ?>">
-        </label>
-        <label class="form-field">
-          <span class="field-label"><?= e($tt('reports.builder_search')) ?></span>
-          <input type="search" name="q" value="<?= e((string)($globalFilters['q'] ?? '')) ?>">
-        </label>
-        <label class="form-field">
-          <span class="field-label"><?= e($tt('reports.builder_status')) ?></span>
-          <input type="text" name="status" value="<?= e((string)($globalFilters['status'] ?? '')) ?>">
-        </label>
-        <p class="muted"><?= e($tt('reports.builder_forward_note')) ?></p>
-
-        <?php $filterGroupIndex = 0; ?>
-        <?php foreach ($selectedSources as $source): ?>
-          <?php $sourceKey = (string)$source['report_key'];
-            $own = is_array($perSourceFilters[$sourceKey] ?? null) ? $perSourceFilters[$sourceKey] : []; ?>
-          <details class="report-builder-filter-group"<?= $filterGroupIndex === 0 ? ' open' : '' ?>>
-            <summary><?= e((string)($source['title'] ?? $sourceKey)) ?></summary>
-            <label class="form-field">
-              <span class="field-label"><?= e($tt('reports.builder_date_from')) ?></span>
-              <input type="date" name="f[<?= e($sourceKey) ?>][date_from]" value="<?= e((string)($own['date_from'] ?? '')) ?>">
-            </label>
-            <label class="form-field">
-              <span class="field-label"><?= e($tt('reports.builder_date_to')) ?></span>
-              <input type="date" name="f[<?= e($sourceKey) ?>][date_to]" value="<?= e((string)($own['date_to'] ?? '')) ?>">
-            </label>
-            <label class="form-field">
-              <span class="field-label"><?= e($tt('reports.builder_search')) ?></span>
-              <input type="search" name="f[<?= e($sourceKey) ?>][q]" value="<?= e((string)($own['q'] ?? '')) ?>">
-            </label>
-            <label class="form-field">
-              <span class="field-label"><?= e($tt('reports.builder_status')) ?></span>
-              <input type="text" name="f[<?= e($sourceKey) ?>][status]" value="<?= e((string)($own['status'] ?? '')) ?>">
-            </label>
-          </details>
-          <?php $filterGroupIndex++; ?>
-        <?php endforeach; ?>
-
-        <label class="form-field">
-          <span class="field-label"><?= e($tt('reports.builder_preset_name')) ?></span>
-          <input type="text" id="reportPresetName" placeholder="">
-        </label>
-        <button type="button" class="btn" id="reportPresetSave"><?= e($tt('reports.builder_preset_save')) ?></button>
-        <label class="form-field">
-          <span class="field-label"><?= e($tt('reports.builder_presets')) ?></span>
-          <select id="reportPresetList"></select>
-        </label>
-        <button type="button" class="btn" id="reportPresetApply"><?= e($tt('reports.builder_preset_apply')) ?></button>
-        <button type="button" class="btn" id="reportBuilderPrint"><?= e($tt('reports.builder_print_save')) ?></button>
-        <button type="button" class="btn" id="reportBuilderCopyLink"><?= e($tt('reports.builder_copy_link')) ?></button>
-      </aside>
     </div>
   </form>
 </section>

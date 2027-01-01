@@ -257,6 +257,10 @@ $assert(str_contains($css, '.report-builder-capability{'), 'Pass 513 capability 
 $assert(str_contains($routesSource, 'csv_requires_merged') && str_contains($routesSource, 'csv_no_data') && str_contains($routesSource, "\$key !== '__source'"), 'Pass 514 direct Sections CSV redirects with localized notice; empty merged schema detected beyond internal Source column');
 $assert(!str_contains($routesSource, "'report_key', 'title', 'view_url'"), 'Pass 514 source-list CSV fallback attachment removed (Sections CSV never downloads a listing)');
 $assert(str_contains($viewSource, "\$mode === 'merged' && \$csvUrl !== ''") && str_contains($viewSource, 'builder_csv_requires_merged') && str_contains($viewSource, 'builder_csv_no_data'), 'Pass 514 CSV action renders only in Merged mode with localized notices');
+$asidePos = strpos($viewSource, '<aside class="report-builder-filters">');
+$mainPos = strpos($viewSource, '<main class="report-builder-main');
+$assert($asidePos !== false && $mainPos !== false && $asidePos < $mainPos, 'Pass 515 filters aside precedes main in DOM (controls-first keyboard/AT order)');
+$assert(str_contains($css, 'min-width:0;grid-column:2') && str_contains($css, 'min-width:0;grid-column:1') && str_contains($css, '.report-builder-main,.report-builder-filters{grid-column:auto}'), 'Pass 515 desktop grid placement main-left/filters-right with narrow-screen reset');
 foreach (['en', 'ja', 'ne'] as $locale) {
     $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
     $assert(
