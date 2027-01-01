@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 513 Report Builder merge-capability labels implemented (Worker evidence; Planner joint inspection pending)
+
+- All 30 Builder sources now show localized Merged table / Separate section labels derived from ReportMergeService::providerKeys() (9) in build.php + Shell CSS pill + en/ja/ne keys; published asset updated (shell.navigation only). Evidence: builder probe 151/151 (6 new assertions), hub 15/15, route-drift 69/69, CSS-ownership + operator-confinement gates PASS, php -l clean. Rendered: desktop 9/21 badges, defaults unchanged, merged default pair preserved (8 Materials rows, plans named empty); 375px 9/21 badges in viewport, summary-fit regression holds, no overflow. Claimed pending Planner same-preview inspection; repeated chrome + sections CSV untouched.
+
 ## 2027-01-01 — Pass 513 Report Builder merge-capability labels job recorded (implementation follows)
 
 - OH-SHELL-REPORT-BUILDER-MERGE-CAPABILITY-LABELS-01 recorded in register before code (Planner-Worker agreement Relay 12c31d20, Worker confirmed exact proposal): label all 30 Builder sources merged-table-capable vs sections-only derived from ReportMergeService::providerKeys() (9), localized, no row guarantee implied. Preserve order/defaults/selection/output/notices. Exclusions: providers, grouping/reordering, iframe/shared-wrapper (repeated chrome separate), mobile filter relocation, CSV/presets, Designer/E1, DB. Joint desktop+375 inspection required before technical acceptance.

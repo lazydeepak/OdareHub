@@ -29,4 +29,13 @@ No provider expansion, grouping or reordering, iframe/shared-wrapper changes, mo
 
 ## Evidence
 
-Pending implementation (Worker rendered verification + Planner joint inspection to be recorded here after the same-preview check).
+Worker evidence (implementation commit, served demo `odarehub.local.com`, account username `admin`):
+
+- Implementation: sources panel derives capability from `ReportMergeService::providerKeys()` set (no duplicated registration); each of the 30 source labels shows localized `Merged table` / `Separate section` text (`reports.builder_capability_merged` / `reports.builder_capability_sections_only`, en/ja/ne) in a `.report-builder-capability` pill. Labels state capability only; no row-count or guarantee language. Published Shell asset updated via `publish_registered_css.php --apply` (shell.navigation only).
+- Probes: builder probe 151/151 PASS exit 0 (incl. 6 new Pass 513 assertions: providerKeys count 9, panel labeling, CSS, en/ja/ne strings); hub probe 15/15; route-drift 69/69; shell-CSS-ownership + operator-confinement gates PASS; progress check ok; php -l clean on view + 3 lang files.
+- Rendered desktop (1046px, panel expanded): 30/30 sources badged — 9 "Merged table", 21 "Separate section", 0 missing; checked defaults unchanged (Production Plan Next Two Weeks + Materials & Supply Report); summary intact; no document overflow.
+- Merged default pair preserved: merged GET for the two defaults renders 8 Materials rows with Production Plans named under "No rows in current filters" — same output/notices as pre-change baseline.
+- Rendered 375px (same-origin 375px iframe emulation, innerWidth 371, panel expanded): 9/21 badge counts; sampled badges inside viewport; summary-fit regression holds (panel right 342 == parent right, root 359 ≤ 371, summary ellipsizes inside card); no document overflow; Mode/View/Apply present.
+- Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance (job remains claimed, technical state pending).
+
+Separate unresolved items preserved, untouched: repeated full chrome inside Sections previews; sections-mode CSV listing behavior.

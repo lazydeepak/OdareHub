@@ -379,6 +379,8 @@ return [
     'reports.builder_mode' => 'मोड',
     'reports.builder_mode_sections' => 'सेक्सनहरू',
     'reports.builder_mode_merged' => 'मर्ज तालिका',
+    'reports.builder_capability_merged' => 'मर्ज तालिका',
+    'reports.builder_capability_sections_only' => 'छुट्टै सेक्सन',
     'reports.builder_view_type' => 'दृश्य',
     'reports.builder_layout_stacked' => 'ठाडो',
     'reports.builder_layout_grid' => 'ग्रिड',

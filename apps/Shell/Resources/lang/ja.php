@@ -379,6 +379,8 @@ return [
     'reports.builder_mode' => 'モード',
     'reports.builder_mode_sections' => 'セクション',
     'reports.builder_mode_merged' => '統合テーブル',
+    'reports.builder_capability_merged' => '統合テーブル',
+    'reports.builder_capability_sections_only' => '別セクション',
     'reports.builder_view_type' => '表示',
     'reports.builder_layout_stacked' => '縦積み',
     'reports.builder_layout_grid' => 'グリッド',

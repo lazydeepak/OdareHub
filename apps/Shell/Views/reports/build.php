@@ -23,6 +23,7 @@ $sourceByKey = [];
 foreach ($builderSources as $sourceRow) {
     $sourceByKey[(string)($sourceRow['report_key'] ?? '')] = $sourceRow;
 }
+$mergedCapableKeys = array_flip(\Apps\Shell\Services\ReportMergeService::providerKeys());
 $selectedSources = [];
 foreach ($selectedKeys as $selectedKey) {
     if (isset($sourceByKey[(string)$selectedKey])) {
@@ -115,6 +116,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           <label>
             <input type="checkbox" name="sources[]" value="<?= e((string)$source['report_key']) ?>"<?= in_array((string)$source['report_key'], $selectedKeys, true) ? ' checked' : '' ?><?= empty($source['view_url']) ? ' disabled' : '' ?>>
             <?= e((string)($source['title'] ?? $source['report_key'])) ?>
+            <span class="report-builder-capability"><?= e($tt(isset($mergedCapableKeys[(string)$source['report_key']]) ? 'reports.builder_capability_merged' : 'reports.builder_capability_sections_only')) ?></span>
           </label>
         <?php endforeach; ?>
         </div>

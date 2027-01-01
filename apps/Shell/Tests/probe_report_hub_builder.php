@@ -251,6 +251,16 @@ $assert(str_contains($viewSource, '$filterGroupIndex === 0'), 'R400 only the fir
 $assert(str_contains($viewSource, 'pairDateInputs'), 'R401 date_from syncs date_to min per filter pair');
 $assert(str_contains($css, '.report-builder-sources-panel summary span'), 'R402 sources summary ellipsizes instead of wrapping tall');
 $assert(str_contains($css, '.report-builder-sources-panel{flex:1 1 100%;min-width:0'), 'Pass 512 summary panel can shrink (min-width:0) so 375px summary ellipsizes inside panel instead of clipping at card edge');
+$assert(count(\Apps\Shell\Services\ReportMergeService::providerKeys()) === 9, 'Pass 513 exactly 9 merged-table provider keys registered (remaining hub sources are sections-only)');
+$assert(str_contains($viewSource, 'ReportMergeService::providerKeys()') && str_contains($viewSource, 'report-builder-capability') && str_contains($viewSource, 'builder_capability_merged') && str_contains($viewSource, 'builder_capability_sections_only'), 'Pass 513 sources panel labels each source merged-table vs separate-section from providerKeys()');
+$assert(str_contains($css, '.report-builder-capability{'), 'Pass 513 capability labels styled in owning Shell CSS');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
+    $assert(
+        str_contains($lang, "'reports.builder_capability_merged'") && str_contains($lang, "'reports.builder_capability_sections_only'"),
+        $locale . ' catalog carries Pass 513 capability strings'
+    );
+}
 $assert(str_contains($viewSource, '(<?= (int)count($selectedSources) ?>)'), 'R403 sources summary shows selected count');
 $assert(str_contains($css, '.report-builder-merged-wrap caption'), 'R404 merged table caption is styled left/muted');
 

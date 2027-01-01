@@ -2260,7 +2260,7 @@ jobs:
       mode: planner_required
       state: pending
       by: null
-    verification: legacy_unmeasured
+    verification: measured
     owner:
       state: pending
       by: null
@@ -2273,7 +2273,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Agreement recorded before code (Relay 12c31d20); implementation follows in next commit. Does not resolve repeated Sections chrome or sections-mode CSV (separate unresolved items). Joint preview inspection pending after implementation.'
+  next_action: 'Implemented (Pass 513): localized Merged table/Separate section labels for all 30 sources from providerKeys() + probe assertions. Worker evidence measured (builder probe 151/151, hub 15/15, route-drift 69/69, gates PASS; rendered desktop 9 merged/21 separate with defaults unchanged and merged default-pair output preserved, 375px badges in viewport with summary-fit regression holding, no overflow). Claimed pending Planner same-preview desktop+375 inspection before technical acceptance. Repeated chrome and sections CSV remain separate unresolved items.'
   provenance:
     derived_from: []
   extensions: {}

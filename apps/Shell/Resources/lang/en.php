@@ -379,6 +379,8 @@ return [
     'reports.builder_mode' => 'Mode',
     'reports.builder_mode_sections' => 'Sections',
     'reports.builder_mode_merged' => 'Merged table',
+    'reports.builder_capability_merged' => 'Merged table',
+    'reports.builder_capability_sections_only' => 'Separate section',
     'reports.builder_view_type' => 'View',
     'reports.builder_layout_stacked' => 'Stacked',
     'reports.builder_layout_grid' => 'Grid',
