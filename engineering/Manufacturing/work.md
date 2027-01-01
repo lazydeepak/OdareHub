@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 519 Production Entries report fragment implemented
+
+- Fragment route added reusing existing app-access + active-report gate and controller monitoring admission/data path; fragment variant threaded through ProductionEntriesController::report($view,$fragment) to view, which omits admin wrapper only in fragment mode (registry styles, current_lang html lang) and posts org form to fragment route. Direct full report unchanged. Shell Builder consumes fragment only for this source in Sections iframes. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-PRODUCTIONENTRIES-FRAGMENT-01 (desktop+375 chromeless, style parity 34/34, unauth parity; rows unverified no-org state, unauthorized by shared-path construction); claimed pending Planner inspection.
+
 ## 2027-01-01 — Pass 519 Production Entries fragment agreement recorded
 
 - Mutual Planner-Worker agreement recorded before code for single-source Production Entries module-owned fragment (existing gate/controller admission path reused, conditional-wrapper view, org form to fragment). Job ready; implementation follows; claimed only after implementation+evidence complete.

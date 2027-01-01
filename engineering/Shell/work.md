@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 519 Production Entries fragment implemented (Worker evidence; Planner inspection pending)
+
+- Single-source extension under confirmed mutual agreement: ProductionEntries fragment reusing existing app-access/active-report gate + controller monitoring admission/data path (fragment flag threaded to view), conditional wrapper + registry styles + current_lang lang, org form to fragment; Shell fragment only for manufacturing.production_entries.overview iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Evidence in brief: desktop+375 frame chromeless/usable (rows 0 required-selection state, row-level unverified), direct full chrome intact, style parity 34/34, locale ja/en, unauth curl parity 302 x2 (unauthorized by shared-path construction, limitation recorded); probes 170/15/74, gates PASS, PHPStan OK (baseline router 24->25). Claimed (implementation+evidence complete) pending Planner same-preview inspection.
+
 ## 2027-01-01 — Pass 519 Production Entries fragment agreement recorded (job ready; implementation follows)
 
 - Explicit Planner-Worker mutual agreement (Planner proposal Relay 6b2d3b2e + Worker item-by-item confirmation + Planner confirmation Relay 57cc3b27) for OH-SHELL-REPORT-BUILDER-PRODUCTIONENTRIES-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Decision basis honestly recorded: rendered impact indistinguishable from QC Entries (no usage claim); Production Entries chosen as smaller slice with gate matching established pattern. Scope: fragment route reusing existing app-access/active-report gate + controller monitoring admission path, conditional-wrapper view (registry styles, current_lang), org form to fragment, Shell fragment only for this key iframe-only. Exclusions incl. other sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.

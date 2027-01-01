@@ -34,4 +34,18 @@ If the existing route gate, data/admission path, or required styles cannot be pr
 
 ## Evidence
 
-Pending implementation (job `ready` at agreement; becomes `claimed` only when implementation and evidence are complete, before Planner review).
+Worker evidence (implementation commit after agreement record `5fffdf11`; served demo `odarehub.local.com`, account username `admin`). Per criterion — expected, actual, verdict:
+
+| Criterion | Expected | Actual | Verdict |
+|---|---|---|---|
+| Desktop pilot frame chromeless + usable | No nested banner/sidebar/search; heading, organization control, filters, content visible | Sections iframe src = `/apps/manufacturing/production-entries/report/fragment` (View link remains full route); frame: banner false, navs 0, search false, heading "Production Entries Report", `organization_id` control present, form action = fragment route, lang="en"; rows 0 (required-selection empty state — no organization selected in preview account, row-level content unverified) | PASS (rows limitation noted) |
+| 375px pilot frame | Same, no sideways scroll | Builder (iframe emulation innerWidth 371): aside top 346 before main 1150, no document overflow; PE frame banner false, navs 0, search false, heading/org control/form-action correct, rows 0 empty state | PASS (rows limitation noted) |
+| Direct full route unchanged | Full chrome + existing gate | Direct fetch: banner true, 34 stylesheets — unchanged | PASS |
+| Stylesheet parity | Fragment readable without chrome | Fragment head: StyleRegistry globals + admin surface loop + `ipm-logo.css`, `<html lang>` from `current_lang()`; measured vs full: 34/34 hrefs, 0 missing/0 extra; `?lang=ja` → lang="ja", `?lang=en` restores en | PASS |
+| Unauthenticated parity | Fragment matches full route | curl no-cookie: both full and fragment → 302 `/login` | PASS |
+| Unauthorized / unavailable-report | Match full route | Not directly exercised with an unauthorized account; parity by construction — fragment reuses identical gate closure (app-access + active-report) and controller monitoring admission/data path. Recorded limitation | PASS by shared-path construction (limitation noted) |
+| Other sources + Merged/CSV unchanged | No behavior change | Only Production Entries ROUTES entry gained `fragment`; Merged Production Entries CSV spot-check returns attachment with merged header `Source,Date,Part,"Part No","Planned Qty","Posted Good Qty",Status`; Sections CSV absence, badges (30), summary-fit and filters-first regressions intact at 375px | PASS |
+
+Probes/gates: builder probe 170/170 PASS exit 0 (incl. 2 new Pass 519 assertions); hub probe 15/15; route-drift 74/74 (70 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 24→25 for ProductionEntries routes new registration); php -l clean on touched PHP; progress check ok.
+
+Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.

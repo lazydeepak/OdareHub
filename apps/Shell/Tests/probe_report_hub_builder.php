@@ -278,6 +278,10 @@ $assert((\Apps\Shell\Services\ReportHubService::routesFor('manufacturing.product
 $queueRoutes518 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionQueue/routes.php');
 $queueView518 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionQueue/Views/report.php');
 $assert(str_contains($queueRoutes518, '/apps/manufacturing/production-queue/report/fragment') && str_contains($queueView518, 'if (!$fragment)') && str_contains($queueView518, "'/apps/manufacturing/production-queue/report/fragment' : '/apps/manufacturing/production-queue/report'") && str_contains($queueView518, "e(function_exists('current_lang') ? (string)current_lang() : 'en')"), 'Pass 518 Production Queue fragment route registered; view omits wrapper only in fragment mode with fragment form target and locale-derived lang');
+$assert((\Apps\Shell\Services\ReportHubService::routesFor('manufacturing.production_entries.overview')['fragment'] ?? null) === '/apps/manufacturing/production-entries/report/fragment' && (\Apps\Shell\Services\ReportHubService::routesFor('manufacturing.qcentries.overview')['fragment'] ?? null) === null, 'Pass 519 fragment URL mapped only for Production Entries extension (other sources unchanged)');
+$peRoutes519 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/routes.php');
+$peView519 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Views/report.php');
+$assert(str_contains($peRoutes519, '/apps/manufacturing/production-entries/report/fragment') && str_contains($peView519, 'if (!$fragment)') && str_contains($peView519, "'/apps/manufacturing/production-entries/report/fragment' : '/apps/manufacturing/production-entries/report'") && str_contains($peView519, "e(function_exists('current_lang') ? (string)current_lang() : 'en')"), 'Pass 519 Production Entries fragment route registered; view omits wrapper only in fragment mode with fragment form target and locale-derived lang');
 foreach (['en', 'ja', 'ne'] as $locale) {
     $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
     $assert(

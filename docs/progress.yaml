@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Production Entries chromeless fragment"
   objective: "Remove nested application chrome from the Production Entries Sections preview with a module-owned fragment, preserving the direct full report route and all other behavior"
-  status: ready
+  status: claimed
   priority:
     value: null
     set_by: documented_order
@@ -2261,7 +2261,7 @@ jobs:
       mode: planner_required
       state: pending
       by: null
-    verification: legacy_unmeasured
+    verification: measured
     owner:
       state: pending
       by: null
@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Mutual agreement recorded before code (Relays 6b2d3b2e + 57cc3b27); job ready, implementation follows in next commit and becomes claimed only when implementation+evidence complete. Single-source Production Entries only; other sources/shared wrappers/Merged/CSV untouched.'
+  next_action: 'Implemented (Pass 519): single-source Production Entries module-owned fragment reusing existing gate/monitoring admission/data path; Shell fragment URL only for manufacturing.production_entries.overview Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless/usable with org form to fragment — rows 0 required-selection state, row-level unverified; direct full chrome intact, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 170/15/74, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
   provenance:
     derived_from: []
   extensions: {}

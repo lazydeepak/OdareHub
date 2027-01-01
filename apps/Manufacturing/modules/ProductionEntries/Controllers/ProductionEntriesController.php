@@ -1343,7 +1343,7 @@ final class ProductionEntriesController
             : null;
     }
 
-    public static function report(View $view): void
+    public static function report(View $view, bool $fragment = false): void
     {
         $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
         $admission = self::resolveMonitoringAdmission(true);
@@ -1360,6 +1360,7 @@ final class ProductionEntriesController
         $targets = $context === null ? [] : ProductionEntryMonitoringService::targets($context, $from, $to);
         $view->render('ProductionEntries::report.php', [
             'report' => $report,
+            'fragment' => $fragment,
             'monitoring' => $summary,
             'targets' => $targets,
             'monitoring_organization_id' => $context?->organizationId() ?? 0,

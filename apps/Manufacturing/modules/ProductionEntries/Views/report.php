@@ -2,6 +2,7 @@
 $tt = static function (string $key): string {
   return t($key);
 };
+$fragment = !empty($fragment);
 $report = $report ?? null;
 $monitoring = is_array($monitoring ?? null) ? $monitoring : null;
 $targets = is_array($targets ?? null) ? $targets : [];
@@ -9,7 +10,32 @@ $organizationState = (string)($monitoring_organization_state ?? 'ok');
 $eligibleIds = array_map('intval', (array)($monitoring_eligible_organization_ids ?? []));
 $requestedOrganizationId = (int)($monitoring_requested_organization_id ?? ($monitoring_organization_id ?? 0));
 ?>
+<?php if (!$fragment): ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
+<?php else: ?>
+<!doctype html>
+<html lang="<?= e(function_exists('current_lang') ? (string)current_lang() : 'en') ?>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($tt('production_entries.production_entries_report_title')) ?></title>
+<?php
+require_once APP_ROOT . '/apps/Shell/Services/StyleRegistryService.php';
+$fragmentStyles = array_merge(
+    \Apps\Shell\Services\StyleRegistryService::globals(),
+    \Apps\Shell\Services\StyleRegistryService::forSurface('admin', [])
+);
+foreach ($fragmentStyles as $fragmentStyle) {
+    $fragmentStyleUrl = (string)($fragmentStyle['url'] ?? '');
+    if ($fragmentStyleUrl !== '') {
+        echo '  <link rel="stylesheet" href="' . e($fragmentStyleUrl) . '?v=' . e((string)($fragmentStyle['version'] ?? '1')) . '">' . "\n";
+    }
+}
+?>
+  <link rel="stylesheet" href="/assets/branding/ipm-logo.css">
+</head>
+<body>
+<?php endif; ?>
 
 <div class="card">
   <div class="module-header">
@@ -26,7 +52,7 @@ $requestedOrganizationId = (int)($monitoring_requested_organization_id ?? ($moni
 
 <?php if (is_array($report)): ?>
 <div class="card">
-  <form method="get" action="/apps/manufacturing/production-entries/report">
+  <form method="get" action="<?= e($fragment ? '/apps/manufacturing/production-entries/report/fragment' : '/apps/manufacturing/production-entries/report') ?>">
     <div class="form-grid">
       <div>
         <label class="control-label" for="report-organization"><?= e($tt('production_entries.monitoring_scope')) ?></label>
@@ -99,4 +125,9 @@ $requestedOrganizationId = (int)($monitoring_requested_organization_id ?? ($moni
 </div>
 <?php endif; ?>
 
+<?php if (!$fragment): ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>
+<?php else: ?>
+</body>
+</html>
+<?php endif; ?>

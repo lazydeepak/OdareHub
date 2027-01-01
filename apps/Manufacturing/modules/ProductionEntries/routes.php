@@ -105,7 +105,7 @@ $deleteProductionEntry = function() {
 $router->post('/apps/manufacturing/production-entries/delete', $deleteProductionEntry);
 $router->post('/production-entries/delete', $deleteProductionEntry); // compatibility alias for existing forms; canonical route above
 
-$renderProductionEntryReport = function() use ($view) {
+$renderProductionEntryReport = function(bool $fragment = false) use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.production_entries.overview');
@@ -114,10 +114,13 @@ $renderProductionEntryReport = function() use ($view) {
         echo t('common.report_unavailable');
         return null;
     }
-    ProductionEntriesController::report($view);
+    ProductionEntriesController::report($view, $fragment);
     return null;
 };
 $router->get('/apps/manufacturing/production-entries/report', $renderProductionEntryReport);
+$router->get('/apps/manufacturing/production-entries/report/fragment', function () use ($renderProductionEntryReport) {
+    return $renderProductionEntryReport(true);
+});
 $router->get('/production-entries/report', function() { // compatibility alias redirect to canonical
     $query = $_SERVER['QUERY_STRING'] ?? '';
     $target = '/apps/manufacturing/production-entries/report' . ($query !== '' ? ('?' . $query) : '');
