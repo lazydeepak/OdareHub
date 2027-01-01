@@ -71,7 +71,7 @@ $router->post('/pre-orders/delete', function() {
     exit;
 });
 
-$router->get('/pre-orders/report', function() use ($view) {
+$renderPreOrdersReport = function(bool $fragment = false) use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.pre_orders.overview');
@@ -80,8 +80,14 @@ $router->get('/pre-orders/report', function() use ($view) {
         echo t('common.report_unavailable');
         return null;
     }
-    $view->render('PreOrders::report.php', ['report' => $report]);
+    $view->render('PreOrders::report.php', ['report' => $report, 'fragment' => $fragment]);
     return null;
+};
+$router->get('/pre-orders/report', function() use ($renderPreOrdersReport) {
+    return $renderPreOrdersReport(false);
+});
+$router->get('/pre-orders/report/fragment', function() use ($renderPreOrdersReport) {
+    return $renderPreOrdersReport(true);
 });
 
 $router->get('/pre-orders/export', function() use ($view) {

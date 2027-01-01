@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 527 Pre-Orders report fragment implemented
+
+- Fragment route (/pre-orders/report/fragment) added reusing existing app-access + active-report gate closure; view omits admin wrapper only in fragment mode (registry styles, current_lang html lang + server theme fallback attrs + early bootstrap, scrollable body, card backdrop suppression, report-key wrapping), pre_orders view queries/data unchanged (no org scoping added). Direct full report unchanged. Shell Builder consumes fragment only for this source in Sections iframes. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-PREORDERS-FRAGMENT-01 (desktop+375 chromeless, snapshot/empty state, key wraps 271==271 at 375, theme/style parity, unauth parity; unauthorized by shared-path construction); claimed pending Planner inspection.
+
 ## 2027-01-01 — Pass 527 Pre-Orders fragment agreement recorded
 
 - Mutual agreement recorded before code for single-source Pre-Orders module-owned fragment (existing /pre-orders/report gate closure + view findActiveReport/queries reused, conditional wrapper view with styles/theme/scrollable body/key wrapping, global query semantics unchanged). Job ready; implementation follows; claimed only after implementation+evidence complete.

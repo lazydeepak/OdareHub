@@ -2,6 +2,7 @@
 $tt = static function (string $key): string {
   return t($key);
 };
+$fragment = !empty($fragment);
 require_once APP_ROOT . '/apps/Manufacturing/Services/ModuleReportRegistryService.php';
 
 use App\Core\DB;
@@ -44,7 +45,81 @@ if (is_array($report)) {
     } catch (\Throwable $e) {}
 }
 ?>
+<?php if (!$fragment): ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
+<?php else: ?>
+<?php
+require_once APP_ROOT . '/apps/Shell/Services/ThemePreferenceService.php';
+$fragmentThemePreference = \Apps\Shell\Services\ThemePreferenceService::defaultPreference();
+$fragmentThemeMode = \Apps\Shell\Services\ThemePreferenceService::modeFromPreference($fragmentThemePreference);
+$fragmentColorStyle = \Apps\Shell\Services\ThemePreferenceService::colorStyleFromPreference($fragmentThemePreference);
+$fragmentEffectiveTheme = $fragmentThemeMode === 'light' ? 'light' : 'dark';
+$fragmentThemeAllowed = array_keys(\Apps\Shell\Services\ThemePreferenceService::themeChoices());
+?>
+<!doctype html>
+<html lang="<?= e(function_exists('current_lang') ? (string)current_lang() : 'en') ?>" data-theme="<?= e($fragmentEffectiveTheme) ?>" data-theme-mode="<?= e($fragmentThemeMode) ?>" data-color-style="<?= e($fragmentColorStyle) ?>" data-theme-preference="<?= e($fragmentThemePreference) ?>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($tt('pre_orders.pre_orders_report_title')) ?></title>
+<script>
+(function () {
+  var storageKey = 'erp-theme-preference';
+  var fallbackPreference = <?= json_encode($fragmentThemePreference, JSON_UNESCAPED_SLASHES) ?>;
+  var allowedPreferences = <?= json_encode($fragmentThemeAllowed, JSON_UNESCAPED_SLASHES) ?>;
+  function normalizeThemePreference(value) {
+    var raw = (value || '').toString().trim().toLowerCase();
+    var fallbackParts = (fallbackPreference || 'system-liquid-glass').split('-');
+    var fallbackStyle = fallbackParts.slice(1).join('-') || 'liquid-glass';
+    if (allowedPreferences.indexOf(raw) !== -1) {
+      return raw;
+    }
+    if (raw === 'light') return 'light-' + fallbackStyle;
+    if (raw === 'dark') return 'dark-' + fallbackStyle;
+    if (raw === 'system') return 'system-' + fallbackStyle;
+    return fallbackPreference || 'system-liquid-glass';
+  }
+  function resolveSystemTheme() {
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+      ? 'dark' : 'light';
+  }
+  function applyThemePreference(value) {
+    var preference = normalizeThemePreference(value);
+    var parts = preference.split('-');
+    var mode = parts[0] === 'light' || parts[0] === 'dark' ? parts[0] : 'system';
+    var colorStyle = parts.slice(1).join('-') || 'liquid-glass';
+    var effectiveTheme = mode === 'system' ? resolveSystemTheme() : mode;
+    document.documentElement.setAttribute('data-theme-mode', mode);
+    document.documentElement.setAttribute('data-theme', effectiveTheme);
+    document.documentElement.setAttribute('data-color-style', colorStyle);
+    document.documentElement.setAttribute('data-theme-preference', preference);
+    document.documentElement.style.colorScheme = effectiveTheme;
+  }
+  try {
+    applyThemePreference(window.localStorage.getItem(storageKey) || fallbackPreference);
+  } catch (_e) {
+    applyThemePreference(fallbackPreference);
+  }
+})();
+</script>
+<?php
+require_once APP_ROOT . '/apps/Shell/Services/StyleRegistryService.php';
+$fragmentStyles = array_merge(
+    \Apps\Shell\Services\StyleRegistryService::globals(),
+    \Apps\Shell\Services\StyleRegistryService::forSurface('admin', [])
+);
+foreach ($fragmentStyles as $fragmentStyle) {
+    $fragmentStyleUrl = (string)($fragmentStyle['url'] ?? '');
+    if ($fragmentStyleUrl !== '') {
+        echo '  <link rel="stylesheet" href="' . e($fragmentStyleUrl) . '?v=' . e((string)($fragmentStyle['version'] ?? '1')) . '">' . "\n";
+    }
+}
+?>
+  <link rel="stylesheet" href="/assets/branding/ipm-logo.css">
+  <style>body{height:auto;min-height:0;overflow-y:auto}.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.report-key-value{overflow-wrap:anywhere}</style>
+</head>
+<body>
+<?php endif; ?>
 
 <div class="card">
   <div class="module-header">
@@ -62,7 +137,7 @@ if (is_array($report)) {
   <?php if (is_array($report)): ?>
     <div class="row u-style-f679ea63c2">
       <div class="ui-block">
-        <div class="ui-block"><strong> <?= e($tt('pre_orders.report_key_label')) ?> </strong> <?= e((string)($report['report_key'] ?? '-')) ?></div>
+        <div class="ui-block report-key-value"><strong> <?= e($tt('pre_orders.report_key_label')) ?> </strong> <?= e((string)($report['report_key'] ?? '-')) ?></div>
         <div class="muted"><strong>Owner:</strong> <?= e((string)($report['owner'] ?? 'module')) ?> &middot; <strong>Scope:</strong> <?= e((string)($report['scope'] ?? '-')) ?></div>
       </div>
       <div class="ui-block"><a class="btn" href="/pre-orders/export"> <?= e($tt('pre_orders.open_link')) ?> </a></div>
@@ -135,4 +210,9 @@ if (is_array($report)) {
 </div>
 <?php endif; ?>
 
+<?php if (!$fragment): ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>
+<?php else: ?>
+</body>
+</html>
+<?php endif; ?>
