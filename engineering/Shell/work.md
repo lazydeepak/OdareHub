@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 517 Daily Orders fragment agreement confirmed (job ready; implementation follows)
+
+- Planner confirmed (Relay 85d199ae) Owner go-ahead supersedes earlier Stay-idle answer and confirmed objective/scope/exclusions/stop/acceptance for OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01 single-source extension only (other 27 unchanged). Job set ready (claimed only after implementation+evidence complete). Recorded before code; implementation follows in next commit.
+
 ## 2027-01-01 — Pass 517 Daily Orders fragment direction recorded (pending Planner confirmation, no implementation)
 
 - OWNER-DEC-20270101-BUILDER-DAILYORDERS-FRAGMENT recorded as Planner-reported Owner go-ahead (Relay 383f3bf1) for a single-source Daily Orders fragment extension only; material context: in-session Owner answer immediately before was Stay idle, so this record awaits Planner confirmation that the relayed go-ahead supersedes it and is not implementation authorization by itself. Job OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01 recorded proposed (ID verified unique) with bounded scope (module fragment reusing gate/data path, org form to fragment, Shell mapping fragment only for this key, direct/View unchanged, other 27 unchanged). No code changed.

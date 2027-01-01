@@ -4,11 +4,9 @@
 
 Remove duplicated application chrome from the Daily Orders Sections preview via a module-owned fragment, while keeping its direct full-report page and all other Builder sources unchanged.
 
-## Direction and agreement status (recorded before any code)
+## Direction and agreement status (recorded before code)
 
-Planner-reported Owner direction (Relay 383f3bf1, 2027-01-01): Planner interprets the Owner's "go ahead" as direction to proceed with the single-source Daily Orders fragment extension discussed immediately before; it does not authorize fragments for the other 27 sources or changes to shared wrappers.
-
-**Material context requiring Planner confirmation:** in this Worker session the Owner had just explicitly answered the framed choice question with "Stay idle — no extension", after which the Planner confirmed the queue idle. The relayed "go ahead" is not visible in this session. This brief/job therefore records the Planner-reported direction and the proposed bounded scope **only**; it is not treated as implementation authorization until the Planner confirms this recorded direction supersedes the in-session Stay-idle answer. No code changes before that confirmation.
+Owner direction (Relay 383f3bf1, confirmed Relay 85d199ae, 2027-01-01): the Owner's direct message in this session — "kam rokera nabasa hai. go ahead" — came after the earlier "Stay idle — no extension" answer and supersedes it. The Planner confirms the objective, scope, exclusions, stop condition, and acceptance evidence below for this single-source Daily Orders extension only; it does not authorize fragments for the other 27 sources or changes to shared wrappers. Agreement recorded before code; job lifecycle is `ready` at agreement and becomes `claimed` only when implementation and evidence are complete.
 
 ## Proposed bounded scope (pending Planner confirmation)
 
@@ -31,4 +29,4 @@ No other-source fragments, shared header/wrapper changes, new embed layer, provi
 
 ## Evidence
 
-Pending Planner confirmation of the recorded direction/scope above; no implementation started.
+Pending implementation under the confirmed agreement above (job `ready`; becomes `claimed` only when implementation and evidence are complete, before Planner review).

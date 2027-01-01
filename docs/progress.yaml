@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Daily Orders chromeless fragment"
   objective: "Remove duplicated application chrome from the Daily Orders Sections preview via a module-owned fragment, keeping direct full-report page and all other Builder sources unchanged"
-  status: proposed
+  status: ready
   priority:
     value: null
     set_by: documented_order
@@ -2239,8 +2239,8 @@ jobs:
   slot: null
   depends_on: []
   authorization:
-    ref: OWNER-DEC-20270101-BUILDER-DAILYORDERS-FRAGMENT (Planner-reported, pending Planner confirmation of supersession over in-session Stay-idle answer)
-    text: "Single-source extension only under recorded direction: module-owned Daily Orders fragment route reusing existing gate/data path, view omits wrapper only for fragment response, org form resubmits to fragment, Shell fragment URL only for manufacturing.daily_orders.overview used only for Sections iframe; direct/View routes unchanged. NOT implementation authorization until Planner confirms recorded direction/scope"
+    ref: OWNER-DEC-20270101-BUILDER-DAILYORDERS-FRAGMENT + Planner-Worker agreement Relay 85d199ae (Owner go-ahead confirmed superseding Stay-idle)
+    text: "Single-source extension only under recorded direction: module-owned Daily Orders fragment route reusing existing gate/data path, view omits wrapper only for fragment response, org form resubmits to fragment, Shell fragment URL only for manufacturing.daily_orders.overview used only for Sections iframe; direct/View routes unchanged. Planner confirmed objective/scope/exclusions/stop/acceptance; implement only this scope, stop-and-return on scope/authority change"
     scope_in:
     - apps/Manufacturing/modules/DailyOrders/routes.php fragment route reusing existing gate closure
     - apps/Manufacturing/modules/DailyOrders/Controllers/DailyOrdersController.php report fragment variant (data/admission unchanged)
@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Recorded proposed pending Planner confirmation: Planner-reported Owner go-ahead (Relay 383f3bf1) must be confirmed to supersede the in-session Stay-idle Owner answer before any implementation agreement/code. No code changed.'
+  next_action: 'Agreement confirmed and recorded (Relay 85d199ae); job ready, implementation follows in next commit and becomes claimed only when implementation+evidence complete. Single-source Daily Orders only; other 27/shared wrappers/Merged/CSV untouched.'
   provenance:
     derived_from: []
   extensions: {}
@@ -3092,7 +3092,7 @@ resolved_owner_decisions:
 - id: OWNER-DEC-20270101-BUILDER-DAILYORDERS-FRAGMENT
   statement: "Planner-reported Owner go-ahead (Relay 383f3bf1, 2027-01-01) interpreted as direction to proceed with the single-source Daily Orders fragment extension only; does not authorize fragments for the other 27 sources or shared-wrapper changes"
   recorded_at: "2027-01-01"
-  scope: "Direction record only, pending Planner confirmation: in this Worker session the Owner had just explicitly chosen Stay idle/no extension via framed question before the Planner confirmed queue idle, so supersession must be confirmed by Planner before treating this as implementation authority. Bounded scope recorded in OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01 brief"
+  scope: "Confirmed by Planner (Relay 85d199ae): Owner direct go-ahead supersedes the earlier in-session Stay-idle answer; covers this single Daily Orders extension only (other 27 sources and shared wrappers excluded). Bounded scope and agreement recorded in OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01 brief before code"
   execution_record: "docs/active/OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01.md (proposed scope); no code changes under this record alone"
 - id: OWNER-INST-20261230-PW-DELTA508
   statement: "Planner-Worker rule delta (Pass 508): distinguish standing permission, specific authorization, technical agreement and project decision; check scope, exclusions, conditions, validity and recipient role in the canonical register before acting - agreement does not grant authority"
