@@ -2282,7 +2282,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Assembly Plans chromeless fragment"
   objective: "Remove nested application chrome from the Assembly Plans Sections preview while preserving the direct report and its existing behavior"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2309,8 +2309,8 @@ jobs:
     - Relevant probes/gates pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; non-exercisable row/access cases recorded as limitations
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2324,7 +2324,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 526): single-source Assembly Plans module-owned fragment reusing existing $assemblyPlansReport gate closure (requireRouteAccess + requireAvailability) and same view/data path (view own findActiveReport + approximation queries preserved, no org scoping added); Shell fragment URL only for manufacturing.assembly_plans.readiness Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless with snapshot/empty state scrollable — 0 rows, row-level limitation noted; 375px report key wraps client==scroll 271; theme stored light/dark/system parity vs direct, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 186/15/81, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 526, Relay 216ae448) covering ee647764: joint same-preview desktop+375x812 inspection (375px chromeless fragment, key wraps in frame, approximation notice/snapshot/empty-state readable, no h-overflow; desktop heading/key/notice/snapshot/empty-state readable dark theme, pale band absent in staged settled preview supporting viewport-edge capture/compositor diagnosis not a code defect) on Worker evidence accepted as reported (Planner did not rerun). Limitations preserved: no rows available so row-level rendering unverified (no row-level claim); unauthorized/unavailable not directly exercised (shared-path construction only). Owner acceptance not requested for this routine in-scope closeout.'
   provenance:
     derived_from: []
   extensions: {}

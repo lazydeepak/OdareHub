@@ -49,4 +49,15 @@ Worker evidence (implementation commit after agreement record `6f7087c2`; served
 
 Probes/gates: builder probe 186/186 PASS exit 0 (incl. 2 new Pass 526 assertions); hub probe 15/15; route-drift 81/81 (77 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 10→11 for AssemblyPlans routes new registration); php -l clean on touched PHP; progress check ok.
 
-Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+Joint inspection at implementation submission: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px was still required at that point and the job became `claimed` with the implementation commit (implementation and evidence complete), technical state pending Planner review. That inspection was later completed and the job technically accepted in Pass 526 — see the Planner technical acceptance section below.
+
+## Planner technical acceptance (Pass 526, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** for the agreed single-source scope, covering implementation ee647764, Relay 216ae448.
+
+Planner joint inspection evidence:
+- 375x812: fragment chromeless; report key wraps within frame; approximation notice, snapshot, and "No assembly entries are linked to a plan yet" empty state visible and readable; outer page no horizontal overflow.
+- Desktop: heading, report key, approximation notice, snapshot, and empty state readable in dark theme. The pale band seen in an earlier capture was absent in the staged, settled preview — recorded as viewport-edge capture/compositor behavior, **not a code defect**.
+- Worker probe/gate results accepted as reported; Planner did not rerun commands.
+
+Limitations preserved explicitly: no rows were available in the preview account, so row-level rendering is unverified (no row-level claim); unauthorized/unavailable-report cases were not directly exercised (shared-path construction only). Owner acceptance is not requested for this routine in-scope closeout.
