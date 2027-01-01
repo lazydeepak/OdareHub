@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 522 Planner TECHNICALLY ACCEPTED Ledger fragment
+
+- OH-SHELL-REPORT-BUILDER-LEDGER-FRAGMENT-01 technically_accepted by Planner covering 41d5bde0: same-preview desktop+375x812 inspection (375px page width 375 no h-overflow; fragment no nested nav/search, heading/snapshot/movement breakdown/empty state visible, frame scroll brings No-recent-movements into view; desktop heading/snapshot/empty state without nested chrome) on Worker evidence accepted as reported. Limitations preserved: 0 rows in preview account so row-level rendering unverified and no standalone table contrast measurement (no table rendered); unauthorized/unavailable not directly exercised (shared-path only). Brief stale Joint-inspection sentence time-qualified to implementation submission. Owner acceptance not requested; single-source scope only.
+
 ## 2027-01-01 — Pass 522 Ledger fragment implemented (Worker evidence; Planner inspection pending)
 
 - Single-source extension under confirmed mutual agreement: Ledger fragment reusing existing app-access/active-report gate + same view ledger-query path (global-pool semantics preserved, no org scoping added), conditional-wrapper view with registry styles + server fallback theme attrs + early bootstrap + scrollable body from start; Shell fragment only for manufacturing.ledger.overview iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Evidence in brief: desktop+375 frame chromeless (snapshot/empty state, 0 rows rows limitation noted), theme stored light/dark/system parity with direct, style parity 34/34, locale ja/en, unauth curl parity 302 x2 (unauthorized by shared-path construction, limitation recorded); probes 178/15/77, gates PASS, PHPStan OK (baseline router 46->47). Claimed (implementation+evidence complete) pending Planner same-preview inspection.

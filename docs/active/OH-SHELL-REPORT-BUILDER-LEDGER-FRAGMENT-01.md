@@ -49,4 +49,14 @@ Worker evidence (implementation commit after agreement record `4306c8cd`; served
 
 Probes/gates: builder probe 178/178 PASS exit 0 (incl. 2 new Pass 522 assertions); hub probe 15/15; route-drift 77/77 (73 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 46→47 for Ledger routes new registration); php -l clean on touched PHP; progress check ok.
 
-Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+Joint inspection at implementation submission: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px was still required at that point and the job became `claimed` with the implementation commit (implementation and evidence complete), technical state pending Planner review. That inspection was later completed and the job technically accepted in Pass 522 — see the Planner technical acceptance section below.
+
+## Planner technical acceptance (Pass 522, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** for the agreed Ledger-only scope, covering implementation 41d5bde0, Relay 08d664a7.
+
+Planner inspection evidence:
+- Inspected the same rendered preview at desktop and 375x812: at 375x812 page width is 375px with no horizontal overflow; Ledger fragment has no nested navigation or search, shows report heading, snapshot, movement breakdown, and empty state; scrolling the frame brings "No recent ledger movements" into view. At desktop the fragment also showed heading, snapshot, and empty state without nested chrome.
+- Worker contrast/parity, style, access, and probe/gate evidence accepted as reported in the evidence table above.
+
+Limitations preserved explicitly: the preview account has 0 Ledger rows, so **row-level rendering is unverified** (no row-level claim); **no standalone table contrast measurement** was possible because no table rendered in the empty state; unauthorized/unavailable-report cases were not directly exercised (shared-path construction only). Owner acceptance is not requested for this routine in-scope closeout.
