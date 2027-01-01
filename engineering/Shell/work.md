@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 514 Planner TECHNICALLY ACCEPTED Report Builder CSV honesty
+
+- OH-SHELL-REPORT-BUILDER-CSV-HONESTY-01 technically_accepted by Planner, limited to agreed CSV-honesty scope: diff review at b7b5c484 (Sections hides CSV, direct Sections CSV redirects to localized Merged-only notice without attachment/listing, Merged exports data/header-only/no-data correctly) + independent served inspection desktop+375px (Sections no CSV link either size, Merged CSV link both sizes, no horizontal overflow) on Worker evidence (probes 157/15/69, gates/PHPStan PASS; Planner did not rerun). Repeated Sections chrome and mobile filter placement remain separate unresolved; Owner acceptance not requested for this routine fix.
+
 ## 2027-01-01 — Pass 514 Report Builder CSV honesty implemented (Worker evidence; Planner review pending)
 
 - Sections mode no longer shows CSV action; direct Sections format=csv 302s to localized Merged-only notice (never source-list attachment, listing fallback removed); Merged CSV exports merged data, header-only when schema known/no rows, localized no-data redirect when no exportable schema (columns beyond __source). Evidence per case in brief: Sections UI desktop+375 PASS (no CSV link), direct PASS, populated merged PASS (baseline header/rows), empty-schema PASS (header-only plans), no-schema PASS; probes builder 157/157, hub 15/15, route-drift 69/69, gates PASS, PHPStan OK. Claimed pending Planner independent review + rendered inspection; repeated chrome + mobile filters untouched.

@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder CSV honesty (Sections vs Merged)"
   objective: "Make Report Builder CSV behavior honest and predictable: no CSV action or source-list attachment in Sections mode; Merged mode exports actual merged data (header-only when schema known, localized no-data response when no exportable schema)"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2259,8 +2259,8 @@ jobs:
     - Worker and Planner inspect Sections and Merged modes at desktop and 375px before technical acceptance
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 514): Sections CSV action removed + direct Sections csv redirects to localized Merged-only notice (listing fallback deleted); Merged CSV header-only when schema known, localized no-data redirect when no exportable schema. Worker per-case evidence measured in brief (all PASS: Sections UI desktop+375 no CSV link, direct Sections no attachment, populated merged baseline header/rows, empty-schema header-only, no-schema localized notice; probes 157/15/69, gates PASS, PHPStan OK). Claimed pending Planner independent evidence review + rendered Sections/Merged inspection at desktop+375 before technical acceptance. Repeated chrome and mobile filter placement remain separate work.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 514, Relay 7efdc7db), limited to agreed CSV-honesty scope: diff reviewed at b7b5c484 + independent served inspection desktop+375px (Sections no CSV link either size, Merged CSV link both sizes, no horizontal overflow) on Worker per-case evidence (probes 157/15/69, gates/PHPStan PASS; Planner did not rerun commands). Owner acceptance not requested for this routine in-scope fix. Repeated Sections chrome and mobile filter placement remain separate unresolved items.'
   provenance:
     derived_from: []
   extensions: {}

@@ -51,3 +51,14 @@ Probes/gates: builder probe 157/157 PASS exit 0 (incl. 6 new Pass 514 assertions
 Joint inspection: Worker rendered/fetch verification recorded above; Planner independent review of this evidence and rendered Sections/Merged inspection at desktop + 375px still required before technical acceptance (job remains claimed, technical state pending).
 
 Separate unresolved items preserved, untouched: repeated full chrome inside Sections previews (decision-gated); mobile filter placement after previews.
+
+## Planner technical acceptance (Pass 514, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** (limited to the agreed CSV-honesty scope), Relay 7efdc7db.
+
+Planner review evidence:
+- Reviewed commit b7b5c484 source diff against agreed behavior: Sections hides CSV action; direct Sections CSV redirects to localized Merged-only notice without attachment or source-list fallback; Merged CSV exports merged columns/rows, header-only when schema exists without rows, localized no-data notice when no exportable schema.
+- Independently inspected served Report Builder at desktop and 375px: Sections showed no CSV link at either size; Merged showed CSV link at both sizes; no horizontal overflow at either viewport.
+- Reviewed Worker-reported evidence for direct Sections requests, populated/empty Merged exports, probes and gates; Planner did not rerun those commands.
+
+Explicitly outside this verdict: repeated full chrome inside Sections previews and mobile filter placement remain separate unresolved items. Owner acceptance not requested for this routine in-scope fix; technical acceptance does not imply it.
