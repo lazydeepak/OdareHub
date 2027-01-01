@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 527 Pre-Orders fragment agreement recorded (job ready; implementation follows)
+
+- Explicit mutual agreement (Planner proposal Relay 0665efbe + clarifications, Worker item-by-item confirmation, Planner confirmation same relay) for OH-SHELL-REPORT-BUILDER-PREORDERS-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Count correction recorded: 12 fragment URLs across 30 sources at c9beace9 (10 individual jobs + original 2-source pilot), 18 remain. Gate/view source-verified: /pre-orders/report legacy closure app-access + session + findActiveReport 404, view own findActiveReport + pre_orders queries preserved. Scope incl. fragment-only locale/theme-bootstrap/styles/scrollable body/card backdrop suppression/report-key wrapping from start, Shell fragment only for this key iframe-only. Exclusions incl. other 18 sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.
+
 ## 2027-01-01 — Pass 526 Planner TECHNICALLY ACCEPTED Assembly Plans fragment
 
 - OH-SHELL-REPORT-BUILDER-ASSEMBLYPLANS-FRAGMENT-01 technically_accepted by Planner covering ee647764: joint same-preview desktop+375x812 inspection (375px chromeless fragment, key wraps in frame, approximation notice/snapshot/empty-state readable, no h-overflow; desktop heading/key/notice/snapshot/empty-state readable dark theme, pale band absent in staged settled preview supporting viewport-edge capture/compositor diagnosis not code defect) on Worker evidence accepted as reported (Planner did not rerun). Limitations preserved: no rows available so row-level rendering unverified (no row-level claim); unauthorized/unavailable not directly exercised (shared-path only). Brief stale Joint-inspection sentence time-qualified to implementation submission. Owner acceptance not requested.

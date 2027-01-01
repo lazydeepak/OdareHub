@@ -2227,6 +2227,57 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-SHELL-REPORT-BUILDER-PREORDERS-FRAGMENT-01
+  milestone: OH-SHELL-SURFACE
+  title: "Report Builder Pre-Orders chromeless fragment"
+  objective: "Remove nested application chrome from the Pre-Orders Sections preview while preserving the direct report and its existing behavior"
+  status: ready
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: "Planner-Worker mutual agreement Relay 0665efbe under Owner module-owned-fragment direction and standing in-project scoped authorization"
+    text: "Single-source extension only: Pre-Orders fragment route (/pre-orders/report/fragment legacy pattern) reusing existing app-access/active-report gate closure and same view/data path (view own findActiveReport + pre_orders queries preserved), view omits wrapper only for fragment response (registry styles, current_lang html lang, server fallback theme attributes, early bootstrap, scrollable body, card backdrop suppression, report-key wrapping), Shell fragment URL only for manufacturing.pre_orders.overview used only for Sections iframes; direct/View routes unchanged. Stop and return evidence if gate/availability/data/styles/theme/scrollability/key-wrapping cannot be preserved within this scope"
+    scope_in:
+    - apps/Manufacturing/modules/PreOrders/routes.php fragment route reusing existing gate closure
+    - apps/Manufacturing/modules/PreOrders/Views/report.php conditional wrapper + fragment styles/theme/scrollable body/report-key wrapping (pre_orders queries unchanged)
+    - apps/Shell/Services/ReportHubService.php fragment URL only for manufacturing.pre_orders.overview
+    - apps/Shell/Tests/probe_report_hub_builder.php focused regression assertions
+    scope_out:
+    - No other-source fragments, shared header/wrapper or Shell layout changes, new embed layer
+    - No Merged/CSV/provider changes, report data/approximation semantics, filters, permissions, database work, grants or deployment
+  acceptance:
+    criteria:
+    - Joint desktop+375px inspection: fragment chromeless, heading/snapshot and available rows or empty state reachable, report key readable within frame at 375px, no page-level horizontal overflow
+    - Fragment and direct report content, styles and theme match including stored light/dark/system preferences with contrast at least 4.5:1 where a table renders
+    - Direct route and gate unchanged; unauthenticated behavior matches; 503 availability behavior preserved by closure reuse
+    - Other sources and Merged/CSV behavior unchanged; relevant probes/gates pass
+    - Record unexercised row or access cases as limitations; joint inspection before technical acceptance
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - /Applications/ServBay/bin/php apps/Shell/Tests/probe_report_hub_builder.php
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-SHELL-REPORT-BUILDER-PREORDERS-FRAGMENT-01.md
+    history: docs/active/OH-SHELL-REPORT-BUILDER-PREORDERS-FRAGMENT-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Mutual agreement recorded before code (Relay 0665efbe); job ready, implementation follows in next commit and becomes claimed only when implementation+evidence complete. Single-source Pre-Orders only (12 fragment sources before this job, 18 remaining); other sources/shared wrappers/Merged/CSV untouched.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-SHELL-REPORT-BUILDER-QCPLANS-FRAGMENT-01
   milestone: OH-SHELL-SURFACE
   title: "Report Builder QC Plans chromeless fragment"
