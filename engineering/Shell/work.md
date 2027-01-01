@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 524 Assembly Entries fragment agreement recorded (job ready; implementation follows)
+
+- Explicit mutual agreement (Planner proposal Relay b2b71126 + clarifications, Worker item-by-item confirmation, Planner confirmation Relay 9acef2b5) for OH-SHELL-REPORT-BUILDER-ASSEMBLYENTRIES-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Gate/view clarification source-verified: $assemblyQueueReport closure applies only requireRouteAccess('/manufacturing/assembly-demand-queue'); view itself findActiveReport before queries - fragment reuses same closure/view path preserving access+unavailable behavior. Scope incl. fragment-only locale/theme-bootstrap/styles/scrollable body/report-key wrapping from start, Shell fragment only for this key iframe-only. Exclusions incl. other 21 sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.
+
 ## 2027-01-01 — Pass 523 Planner TECHNICALLY ACCEPTED Dispatch Entries fragment (incl. key-wrap + backdrop corrections)
 
 - OH-SHELL-REPORT-BUILDER-DISPATCH-FRAGMENT-01 technically_accepted by Planner covering a9699ca5+e43c73cd+5c893a25: same-preview desktop+375x812 inspection (desktop scrolled lower cards dark/readable no pale wash, fragment card backdrop none; 375px key wraps client==scroll 275, no h-overflow, empty-state text in view at bottom 651.9 within 688 frame; no nested nav/search) on Worker evidence accepted as reported. Limitations preserved: zero rows in preview so row-level rendering unverified and no standalone table contrast measurement (no table rendered); unauthorized/unavailable not directly exercised (shared-path only); direct backdrop unchanged per fragment-only diff+Worker evidence. Stale Joint-inspection sentences time-qualified to submission points. Owner acceptance not requested.

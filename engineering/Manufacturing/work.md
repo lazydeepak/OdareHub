@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 524 Assembly Entries fragment agreement recorded
+
+- Mutual agreement recorded before code for single-source Assembly Entries module-owned fragment (existing $assemblyQueueReport closure + same view/data path reused, conditional wrapper view with styles/theme/scrollable body/report-key wrapping, global query semantics unchanged). Job ready; implementation follows; claimed only after implementation+evidence complete.
+
 ## 2027-01-01 — Pass 523 correction: Dispatch fragment backdrop-filter disabled
 
 - Dispatch fragment head now disables .card backdrop-filter (standard + -webkit-, !important vs liquid-glass themed rule) in fragment branch only, eliminating connected-Chrome pale wash over lower cards after scroll while keeping dark colors/content/gates unchanged; direct report backdrop behavior retained. Evidence in Shell brief; claimed pending Planner re-inspection.

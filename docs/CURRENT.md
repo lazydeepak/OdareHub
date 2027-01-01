@@ -14,11 +14,11 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 74 · fully_accepted: 0 · claimed: 0 · verified: 0 · technically_accepted: 38 · active: 0 · ready: 0 · proposed: 30 · blocked: 3
+- Jobs: 75 · fully_accepted: 0 · claimed: 0 · verified: 0 · technically_accepted: 38 · active: 0 · ready: 1 · proposed: 30 · blocked: 3
 
 ## Promotable now (dependency-satisfied, documented order)
 
-- (none)
+- **OH-SHELL-REPORT-BUILDER-ASSEMBLYENTRIES-FRAGMENT-01** — Report Builder Assembly Entries chromeless fragment
 
 ## Blocked
 
@@ -70,7 +70,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 ## Milestones
 
 - **OH-AUTO1-FOUNDATION** (technically_accepted) — Disposable release/update foundation (OH-AUTO1)
-- **OH-SHELL-SURFACE** (active) — Shell operator surface and 2026-12-25 usability pass · fully accepted 0/25
+- **OH-SHELL-SURFACE** (active) — Shell operator surface and 2026-12-25 usability pass · fully accepted 0/26
 - **OH-IPM-LIFECYCLE** (active) — Manufacturing/IPM lifecycle implementation · fully accepted 0/4
 - **OH-LEADER-PLANNING-WORKSPACES** (active) — Interactive Manufacturing Leader Planning Workspaces (LP-R01–LP-R12, M1–M6) · fully accepted 0/4
 - **OH-ARCH-RESTRUCTURE** (proposed) — Architecture restructure convergence (Charter v1 strangler, P0-P7) · fully accepted 0/1
