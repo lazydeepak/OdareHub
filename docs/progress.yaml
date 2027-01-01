@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 515): filters aside moved before main in same form (unchanged block), explicit desktop grid placement main=1/filters=2 with <=860px reset. Worker evidence measured in brief (375px aside top 375 vs main 1179, no sideways scroll; desktop main left/filters right preserved; DOM focusable order filters-first both widths with desktop limitation recorded; print exclusion source-backed; summary-fit/labels/CSV regressions intact; probes 159/15/69, gates PASS, PHPStan OK). Claimed pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'Corrected after Planner review (Pass 515): desktop grid-row:1 added on main+filters (same row) with <=860px auto reset; Worker recheck desktop 1046px both tops 304 delta 0 main-left/filters-right, 375px unchanged filters-before-previews, probes 159/15/69 + gates PASS. Job remains claimed (status unchanged) pending Planner re-inspection of corrected preview at desktop+375 before technical acceptance. Desktop filters-first keyboard/reading order limitation as recorded.'
   provenance:
     derived_from: []
   extensions: {}

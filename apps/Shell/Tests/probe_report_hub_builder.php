@@ -260,7 +260,7 @@ $assert(str_contains($viewSource, "\$mode === 'merged' && \$csvUrl !== ''") && s
 $asidePos = strpos($viewSource, '<aside class="report-builder-filters">');
 $mainPos = strpos($viewSource, '<main class="report-builder-main');
 $assert($asidePos !== false && $mainPos !== false && $asidePos < $mainPos, 'Pass 515 filters aside precedes main in DOM (controls-first keyboard/AT order)');
-$assert(str_contains($css, 'min-width:0;grid-column:2') && str_contains($css, 'min-width:0;grid-column:1') && str_contains($css, '.report-builder-main,.report-builder-filters{grid-column:auto}'), 'Pass 515 desktop grid placement main-left/filters-right with narrow-screen reset');
+$assert(str_contains($css, 'min-width:0;grid-column:2;grid-row:1') && str_contains($css, 'min-width:0;grid-column:1;grid-row:1') && str_contains($css, '.report-builder-main,.report-builder-filters{grid-column:auto;grid-row:auto}'), 'Pass 515 desktop grid placement main-left/filters-right same row (grid-row:1) with narrow-screen reset');
 foreach (['en', 'ja', 'ne'] as $locale) {
     $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
     $assert(

@@ -47,3 +47,16 @@ Implementation shape: aside block moved unchanged before `<main>` inside the sam
 Probes/gates: builder probe 159/159 PASS exit 0 (incl. 2 new Pass 515 assertions: aside-before-main DOM order, grid placement + narrow reset); hub probe 15/15; route-drift 69/69; shell-CSS-ownership + operator-confinement gates PASS; PHPStan `[OK]` exit 0; progress check ok.
 
 Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance (job remains claimed, technical state pending).
+
+## Correction after Planner review (grid-row placement)
+
+Planner inspection of the first implementation (fresh served preview, 1414x770 desktop / 375x812): at 375px filters correctly precede previews with no horizontal overflow, but at desktop the filters (top y=304) and main content (top y=1066) landed on different grid rows because explicit `grid-column` alone placed the DOM-first aside at row 1/col 2 and auto-placement put main on row 2. Desktop layout was therefore not preserved and acceptance was declined; job remained claimed.
+
+Bounded correction (this commit, CSS only): both `.report-builder-main` and `.report-builder-filters` now carry explicit `grid-row:1` on desktop (main col 1, filters col 2), and the existing <=860px reset now clears both `grid-column` and `grid-row` to `auto` so narrow-screen order stays filters-before-main. DOM order, form, print CSS and exclusions unchanged. Probe placement assertion updated to require `grid-row:1` both + reset.
+
+Worker recheck (served demo, account `admin`):
+- Desktop 1046x816: main top 304 left 116 width 613; filters top 304 left 745 width 260 right 1005 — same row (top delta 0), main left / filters right preserved; DOM focusable order filters-first; 30 capability badges; Sections CSV link absent; no document overflow. PASS (Planner 1414px re-inspection still required).
+- 375px (same-origin iframe emulation, innerWidth 371): aside top 375, main top 1179, filters before previews; filters-first DOM order; summary-fit regression holds (panel right 342 == parent, ellipsis inside card); 30 badges; no CSV link in Sections; no document overflow. PASS (unchanged).
+- Probes/gates rerun: builder 159/159 incl. updated placement assertion, hub 15/15, route-drift 69/69, CSS-ownership + operator-confinement PASS, progress check ok.
+
+Status unchanged: job remains claimed, technical acceptance pending Planner re-inspection of the corrected preview.

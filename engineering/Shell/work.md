@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 515 correction: desktop grid-row placement for Report Builder filters/main
+
+- Planner inspection found first implementation put desktop filters/main on different rows (1414px: filters y304, main y1066) despite correct 375px behavior; acceptance declined, job stays claimed. Correction CSS-only: grid-row:1 on both main (col1) and filters (col2) desktop, grid-column/row auto reset at <=860px; probe assertion updated. Recheck: desktop 1046px both tops 304 (delta 0), main left116/filters right745, DOM filters-first; 375px unchanged (aside 375 before main 1179, summary-fit/badges/CSV intact, no overflow); probes 159/15/69 + gates PASS. Pending Planner re-inspection; no status/verdict change.
+
 ## 2027-01-01 — Pass 515 Report Builder mobile filters implemented (Worker evidence; Planner inspection pending)
 
 - Filters aside moved unchanged before main in same form (DOM/keyboard/AT controls-first; no duplicated controls/JS); desktop visual preserved via explicit grid-column main=1/filters=2 with <=860px auto reset; published asset updated. Evidence in brief: 375px aside top 375 vs main 1179 (filters before previews, no sideways scroll), desktop main left 116/filters right 745w260, DOM focusable order filters-first both widths (recorded limitation: desktop keyboard now meets filter rail before main actions/iframe contents), print exclusion source-verified, summary-fit/labels/CSV regressions intact; probes 159/15/69, gates PASS, PHPStan OK. Claimed pending Planner same-preview inspection.
