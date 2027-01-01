@@ -2971,6 +2971,11 @@ resolved_owner_decisions:
   recorded_at: "2026-12-30"
   scope: "Root AGENTS.md Planner-Worker lifecycle: ground-truth selection, explicit agreement before implementation (read-only may precede), scope-change stop/re-agree, Worker criterion evidence + independent Planner inspection incl joint rendered UI/UX audit for user-facing work (no complete visual claim or Owner review without usable Planner preview), Owner review package only after joint verification, never infer Owner acceptance. Worker Guide cross-reference only; one-active-assignment and Git/standing-authorization wording unchanged."
   execution_record: "AGENTS.md Planner-Worker agreement section; docs/active/OH-MFG-INVENTORY-MUTATION-01.md Pass 505 (UI-audit gap inventory, statuses unchanged)"
+- id: OWNER-DEC-20270101-BUILDER-FRAGMENTS-PILOT
+  statement: "Owner selected module-owned chromeless report fragments as the direction for Sections-mode previews, starting with a Production Plans + Materials pilot, explicitly without changing the shared header or wrapper rules (Pass 513 follow-up, Relay 9f8690a7)"
+  recorded_at: "2027-01-01"
+  scope: "Product/architecture direction only - NOT blanket implementation authorization. A bounded Planner-Worker implementation agreement and canonical job record are still required before any code changes. No shared-header/per-view chrome suppression, no registered embed layer under this direction"
+  execution_record: "Source review in Pass 515 follow-up reply (ProductionPlans + MaterialManagement routes/controllers/views traced read-only); implementation job to be recorded only after Planner agreement"
 - id: OWNER-INST-20261230-PW-DELTA508
   statement: "Planner-Worker rule delta (Pass 508): distinguish standing permission, specific authorization, technical agreement and project decision; check scope, exclusions, conditions, validity and recipient role in the canonical register before acting - agreement does not grant authority"
   recorded_at: "2026-12-30"
