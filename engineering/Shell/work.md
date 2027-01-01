@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 519 Production Entries fragment agreement recorded (job ready; implementation follows)
+
+- Explicit Planner-Worker mutual agreement (Planner proposal Relay 6b2d3b2e + Worker item-by-item confirmation + Planner confirmation Relay 57cc3b27) for OH-SHELL-REPORT-BUILDER-PRODUCTIONENTRIES-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Decision basis honestly recorded: rendered impact indistinguishable from QC Entries (no usage claim); Production Entries chosen as smaller slice with gate matching established pattern. Scope: fragment route reusing existing app-access/active-report gate + controller monitoring admission path, conditional-wrapper view (registry styles, current_lang), org form to fragment, Shell fragment only for this key iframe-only. Exclusions incl. other sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.
+
 ## 2027-01-01 — Pass 518 Planner TECHNICALLY ACCEPTED Production Queue fragment (deviation preserved)
 
 - OH-SHELL-REPORT-BUILDER-PRODUCTIONQUEUE-FRAGMENT-01 technically_accepted by Planner for the measured bounded outcome: diff reviewed + same-preview desktop/375px inspection (fragment chromeless, heading/org control visible, no overflow; expected Select-an-organization empty state). Limitations: queue rows not visually inspected (no org selected, no row-level claim); unauthorized case untested/shared-path only. Process deviation explicit: no pre-code Planner-Worker agreement existed; verdict does not backdate/erase it. Owner scoped authorization + delivered evidence support acceptance; not Owner acceptance.
