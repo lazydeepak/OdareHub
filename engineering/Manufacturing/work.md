@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 520 Coverage fragment agreement recorded
+
+- Mutual agreement recorded before code for single-source Coverage module-owned fragment (existing gate/view-query path reused, conditional wrapper view, global-pool semantics unchanged, no org scoping added). Job ready; implementation follows; claimed only after implementation+evidence complete.
+
 ## 2027-01-01 — Pass 519 Production Entries report fragment implemented
 
 - Fragment route added reusing existing app-access + active-report gate and controller monitoring admission/data path; fragment variant threaded through ProductionEntriesController::report($view,$fragment) to view, which omits admin wrapper only in fragment mode (registry styles, current_lang html lang) and posts org form to fragment route. Direct full report unchanged. Shell Builder consumes fragment only for this source in Sections iframes. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-PRODUCTIONENTRIES-FRAGMENT-01 (desktop+375 chromeless, style parity 34/34, unauth parity; rows unverified no-org state, unauthorized by shared-path construction); claimed pending Planner inspection.

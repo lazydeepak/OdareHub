@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 520 Coverage fragment agreement recorded (job ready; implementation follows)
+
+- Explicit Planner-Worker mutual agreement (Planner proposal Relay cb466138 + Worker item-by-item confirmation + Planner confirmation Relay bd76c84b) for OH-SHELL-REPORT-BUILDER-COVERAGE-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Basis recorded honestly: measured visible content (snapshot + 9 rows desktop/375) and smaller 2-file delta vs QC empty state; no usage-frequency claim. Scope: fragment route reusing existing app-access/active-report gate, conditional-wrapper view (registry styles, current_lang), global-pool query/data semantics preserved exactly (no org scoping added), Shell fragment only for this key iframe-only. Exclusions incl. other sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.
+
 ## 2027-01-01 — Pass 519 Planner TECHNICALLY ACCEPTED Production Entries fragment
 
 - OH-SHELL-REPORT-BUILDER-PRODUCTIONENTRIES-FRAGMENT-01 technically_accepted by Planner covering PE implementation b9fe8d6e: diff reviewed + same-preview desktop/375px inspection (fragment chromeless, heading/controls visible, no overflow, 375px filters before preview, form action fragment) on Worker evidence as reported. Limitations preserved: no organization selected so rows unverified (no row-level claim); unauthorized parity by shared-path construction only, not directly exercised. Stale Joint-inspection sentence time-qualified to implementation submission. Owner acceptance not requested; single-source scope only.

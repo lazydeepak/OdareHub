@@ -2227,6 +2227,56 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-SHELL-REPORT-BUILDER-COVERAGE-FRAGMENT-01
+  milestone: OH-SHELL-SURFACE
+  title: "Report Builder Coverage chromeless fragment"
+  objective: "Remove nested application chrome from the Coverage Sections preview with a module-owned fragment, preserving the direct full report route and all other behavior"
+  status: ready
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: "Planner-Worker mutual agreement Relays cb466138 + bd76c84b under Owner module-owned-fragment direction and standing in-project scoped authorization"
+    text: "Single-source extension only: Coverage fragment route reusing existing app-access/active-report gate, view omits wrapper only for fragment response (registry styles, current_lang html lang), Shell fragment URL only for manufacturing.coverage.overview used only for Sections iframes; direct/View routes unchanged; global-pool query/data semantics preserved exactly with no organization scoping added. Stop and return evidence if gate/query-data/styles cannot be preserved within this scope"
+    scope_in:
+    - apps/Manufacturing/modules/Coverage/routes.php fragment route reusing existing gate closure
+    - apps/Manufacturing/modules/Coverage/Views/report.php conditional wrapper + fragment styles (global-pool queries unchanged)
+    - apps/Shell/Services/ReportHubService.php fragment URL only for manufacturing.coverage.overview
+    - apps/Shell/Tests/probe_report_hub_builder.php focused regression assertions
+    scope_out:
+    - No other-source fragments, shared header/wrapper changes, new embed layer
+    - No Merged/CSV/provider changes, filter/data/permission semantics, organization scoping additions, database work, grants or deployment
+  acceptance:
+    criteria:
+    - Desktop+375px Coverage frame has no nested banner/navigation/search; heading/snapshot/table content visible without horizontal overflow; fragment content compared with direct report
+    - Direct full report remains wrapped and gated; style parity and unauthenticated parity verified
+    - Other sources, Merged mode and CSV unchanged
+    - Relevant probes/gates pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; limits recorded honestly
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - /Applications/ServBay/bin/php apps/Shell/Tests/probe_report_hub_builder.php
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-SHELL-REPORT-BUILDER-COVERAGE-FRAGMENT-01.md
+    history: docs/active/OH-SHELL-REPORT-BUILDER-COVERAGE-FRAGMENT-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Mutual agreement recorded before code (Relays cb466138 + bd76c84b); job ready, implementation follows in next commit and becomes claimed only when implementation+evidence complete. Single-source Coverage only; other sources/shared wrappers/Merged/CSV untouched.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-SHELL-REPORT-BUILDER-PRODUCTIONENTRIES-FRAGMENT-01
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Production Entries chromeless fragment"
