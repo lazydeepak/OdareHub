@@ -43,7 +43,7 @@ Worker evidence (implementation commit after agreement record `44e47541`; served
 
 Probes/gates: builder probe 168/168 PASS exit 0 (incl. 2 new Pass 518 assertions); hub probe 15/15; route-drift 73/73 (69 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 4→5 for ProductionQueue routes new registration); php -l clean on touched PHP; progress check ok.
 
-Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+Joint inspection at implementation submission: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px was still required at that point and the job became `claimed` with the implementation commit (implementation and evidence complete), technical state pending Planner review. That inspection was later completed and the job technically accepted in Pass 518 — see the Planner inspection-after-implementation limitation note and the Planner technical acceptance section below.
 
 ## Planner inspection after implementation (Pass 518 limitation)
 
