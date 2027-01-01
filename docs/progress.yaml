@@ -2227,6 +2227,58 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01
+  milestone: OH-SHELL-SURFACE
+  title: "Report Builder Daily Orders chromeless fragment"
+  objective: "Remove duplicated application chrome from the Daily Orders Sections preview via a module-owned fragment, keeping direct full-report page and all other Builder sources unchanged"
+  status: proposed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: OWNER-DEC-20270101-BUILDER-DAILYORDERS-FRAGMENT (Planner-reported, pending Planner confirmation of supersession over in-session Stay-idle answer)
+    text: "Single-source extension only under recorded direction: module-owned Daily Orders fragment route reusing existing gate/data path, view omits wrapper only for fragment response, org form resubmits to fragment, Shell fragment URL only for manufacturing.daily_orders.overview used only for Sections iframe; direct/View routes unchanged. NOT implementation authorization until Planner confirms recorded direction/scope"
+    scope_in:
+    - apps/Manufacturing/modules/DailyOrders/routes.php fragment route reusing existing gate closure
+    - apps/Manufacturing/modules/DailyOrders/Controllers/DailyOrdersController.php report fragment variant (data/admission unchanged)
+    - apps/Manufacturing/modules/DailyOrders/Views/report.php conditional wrapper + fragment form action + fragment styles
+    - apps/Shell/Services/ReportHubService.php fragment URL only for manufacturing.daily_orders.overview
+    - apps/Shell/Views/reports/build.php iframe fragment preference already generic (no change expected beyond mapping)
+    scope_out:
+    - No other-source fragments, shared header/wrapper changes, new embed layer
+    - No provider or data/filter/permission changes, database work, grants or deployment
+  acceptance:
+    criteria:
+    - Desktop+375px Daily Orders frame has no nested banner/sidebar/search; heading, organization control, filters and report content visible without horizontal overflow
+    - Organization form submission stays on fragment route preserving current behavior
+    - Direct full-report navigation retains full chrome and existing access gate
+    - Other 27 source routes, Merged mode and CSV unchanged
+    - Relevant Builder/Daily Orders/route/gate probes pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; non-exercisable access cases recorded as limitations
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - /Applications/ServBay/bin/php apps/Shell/Tests/probe_report_hub_builder.php
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01.md
+    history: docs/active/OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Recorded proposed pending Planner confirmation: Planner-reported Owner go-ahead (Relay 383f3bf1) must be confirmed to supersede the in-session Stay-idle Owner answer before any implementation agreement/code. No code changed.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-SHELL-REPORT-BUILDER-FRAGMENTS-PILOT-01
   milestone: OH-SHELL-SURFACE
   title: "Report Builder chromeless fragments pilot (Production Plans + Materials)"
@@ -3037,6 +3089,11 @@ resolved_owner_decisions:
   recorded_at: "2027-01-01"
   scope: "Product/architecture direction only - NOT blanket implementation authorization. A bounded Planner-Worker implementation agreement and canonical job record are still required before any code changes. No shared-header/per-view chrome suppression, no registered embed layer under this direction"
   execution_record: "Source review in Pass 515 follow-up reply (ProductionPlans + MaterialManagement routes/controllers/views traced read-only); implementation job to be recorded only after Planner agreement"
+- id: OWNER-DEC-20270101-BUILDER-DAILYORDERS-FRAGMENT
+  statement: "Planner-reported Owner go-ahead (Relay 383f3bf1, 2027-01-01) interpreted as direction to proceed with the single-source Daily Orders fragment extension only; does not authorize fragments for the other 27 sources or shared-wrapper changes"
+  recorded_at: "2027-01-01"
+  scope: "Direction record only, pending Planner confirmation: in this Worker session the Owner had just explicitly chosen Stay idle/no extension via framed question before the Planner confirmed queue idle, so supersession must be confirmed by Planner before treating this as implementation authority. Bounded scope recorded in OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01 brief"
+  execution_record: "docs/active/OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01.md (proposed scope); no code changes under this record alone"
 - id: OWNER-INST-20261230-PW-DELTA508
   statement: "Planner-Worker rule delta (Pass 508): distinguish standing permission, specific authorization, technical agreement and project decision; check scope, exclusions, conditions, validity and recipient role in the canonical register before acting - agreement does not grant authority"
   recorded_at: "2026-12-30"

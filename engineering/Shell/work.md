@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 517 Daily Orders fragment direction recorded (pending Planner confirmation, no implementation)
+
+- OWNER-DEC-20270101-BUILDER-DAILYORDERS-FRAGMENT recorded as Planner-reported Owner go-ahead (Relay 383f3bf1) for a single-source Daily Orders fragment extension only; material context: in-session Owner answer immediately before was Stay idle, so this record awaits Planner confirmation that the relayed go-ahead supersedes it and is not implementation authorization by itself. Job OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01 recorded proposed (ID verified unique) with bounded scope (module fragment reusing gate/data path, org form to fragment, Shell mapping fragment only for this key, direct/View unchanged, other 27 unchanged). No code changed.
+
 ## 2027-01-01 — Pass 516 Planner TECHNICALLY ACCEPTED Report Builder fragments pilot (+ language correction)
 
 - OH-SHELL-REPORT-BUILDER-FRAGMENTS-PILOT-01 technically_accepted by Planner covering 88265b98 + lang correction 6bea6d33: independent served inspection desktop+375px (both pilot frames on fragment routes, headings without nested nav/search chrome, lang=en via current_lang(), Plans form targets fragment, 375px no overflow in document or frames, Materials content visible) on Worker evidence accepted as reported incl. style parity 34/34 and probes/gates (Planner did not rerun). Limitation preserved: unauthorized/unavailable-report parity not directly exercised (shared-path construction only). Owner acceptance not requested for this routine closeout.
