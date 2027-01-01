@@ -48,7 +48,7 @@ Worker evidence (implementation commit after agreement record `c7c06664`; served
 
 Probes/gates: builder probe 180/180 PASS exit 0 (incl. 2 new Pass 523 assertions; Pass 517 sample source moved to QC Entries, still fragment-less); hub probe 15/15; route-drift 78/78 (74 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 30→31 for DispatchEntries routes new registration); php -l clean on touched PHP; progress check ok.
 
-Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+Joint inspection at implementation submission: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px was still required at that point and the job became `claimed` with the implementation commit (implementation and evidence complete), technical state pending Planner review. That inspection and later correction re-inspections were completed and the job technically accepted in Pass 523 — see the final Planner technical acceptance section below.
 
 ## Correction after Planner review (report-key clipping at 375px)
 
@@ -84,4 +84,14 @@ Worker recheck (served demo, connected Chrome `report-builder-pass513` + account
 - Direct report unchanged: computed card `backdropFilter: blur(24px) saturate(1.6)` retained, banner present. PASS.
 - Probes: builder 180/180 incl. updated backdrop assertion; hub 15/15 and route-drift 78/78 rerun at implementation stage; progress check ok.
 
-Joint inspection: Worker rendered recheck recorded above; Planner same-preview re-inspection at desktop + 375px still required before technical acceptance. Job remains `claimed`, technical state pending.
+Joint inspection at backdrop-correction submission: Worker rendered recheck recorded above; Planner same-preview re-inspection at desktop + 375px was still required at that point and the job remained `claimed`, technical state pending. That re-inspection was later completed and the job technically accepted in Pass 523 — see the final Planner technical acceptance section below.
+
+## Planner technical acceptance (Pass 523, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** for the agreed single-source Dispatch scope, covering implementation a9699ca5, report-key correction e43c73cd, and backdrop correction 5c893a25, Relay a450c294.
+
+Planner inspection evidence:
+- Inspected the corrected preview at desktop and 375x812. Desktop: scrolled lower cards stayed dark and readable with no pale wash; computed fragment card backdrop is `none`. 375x812: report key wraps fully (`clientWidth == scrollWidth == 275`), page has no horizontal overflow, and scrolling brings the empty-state text into view (bottom 651.9px within the 688px frame viewport); fragment has no nested navigation or search.
+- Worker evidence for remaining checks (theme parity incl. contrast where tables render, style parity, access parity, probes/gates) accepted as reported; direct report backdrop behavior unchanged per the fragment-only diff and Worker evidence.
+
+Limitations preserved explicitly: this preview has **zero rows**, so row-level rendering is unverified and **no table contrast measurement was possible** (no table rendered); unauthorized/unavailable access was not directly exercised (shared-path construction only). Owner acceptance is not requested for this routine in-scope closeout.

@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Dispatch Entries chromeless fragment"
   objective: "Remove nested application chrome from the Dispatch Entries Sections preview through a module-owned fragment, preserving the direct report and its existing behavior"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2258,8 +2258,8 @@ jobs:
     - Relevant probes/gates pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; non-exercisable access cases recorded as limitations
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2273,7 +2273,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Backdrop correction implemented (Pass 523): Dispatch fragment head disables .card backdrop-filter (standard+prefixed, !important vs liquid-glass themed rule); dark colors/content/gates/direct report unchanged, other fragments untouched. Worker recheck in brief (connected-Chrome desktop scrolled cards uniformly dark/no wash with computed backdrop none; 375px key wraps + snapshot + no overflow; direct computed blur retained; builder probe 180/180, hub 15/15, drift 78/78). Claimed pending Planner same-preview desktop+375 re-inspection before technical acceptance.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 523, Relay a450c294) covering a9699ca5+e43c73cd+5c893a25: same-preview desktop+375x812 inspection (desktop scrolled lower cards dark/readable no pale wash, fragment backdrop none; 375px key wraps client==scroll 275, no h-overflow, empty-state text in view bottom 651.9 within 688 frame) on Worker evidence accepted as reported. Limitations preserved: zero rows in preview so row-level rendering unverified and no standalone table contrast measurement (no table rendered); unauthorized/unavailable not directly exercised (shared-path only); direct backdrop unchanged per fragment-only diff+Worker evidence. Owner acceptance not requested for this routine in-scope closeout.'
   provenance:
     derived_from: []
   extensions: {}

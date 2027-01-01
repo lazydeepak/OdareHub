@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 523 Planner TECHNICALLY ACCEPTED Dispatch Entries fragment (incl. key-wrap + backdrop corrections)
+
+- OH-SHELL-REPORT-BUILDER-DISPATCH-FRAGMENT-01 technically_accepted by Planner covering a9699ca5+e43c73cd+5c893a25: same-preview desktop+375x812 inspection (desktop scrolled lower cards dark/readable no pale wash, fragment card backdrop none; 375px key wraps client==scroll 275, no h-overflow, empty-state text in view at bottom 651.9 within 688 frame; no nested nav/search) on Worker evidence accepted as reported. Limitations preserved: zero rows in preview so row-level rendering unverified and no standalone table contrast measurement (no table rendered); unauthorized/unavailable not directly exercised (shared-path only); direct backdrop unchanged per fragment-only diff+Worker evidence. Stale Joint-inspection sentences time-qualified to submission points. Owner acceptance not requested.
+
 ## 2027-01-01 — Pass 523 backdrop correction implemented (Worker evidence; Planner re-inspection pending)
 
 - Fragment-head .card backdrop-filter disabled (standard+prefixed, !important to beat liquid-glass themed rule specificity) in Dispatch fragment view only; dark colors/content/routes/gates/direct report unchanged, other fragments untouched. Connected-Chrome recheck in brief: desktop scrolled cards uniformly dark/no wash (computed backdrop none), 375px key wraps + snapshot + no overflow, direct computed blur retained; builder probe 180/180. Claimed pending Planner same-preview re-inspection.
