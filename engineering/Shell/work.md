@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 513 Report Builder merge-capability labels job recorded (implementation follows)
+
+- OH-SHELL-REPORT-BUILDER-MERGE-CAPABILITY-LABELS-01 recorded in register before code (Planner-Worker agreement Relay 12c31d20, Worker confirmed exact proposal): label all 30 Builder sources merged-table-capable vs sections-only derived from ReportMergeService::providerKeys() (9), localized, no row guarantee implied. Preserve order/defaults/selection/output/notices. Exclusions: providers, grouping/reordering, iframe/shared-wrapper (repeated chrome separate), mobile filter relocation, CSV/presets, Designer/E1, DB. Joint desktop+375 inspection required before technical acceptance.
+
 ## 2026-12-30 — Pass 512 Planner TECHNICALLY ACCEPTED Report Builder summary-fit
 
 - OH-SHELL-REPORT-BUILDER-SUMMARY-FIT-01 technically_accepted by Planner after same-preview desktop+375px inspection (desktop both names visible/panel in parent; 375px panel right == parent, ellipsis inside card, scrollWidth == clientWidth, controls reachable) on Worker evidence (probes 145/15/69, gates PASS; Planner reviewed records, did not rerun). Verdict limited to summary-fit: repeated iframe chrome remains open separate candidate (no shared-header change authorized), sections CSV separate. Owner acceptance pending separately.

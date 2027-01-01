@@ -2227,6 +2227,57 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-SHELL-REPORT-BUILDER-MERGE-CAPABILITY-LABELS-01
+  milestone: OH-SHELL-SURFACE
+  title: "Report Builder source merged-capability labels"
+  objective: "Show beside each Report Builder source whether it has a merged-table provider or remains a separate section in Merged table mode, making source combinations predictable before Apply"
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: Planner-Worker agreement Relay 12c31d20 (2027-01-01), Worker confirmed exact proposal
+    text: "Shell-only presentation slice derived from existing ReportMergeService::providerKeys() (9); no provider registration duplication or change; localized capability labels beside all 30 sources without implying guaranteed rows; preserve order/defaults/selection/output/notices; joint rendered inspection before technical acceptance"
+    scope_in:
+    - apps/Shell/Views/reports/build.php sources panel capability labels
+    - Localized builder capability strings (en/ja/ne)
+    - Shell builder CSS for capability label presentation + published asset
+    - apps/Shell/Tests/probe_report_hub_builder.php focused assertions (9 merged / 21 sections-only)
+    scope_out:
+    - No provider expansion, grouping/reordering, iframe/shared-wrapper changes (repeated chrome separate)
+    - No mobile filter relocation, CSV/preset changes, Designer/E1, database, grants, migrations or deployment
+  acceptance:
+    criteria:
+    - Correct capability labels for all 30 sources (9 provider-backed merged-table, 21 sections-only), derived from providerKeys() without duplication
+    - Labels readable/accessible at desktop and 375px; no page-wide horizontal overflow; labels do not imply guaranteed rows
+    - Defaults unchanged; applying default pair in Merged table mode preserves existing output, notices preserved
+    - Relevant Report Builder probes and architecture gates pass
+    - Worker and Planner inspect same rendered preview at desktop and 375px, separate observations recorded before technical acceptance
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - /Applications/ServBay/bin/php apps/Shell/Tests/probe_report_hub_builder.php
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-SHELL-REPORT-BUILDER-MERGE-CAPABILITY-LABELS-01.md
+    history: docs/active/OH-SHELL-REPORT-BUILDER-MERGE-CAPABILITY-LABELS-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Agreement recorded before code (Relay 12c31d20); implementation follows in next commit. Does not resolve repeated Sections chrome or sections-mode CSV (separate unresolved items). Joint preview inspection pending after implementation.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-SHELL-REPORT-BUILDER-SUMMARY-FIT-01
   milestone: OH-SHELL-SURFACE
   title: "Report Builder selected-source summary fit at 375px"
