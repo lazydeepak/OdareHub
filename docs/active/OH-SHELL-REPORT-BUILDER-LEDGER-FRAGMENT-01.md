@@ -34,4 +34,19 @@ If the existing gate, data path, styles, theme behavior, or scrollability cannot
 
 ## Evidence
 
-Pending implementation (job `ready` at agreement; becomes `claimed` only when implementation and evidence are complete, before Planner review).
+Worker evidence (implementation commit after agreement record `4306c8cd`; served demo `odarehub.local.com`, account username `admin`). Per criterion — expected, actual, verdict:
+
+| Criterion | Expected | Actual | Verdict |
+|---|---|---|---|
+| Desktop pilot frame chromeless + usable | No nested banner/sidebar/search; heading/snapshot or empty state visible and scrollable | Sections iframe src = `/apps/manufacturing/ledger/report/fragment` (View link remains full route); frame: banner false, navs 0, search false, heading "Ledger Report", 30-Day Snapshot present with "No recent ledger movements" empty state, 0 rows; html scrollHeight 762 > clientHeight 692, overflowY auto (scrollable) | PASS (rows limitation noted) |
+| 375px pilot frame | Same, no sideways scroll | Builder (iframe emulation innerWidth 371): aside top 346 before main 1150, no document overflow; Ledger frame banner false, navs 0, search false, heading/snapshot/empty state present, 0 rows; html scrollHeight 954 > clientHeight 688 scrollable | PASS (rows limitation noted) |
+| Theme parity (stored prefs) | Fragment matches direct for light/dark/system; readable contrast | Per stored preference (`light-liquid-glass`, `dark-liquid-glass`, `system-liquid-glass` set in this browser, removed afterwards): fragment dataset (theme/mode/color-style/preference/scheme) **identical to direct** in every case (system resolves dark in this browser on both pages); computed colors identical where measurable (dark default: body/card text rgb(237,244,255) both pages; no table element rendered in empty state on either page, so table-bg contrast is established by exact computed-color parity with the direct report rather than a standalone ratio) | PASS |
+| Direct full route unchanged | Full chrome + existing gate | Direct fetch: banner true, 34 stylesheets — unchanged | PASS |
+| Stylesheet parity | Fragment readable without chrome | Fragment head: server fallback theme attrs (header derivation) + early bootstrap before registry styles + `ipm-logo.css` + scrollable-body override; measured vs full: 34/34 hrefs, 0 missing/0 extra; `?lang=ja` → lang="ja", `?lang=en` restores en | PASS |
+| Unauthenticated parity | Fragment matches full route | curl no-cookie: both full and fragment → 302 `/login` | PASS |
+| Unauthorized / unavailable-report | Match full route | Not directly exercised with an unauthorized account; parity by construction — fragment reuses identical app-access/active-report gate closure and unchanged view ledger queries (global-pool semantics preserved, no org scoping added). Recorded limitation | PASS by shared-path construction (limitation noted) |
+| Other sources + Merged/CSV unchanged | No behavior change | Only Ledger ROUTES entry gained `fragment`; Sections CSV absence, badges (30), summary-fit and filters-first intact at 375px | PASS |
+
+Probes/gates: builder probe 178/178 PASS exit 0 (incl. 2 new Pass 522 assertions); hub probe 15/15; route-drift 77/77 (73 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 46→47 for Ledger routes new registration); php -l clean on touched PHP; progress check ok.
+
+Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.

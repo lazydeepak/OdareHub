@@ -266,7 +266,7 @@ $rebuildLedger = function () {
 $router->post('/apps/manufacturing/ledger/rebuild', $rebuildLedger);
 $router->post('/ledger/rebuild', $rebuildLedger); // compatibility alias for existing forms; canonical route above
 
-$renderLedgerReport = function() use ($view) {
+$renderLedgerReport = function(bool $fragment = false) use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.ledger.overview');
@@ -275,10 +275,13 @@ $renderLedgerReport = function() use ($view) {
         echo t('common.report_unavailable');
         return null;
     }
-    $view->render('Ledger::report.php', ['report' => $report]);
+    $view->render('Ledger::report.php', ['report' => $report, 'fragment' => $fragment]);
     return null;
 };
 $router->get('/apps/manufacturing/ledger/report', $renderLedgerReport);
+$router->get('/apps/manufacturing/ledger/report/fragment', function () use ($renderLedgerReport) {
+    return $renderLedgerReport(true);
+});
 $router->get('/ledger/report', function() { // compatibility alias redirect to canonical
     $query = $_SERVER['QUERY_STRING'] ?? '';
     $target = '/apps/manufacturing/ledger/report' . ($query !== '' ? ('?' . $query) : '');

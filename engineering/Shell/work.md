@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 522 Ledger fragment implemented (Worker evidence; Planner inspection pending)
+
+- Single-source extension under confirmed mutual agreement: Ledger fragment reusing existing app-access/active-report gate + same view ledger-query path (global-pool semantics preserved, no org scoping added), conditional-wrapper view with registry styles + server fallback theme attrs + early bootstrap + scrollable body from start; Shell fragment only for manufacturing.ledger.overview iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Evidence in brief: desktop+375 frame chromeless (snapshot/empty state, 0 rows rows limitation noted), theme stored light/dark/system parity with direct, style parity 34/34, locale ja/en, unauth curl parity 302 x2 (unauthorized by shared-path construction, limitation recorded); probes 178/15/77, gates PASS, PHPStan OK (baseline router 46->47). Claimed (implementation+evidence complete) pending Planner same-preview inspection.
+
 ## 2027-01-01 — Pass 522 Ledger fragment agreement recorded (job ready; implementation follows)
 
 - Explicit mutual agreement (Planner proposal Relay 915a9bca + Worker item-by-item confirmation + Planner confirmation Relay 128f8a57) for OH-SHELL-REPORT-BUILDER-LEDGER-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Basis honestly recorded: smaller two-file delta at equal measured chrome burden; usage unmeasured/not claimed. Scope: fragment route reusing existing app-access/active-report gate + same view/data path, conditional wrapper with registry styles + current_lang + server fallback theme attrs + early bootstrap + scrollable body from start, Shell fragment only for this key iframe-only. Exclusions incl. other 22 sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.
