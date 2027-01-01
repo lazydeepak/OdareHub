@@ -49,4 +49,14 @@ Worker evidence (implementation commit after agreement record `f273dd0c`; served
 
 Probes/gates: builder probe 188/188 PASS exit 0 (incl. 2 new Pass 527 assertions); hub probe 15/15; route-drift 82/82 (78 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 10→11 for PreOrders routes new registration); php -l clean on touched PHP; progress check ok.
 
-Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+Joint inspection at implementation submission: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px was still required at that point and the job became `claimed` with the implementation commit (implementation and evidence complete), technical state pending Planner review. That inspection was later completed and the job technically accepted in Pass 527 — see the Planner technical acceptance section below.
+
+## Planner technical acceptance (Pass 527, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted**, covering implementation fc79e069, limited to the agreed Pre-Orders-only scope, Relay 0b6f2ce4.
+
+Planner joint inspection evidence:
+- Desktop 1414x770 and 375x812 rendered preview inspected: both views show Pre-Orders report without nested application chrome; at 375px complete report key wraps inside frame (`clientWidth == scrollWidth == 275`), snapshot and "No pre-orders recorded." empty state readable including after scrolling mobile frame, no page-level horizontal overflow; desktop same report content in dark theme.
+- Implementation diff reviewed: fragment reuses existing route gate and view/data path, adds only Pre-Orders fragment mapping, direct report route remains wrapped. Worker probe/gate results accepted as reported; Planner did not rerun commands.
+
+Limitations preserved explicitly: preview account has zero rows, so **row-level rendering is unverified** (no row-level claim) and **no table contrast measurement applies** (no table rendered in empty state); unauthorized/unavailable-report cases were not directly exercised (shared-path construction only). Owner acceptance is not requested for this routine in-scope closeout.

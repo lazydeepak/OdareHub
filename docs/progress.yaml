@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Pre-Orders chromeless fragment"
   objective: "Remove nested application chrome from the Pre-Orders Sections preview while preserving the direct report and its existing behavior"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2258,8 +2258,8 @@ jobs:
     - Record unexercised row or access cases as limitations; joint inspection before technical acceptance
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2273,7 +2273,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 527): single-source Pre-Orders module-owned fragment reusing existing gate closure (/pre-orders/report legacy pattern) and same view/data path (view own findActiveReport + pre_orders queries preserved, no org scoping added); Shell fragment URL only for manufacturing.pre_orders.overview Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless with snapshot/empty state scrollable — 0 rows, row-level limitation noted; 375px report key wraps client==scroll 271; theme stored light/dark/system parity vs direct, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 188/15/82, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 527, Relay 0b6f2ce4) covering fc79e069, single-source scope only: joint same-preview desktop+375x812 inspection (375px chromeless fragment, key wraps client==scroll 275, snapshot/empty-state readable incl. after frame scroll, no h-overflow; desktop same content dark theme) on Worker evidence accepted as reported (Planner did not rerun). Limitations preserved: zero rows in preview so row-level rendering unverified (no row-level claim); no table contrast measurement (no table rendered); unauthorized/unavailable not directly exercised (shared-path construction only). Owner acceptance not requested for this routine in-scope closeout.'
   provenance:
     derived_from: []
   extensions: {}

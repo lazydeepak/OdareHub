@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 78 · fully_accepted: 0 · claimed: 1 · verified: 0 · technically_accepted: 41 · active: 0 · ready: 0 · proposed: 30 · blocked: 3
+- Jobs: 78 · fully_accepted: 0 · claimed: 0 · verified: 0 · technically_accepted: 42 · active: 0 · ready: 0 · proposed: 30 · blocked: 3
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -44,7 +44,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 - **OH-MFG-RECEIPT-LOCATION-REQUIRED-01** (technically_accepted) — Require stock location for new receipts of organization-owned products
 - **OH-MFG-STOCK-TRANSFER-OPERATOR-DRAFT-01** (technically_accepted) — Confined operator stock-transfer draft creation (admin posts)
 - **OH-MFG-STOCK-TRANSFER-MULTILINE-01** (technically_accepted) — Multi-line stock transfer documents (admin-only)
-- **OH-SHELL-REPORT-BUILDER-PREORDERS-FRAGMENT-01** (claimed) — Report Builder Pre-Orders chromeless fragment
+- **OH-SHELL-REPORT-BUILDER-PREORDERS-FRAGMENT-01** (technically_accepted) — Report Builder Pre-Orders chromeless fragment
 - **OH-SHELL-REPORT-BUILDER-QCPLANS-FRAGMENT-01** (technically_accepted) — Report Builder QC Plans chromeless fragment
 - **OH-SHELL-REPORT-BUILDER-ASSEMBLYPLANS-FRAGMENT-01** (technically_accepted) — Report Builder Assembly Plans chromeless fragment
 - **OH-SHELL-REPORT-BUILDER-ASSEMBLYENTRIES-FRAGMENT-01** (technically_accepted) — Report Builder Assembly Entries chromeless fragment

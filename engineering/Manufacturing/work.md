@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 527 Planner TECHNICALLY ACCEPTED Pre-Orders fragment
+
+- OH-SHELL-REPORT-BUILDER-PREORDERS-FRAGMENT-01 technically_accepted by Planner covering fc79e069 (single-source scope): joint desktop+375x812 inspection confirmed chromeless Pre-Orders fragment with wrapped key (275==275 at 375px), snapshot/empty-state readable, no h-overflow, dark theme consistent; diff confirms existing gate/view path reuse and wrapped direct route. Limitations: zero rows preview so row-level unverified/no table contrast measurement; unauthorized/unavailable by shared-path construction only. Owner acceptance not requested.
+
 ## 2027-01-01 — Pass 527 Pre-Orders report fragment implemented
 
 - Fragment route (/pre-orders/report/fragment) added reusing existing app-access + active-report gate closure; view omits admin wrapper only in fragment mode (registry styles, current_lang html lang + server theme fallback attrs + early bootstrap, scrollable body, card backdrop suppression, report-key wrapping), pre_orders view queries/data unchanged (no org scoping added). Direct full report unchanged. Shell Builder consumes fragment only for this source in Sections iframes. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-PREORDERS-FRAGMENT-01 (desktop+375 chromeless, snapshot/empty state, key wraps 271==271 at 375, theme/style parity, unauth parity; unauthorized by shared-path construction); claimed pending Planner inspection.
