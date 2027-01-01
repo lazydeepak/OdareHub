@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Production Queue chromeless fragment"
   objective: "Remove duplicated application chrome from the Production Queue Sections preview via a module-owned fragment, keeping direct full-report page and all other Builder sources unchanged"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2259,8 +2259,8 @@ jobs:
     - Relevant Builder/Production Queue/route/gate probes pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; non-exercisable access cases recorded as limitations
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 518): single-source Production Queue module-owned fragment reusing existing gate/admission/data path; Shell fragment URL only for manufacturing.production_queue.overview Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless/usable with org form to fragment, direct full chrome intact, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 168/15/73, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner review. PROCESS DEVIATION recorded: no pre-code Planner-Worker agreement evidenced for this slice. Planner inspection desktop+375 found fragment chromeless/no overflow, but no organization selected so actual queue rows unverified (no row-level PASS claimed).'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 518, Relay e0602d1e) for the measured bounded outcome covering b816c23c: diff reviewed + same-preview desktop+375px inspection (fragment chromeless, heading/org control visible, no overflow, expected Select-an-organization empty state). Limitations preserved: queue rows not visually inspected (no organization selected, no row-level claim); unauthorized/unavailable parity not directly exercised (shared-path construction only). Process deviation explicit: no pre-code Planner-Worker agreement existed; verdict does not backdate or erase it. Owner scoped authorization + delivered evidence support this bounded technical acceptance; not Owner acceptance.'
   provenance:
     derived_from: []
   extensions: {}

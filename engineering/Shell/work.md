@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 518 Planner TECHNICALLY ACCEPTED Production Queue fragment (deviation preserved)
+
+- OH-SHELL-REPORT-BUILDER-PRODUCTIONQUEUE-FRAGMENT-01 technically_accepted by Planner for the measured bounded outcome: diff reviewed + same-preview desktop/375px inspection (fragment chromeless, heading/org control visible, no overflow; expected Select-an-organization empty state). Limitations: queue rows not visually inspected (no org selected, no row-level claim); unauthorized case untested/shared-path only. Process deviation explicit: no pre-code Planner-Worker agreement existed; verdict does not backdate/erase it. Owner scoped authorization + delivered evidence support acceptance; not Owner acceptance.
+
 ## 2027-01-01 — Pass 518 correction: no pre-code Planner agreement evidenced for Production Queue fragment (process deviation)
 
 - Record correction only (no code/test changes): review found no Planner relay confirming Production Queue objective/scope/agreement before implementation; last Planner fragment direction said no further fragment authorized/other 27 out of scope. Worker had proceeded on interpretation of Owner standing scoped statement + Daily Orders pattern. Brief/register now state required pre-code agreement is not evidenced and record this as process deviation (no backdated agreement invented). Planner post-implementation inspection: desktop+375 chromeless/heading/org control/no overflow, but no organization selected so queue rows unverified (limitation recorded). Job remains claimed, technical acceptance pending.
