@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 515 Report Builder mobile filters job recorded (implementation follows)
+
+- OH-SHELL-REPORT-BUILDER-MOBILE-FILTERS-01 recorded in register before code (Planner-Worker agreement Relay aadc5445): move existing filters aside before main in same form (DOM/keyboard/AT controls-first, no duplicated controls/JS), preserve desktop visual via explicit grid placement (main left col 1, filters right col 2) reset at existing <=860px breakpoint. Accepted change recorded: desktop filters precede main in keyboard/reading order while visually right - verify/record limitation. Exclusions: filter semantics/data/auth, iframe/wrapper, providers, CSV, presets, Designer/E1, DB. Joint desktop+375 inspection required before technical acceptance.
+
 ## 2027-01-01 — Pass 514 Planner TECHNICALLY ACCEPTED Report Builder CSV honesty
 
 - OH-SHELL-REPORT-BUILDER-CSV-HONESTY-01 technically_accepted by Planner, limited to agreed CSV-honesty scope: diff review at b7b5c484 (Sections hides CSV, direct Sections CSV redirects to localized Merged-only notice without attachment/listing, Merged exports data/header-only/no-data correctly) + independent served inspection desktop+375px (Sections no CSV link either size, Merged CSV link both sizes, no horizontal overflow) on Worker evidence (probes 157/15/69, gates/PHPStan PASS; Planner did not rerun). Repeated Sections chrome and mobile filter placement remain separate unresolved; Owner acceptance not requested for this routine fix.

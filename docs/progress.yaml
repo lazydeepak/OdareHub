@@ -2227,6 +2227,58 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-SHELL-REPORT-BUILDER-MOBILE-FILTERS-01
+  milestone: OH-SHELL-SURFACE
+  title: "Report Builder filters before previews on narrow screens"
+  objective: "Make Report Builder filters reachable before users scroll through long section previews on narrow screens, with DOM/keyboard/AT order controls-first and desktop visual layout preserved"
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: Planner-Worker agreement Relay aadc5445 (2027-01-01), recorded before code changes
+    text: "Bounded Shell usability fix only: move existing filters aside before main in same form (no duplicated controls/JS), explicit desktop grid placement main-left/filters-right reset at existing <=860px breakpoint; accepted desktop behavior change recorded (filters precede main in keyboard/reading order while visually right) must be verified/recorded; stop and return if source evidence requires changing scope/authority"
+    scope_in:
+    - apps/Shell/Views/reports/build.php filters aside DOM position before main within same form
+    - apps/Shell/styles/shell-navigation.css explicit desktop grid placement + narrow reset (+ published asset)
+    - apps/Shell/Tests/probe_report_hub_builder.php DOM-order/placement assertions
+    scope_out:
+    - No filter semantics, data, authorization, iframe or shared-wrapper changes, provider expansion
+    - No CSV changes, presets, Designer/E1, database, grants or deployment
+  acceptance:
+    criteria:
+    - At 375px filters appear before long previews, usable without scrolling through them, no sideways document scroll
+    - Desktop main remains left and filters right with existing visual arrangement
+    - Keyboard traversal follows DOM order reaching filters before preview content at desktop and 375px; desktop filters-first order/limitation recorded
+    - Print unchanged (builder controls/filters excluded from print)
+    - Summary-fit, capability labels and CSV mode behavior intact
+    - Builder probes and Shell reporting gates pass with per-criterion expected/actual/PASS-or-FAIL
+    - Worker and Planner inspect same rendered preview desktop+375px before technical acceptance
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - /Applications/ServBay/bin/php apps/Shell/Tests/probe_report_hub_builder.php
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-SHELL-REPORT-BUILDER-MOBILE-FILTERS-01.md
+    history: docs/active/OH-SHELL-REPORT-BUILDER-MOBILE-FILTERS-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Agreement recorded before code (Relay aadc5445); implementation follows in next commit. Worker evidence + claimed status after implementation; Planner same-preview inspection before technical acceptance.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-SHELL-REPORT-BUILDER-CSV-HONESTY-01
   milestone: OH-SHELL-SURFACE
   title: "Report Builder CSV honesty (Sections vs Merged)"

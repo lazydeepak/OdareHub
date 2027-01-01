@@ -14,7 +14,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 
 ## Counts (fully accepted = Owner accepted)
 
-- Jobs: 65 · fully_accepted: 0 · claimed: 0 · verified: 0 · technically_accepted: 29 · active: 0 · ready: 0 · proposed: 30 · blocked: 3
+- Jobs: 66 · fully_accepted: 0 · claimed: 1 · verified: 0 · technically_accepted: 29 · active: 0 · ready: 0 · proposed: 30 · blocked: 3
 
 ## Promotable now (dependency-satisfied, documented order)
 
@@ -44,6 +44,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 - **OH-MFG-RECEIPT-LOCATION-REQUIRED-01** (technically_accepted) — Require stock location for new receipts of organization-owned products
 - **OH-MFG-STOCK-TRANSFER-OPERATOR-DRAFT-01** (technically_accepted) — Confined operator stock-transfer draft creation (admin posts)
 - **OH-MFG-STOCK-TRANSFER-MULTILINE-01** (technically_accepted) — Multi-line stock transfer documents (admin-only)
+- **OH-SHELL-REPORT-BUILDER-MOBILE-FILTERS-01** (claimed) — Report Builder filters before previews on narrow screens
 - **OH-SHELL-REPORT-BUILDER-CSV-HONESTY-01** (technically_accepted) — Report Builder CSV honesty (Sections vs Merged)
 - **OH-SHELL-REPORT-BUILDER-MERGE-CAPABILITY-LABELS-01** (technically_accepted) — Report Builder source merged-capability labels
 - **OH-SHELL-REPORT-BUILDER-SUMMARY-FIT-01** (technically_accepted) — Report Builder selected-source summary fit at 375px
@@ -61,7 +62,7 @@ Project: OdareHub OS · Schema: relay-beacon/progress@v1
 ## Milestones
 
 - **OH-AUTO1-FOUNDATION** (technically_accepted) — Disposable release/update foundation (OH-AUTO1)
-- **OH-SHELL-SURFACE** (active) — Shell operator surface and 2026-12-25 usability pass · fully accepted 0/16
+- **OH-SHELL-SURFACE** (active) — Shell operator surface and 2026-12-25 usability pass · fully accepted 0/17
 - **OH-IPM-LIFECYCLE** (active) — Manufacturing/IPM lifecycle implementation · fully accepted 0/4
 - **OH-LEADER-PLANNING-WORKSPACES** (active) — Interactive Manufacturing Leader Planning Workspaces (LP-R01–LP-R12, M1–M6) · fully accepted 0/4
 - **OH-ARCH-RESTRUCTURE** (proposed) — Architecture restructure convergence (Charter v1 strangler, P0-P7) · fully accepted 0/1
