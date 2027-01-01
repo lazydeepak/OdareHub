@@ -2272,7 +2272,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Correction implemented (Pass 520): Coverage fragment-head body override (height:auto;min-height:0;overflow-y:auto) makes standalone fragment scrollable within agreed module-owned scope; shared shell body rule untouched. Worker recheck measured in brief (desktop html scrollHeight 1729>clientHeight 692 last row in view after scroll; 375px 1970>688 last row in view; snapshot/9rows match direct; direct body still hidden/viewport-height; builder probe 173/173, hub 15/15, drift 75/75). Claimed, technical acceptance pending Planner same-preview desktop+375 re-inspection. Other fragments latent same mechanism remain separate candidates.'
+  next_action: 'Theme correction agreed (Pass 520, Relay b4ea92f2): Coverage fragment keeps server-resolved fallback theme attributes (header.php derivation) then early bootstrap applies erp-theme-preference + prefers-color-scheme before stylesheets; no hardcoded dark, shared extraction out of scope. Implementation follows in next commit within Coverage fragment view only; recheck system/light/dark parity with direct, contrast >=4.5:1, desktop+375 rows reachable. Job claimed, technical acceptance pending joint inspection.'
   provenance:
     derived_from: []
   extensions: {}

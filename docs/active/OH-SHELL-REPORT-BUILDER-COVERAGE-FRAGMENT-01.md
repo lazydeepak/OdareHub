@@ -76,3 +76,14 @@ Worker recheck (served demo, account `admin`):
 - Probes/gates rerun: builder probe 173/173 PASS (incl. correction assertion), hub 15/15, route-drift 75/75, progress check ok. (PHPStan/CSS gates unaffected by this view-only change; not rerun this correction slice.)
 
 Joint inspection: Worker rendered recheck recorded above; Planner same-preview re-inspection at desktop + 375px still required before technical acceptance. Job remains `claimed`, technical state pending.
+
+## Theme correction agreement (fragment theme parity)
+
+Planner-Worker agreement (Planner proposal Relay b4ea92f2 + Worker explicit confirmation, 2027-01-01), recorded before correction code. Job remains `claimed`; technical acceptance pending.
+
+Agreed correction (Coverage fragment view only):
+- Keep server-resolved fallback `data-theme`, `data-theme-mode`, `data-color-style`, and `data-theme-preference` attributes on the fragment `<html>`, following `header.php:159-168,532` exactly (`ThemePreferenceService::defaultPreference()` → mode/color-style derivation → effective `light` only when mode is `light`, else `dark`) so the no-JavaScript initial state matches the direct page.
+- Then run the early theme bootstrap (same logic as `header.php:538-580`) **before** the fragment stylesheets: apply `localStorage['erp-theme-preference']` with server fallback, resolve `system` via `prefers-color-scheme`, set all four attributes and `colorScheme`. No hardcoded dark; no shared header/stylesheet/other-fragment/user-setting changes.
+- Shared theme-bootstrap extraction remains out of scope (separate future candidate).
+
+Acceptance recheck: isolated-browser system/light/dark preferences resolve and match the direct report; fragment/direct computed table background and text colors match per preference with text contrast >= 4.5:1; desktop + 375px rows remain vertically reachable with no horizontal overflow and snapshot/rows matching direct; direct full report unchanged; other fragments/shared theme code untouched; static probes cover fallback attributes, local-storage and system handling, and reject hardcoded dark-only output; existing probes/gates pass; joint Worker+Planner inspection before acceptance.

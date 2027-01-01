@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 520 theme correction agreement recorded (Coverage fragment only; implementation follows)
+
+- Planner-Worker agreement confirmed: Coverage fragment keeps server-resolved fallback theme attributes (header.php derivation) THEN early bootstrap applying erp-theme-preference localStorage + prefers-color-scheme before stylesheets; no hardcoded dark; shared extraction out of scope. Acceptance: isolated system/light/dark parity with direct (dataset + computed table colors, contrast >=4.5:1), desktop+375 rows reachable/no h-overflow, direct/other fragments unchanged, static probe coverage. Recorded in brief before code; job claimed.
+
 ## 2027-01-01 — Pass 520 correction implemented: Coverage fragment body scrollable (Planner re-inspection pending)
 
 - Agreed correction only: Coverage fragment head body override (height:auto;min-height:0;overflow-y:auto) after stylesheet links; shared shell-layout body rule, builder iframe sizing, other fragments (latent same mechanism, separate candidates), Merged/CSV/data untouched. Recheck in brief: desktop frame body 1729px scrollable html 1729>692 last row in view after scroll; 375px html 1970>688 last row in view; snapshot/9rows match direct; direct body still hidden/viewport height; builder probe 173/173, hub 15/15, drift 75/75. Claimed pending Planner same-preview re-inspection.
