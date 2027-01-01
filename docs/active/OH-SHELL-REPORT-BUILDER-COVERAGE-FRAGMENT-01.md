@@ -87,3 +87,16 @@ Agreed correction (Coverage fragment view only):
 - Shared theme-bootstrap extraction remains out of scope (separate future candidate).
 
 Acceptance recheck: isolated-browser system/light/dark preferences resolve and match the direct report; fragment/direct computed table background and text colors match per preference with text contrast >= 4.5:1; desktop + 375px rows remain vertically reachable with no horizontal overflow and snapshot/rows matching direct; direct full report unchanged; other fragments/shared theme code untouched; static probes cover fallback attributes, local-storage and system handling, and reject hardcoded dark-only output; existing probes/gates pass; joint Worker+Planner inspection before acceptance.
+
+## Theme correction implementation evidence
+
+Implemented correction (commit follows agreement record `60b29b25`): Coverage fragment `<html>` now carries the server-resolved fallback attributes (`data-theme`/`data-theme-mode`/`data-color-style`/`data-theme-preference`, derived via `ThemePreferenceService` exactly as `header.php:159-168,532`), and the early head bootstrap (copied logic from `header.php:538-580`) runs before the fragment stylesheets applying `localStorage['erp-theme-preference']` with server fallback and `prefers-color-scheme` system resolution. No hardcoded dark; shared header/styles, other fragments, routes/gates/data untouched. Builder probe asserts fallback attrs, local-storage/system handling, and no hardcoded dark-only output.
+
+Worker recheck (served demo, account `admin`; stored preference set per-case in this browser, restored/removed afterwards):
+- Light stored (`light-liquid-glass`): fragment dataset theme=light/mode=light/color=liquid-glass/pref=light-liquid-glass/scheme=light; table bg rgb(253,253,253), text rgb(22,36,61) — both **identical to direct** under same stored preference. Contrast 15.25:1. PASS.
+- Dark stored (`dark-liquid-glass`): theme=dark/mode=dark; table bg rgb(30,41,59), text rgb(237,244,255) — identical to direct. Contrast 13.23:1 (pre-fix fragment was 1.14:1). PASS.
+- System stored (`system-liquid-glass`): theme=dark via this browser's dark media, mode=system — identical to direct in same browser. PASS (system resolves from the browser's own media on both pages).
+- Desktop + 375px: fragment rows remain scrollable/reachable (375px html scrollHeight 1970 > clientHeight 688, last row in view after scroll), snapshot/9 rows present, banner false, no horizontal overflow. PASS.
+- Probes/gates rerun: builder 174/174 incl. theme-correction assertion, hub 15/15, route-drift 75/75, PHPStan `[OK]`, progress check ok.
+
+Joint inspection: Worker rendered verification recorded above; Planner same-preview re-inspection at desktop + 375px still required before technical acceptance. Job remains `claimed`, technical state pending.

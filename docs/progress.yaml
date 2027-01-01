@@ -2272,7 +2272,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Theme correction agreed (Pass 520, Relay b4ea92f2): Coverage fragment keeps server-resolved fallback theme attributes (header.php derivation) then early bootstrap applies erp-theme-preference + prefers-color-scheme before stylesheets; no hardcoded dark, shared extraction out of scope. Implementation follows in next commit within Coverage fragment view only; recheck system/light/dark parity with direct, contrast >=4.5:1, desktop+375 rows reachable. Job claimed, technical acceptance pending joint inspection.'
+  next_action: 'Theme correction implemented (Pass 520): Coverage fragment keeps server-resolved fallback theme attrs (header.php derivation) then early bootstrap applies erp-theme-preference localStorage + prefers-color-scheme before stylesheets; no hardcoded dark, shared theme code/other fragments untouched. Worker recheck measured in brief (stored light/dark/system dataset + computed table colors identical to direct per preference, contrast 15.25:1 light / 13.23:1 dark vs 1.14:1 pre-fix; desktop+375 rows still reachable/no overflow; builder probe 174/174, hub 15/15, drift 75/75, PHPStan OK). Claimed pending Planner same-preview desktop+375 re-inspection before technical acceptance.'
   provenance:
     derived_from: []
   extensions: {}

@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 520 correction: Coverage fragment theme parity
+
+- Coverage fragment view only: server fallback theme attrs from ThemePreferenceService (header.php derivation) + early bootstrap applying erp-theme-preference localStorage/system media before stylesheets. Measured parity with direct report for stored light/dark/system (dataset + computed table colors identical; contrast 15.25:1 light / 13.23:1 dark vs 1.14:1 pre-fix). Direct report and shared theme code unchanged. Evidence in Shell brief; claimed pending Planner re-inspection.
+
 ## 2027-01-01 — Pass 520 correction: Coverage fragment body scrollable
 
 - Coverage fragment view head adds body override (height:auto;min-height:0;overflow-y:auto) in fragment branch only so standalone fragment rows are reachable inside Builder iframe; shared shell body rule and direct full report unchanged (verified direct overflow hidden/viewport height). Global-pool data semantics untouched. Evidence in Shell brief; claimed pending Planner re-inspection.

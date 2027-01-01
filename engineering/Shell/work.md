@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 520 theme correction implemented (Coverage fragment; Planner re-inspection pending)
+
+- Coverage fragment now keeps server-resolved fallback theme attributes (header.php derivation) and runs the early bootstrap (erp-theme-preference localStorage + prefers-color-scheme) before stylesheets; no hardcoded dark, shared theme code/other fragments untouched. Recheck in brief: stored light/dark/system fragment dataset + computed table colors identical to direct per preference (contrast dark 13.23:1, light 15.25:1; pre-fix 1.14:1), desktop+375 rows still reachable/no overflow; builder probe 174/174, hub 15/15, drift 75/75, PHPStan OK. Claimed pending Planner same-preview re-inspection.
+
 ## 2027-01-01 — Pass 520 theme correction agreement recorded (Coverage fragment only; implementation follows)
 
 - Planner-Worker agreement confirmed: Coverage fragment keeps server-resolved fallback theme attributes (header.php derivation) THEN early bootstrap applying erp-theme-preference localStorage + prefers-color-scheme before stylesheets; no hardcoded dark; shared extraction out of scope. Acceptance: isolated system/light/dark parity with direct (dataset + computed table colors, contrast >=4.5:1), desktop+375 rows reachable/no h-overflow, direct/other fragments unchanged, static probe coverage. Recorded in brief before code; job claimed.

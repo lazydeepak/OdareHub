@@ -287,6 +287,7 @@ $coverageRoutes520 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/m
 $coverageView520 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Coverage/Views/report.php');
 $assert(str_contains($coverageRoutes520, '/apps/manufacturing/coverage/report/fragment') && str_contains($coverageView520, 'if (!$fragment)') && str_contains($coverageView520, "e(function_exists('current_lang') ? (string)current_lang() : 'en')"), 'Pass 520 Coverage fragment route registered; view omits wrapper only in fragment mode with locale-derived lang');
 $assert(str_contains($coverageView520, '<style>body{height:auto;min-height:0;overflow-y:auto}</style>'), 'Pass 520 correction fragment body override present (scrollable standalone fragment; shared shell body rule untouched)');
+$assert(str_contains($coverageView520, 'ThemePreferenceService::defaultPreference()') && str_contains($coverageView520, 'data-theme="<?= e($fragmentEffectiveTheme) ?>"') && str_contains($coverageView520, "localStorage.getItem(storageKey)") && str_contains($coverageView520, 'prefers-color-scheme: dark') && !str_contains($coverageView520, 'data-theme="dark"'), 'Pass 520 theme correction server fallback attrs + localStorage/system bootstrap present, no hardcoded dark');
 foreach (['en', 'ja', 'ne'] as $locale) {
     $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
     $assert(
