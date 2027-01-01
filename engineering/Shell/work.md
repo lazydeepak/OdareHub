@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 518 Production Queue fragment job recorded (agreement: ready; implementation follows)
+
+- OH-SHELL-REPORT-BUILDER-PRODUCTIONQUEUE-FRAGMENT-01 recorded before code under Owner direct standing scoped authorization (2027-01-01: authorization/acceptance must not stop work; everything in-project scoped is authorized) + proven fragment pattern. Single-source Production Queue only: module fragment reusing existing gate/controller admission path, conditional wrapper + registry styles + current_lang, org form to fragment, Shell fragment URL only for manufacturing.production_queue.overview iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Job ready (claimed only after implementation+evidence); joint desktop+375 inspection required before technical acceptance.
+
 ## 2027-01-01 — Pass 517 Planner TECHNICALLY ACCEPTED Daily Orders fragment
 
 - OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01 technically_accepted by Planner covering b417141a: diff reviewed + served desktop/375px inspection (fragment iframe chrome-free with heading/org control, form action fragment, blank-org submit stayed on fragment with required-selection message, no overflow) on Worker evidence accepted (style parity, access, probes/gates; Planner did not rerun). Limitations recorded: preview account had no organization selected so actual order rows were NOT inspected (no row-level visual verification claimed); unauthorized/unavailable parity by shared-path construction only. Owner acceptance not requested; single-source scope only.

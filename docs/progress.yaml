@@ -2227,6 +2227,58 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-SHELL-REPORT-BUILDER-PRODUCTIONQUEUE-FRAGMENT-01
+  milestone: OH-SHELL-SURFACE
+  title: "Report Builder Production Queue chromeless fragment"
+  objective: "Remove duplicated application chrome from the Production Queue Sections preview via a module-owned fragment, keeping direct full-report page and all other Builder sources unchanged"
+  status: ready
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: "Owner direct standing scoped authorization in session (2027-01-01: everything scoped within project is authorized; work must keep moving) + proven Daily Orders fragment pattern"
+    text: "Single-source extension only: module-owned Production Queue fragment route reusing existing gate/data/admission path, view omits wrapper only for fragment response (registry styles, current_lang html lang), org form resubmits to fragment, Shell fragment URL only for manufacturing.production_queue.overview used only for Sections iframes; direct/View routes unchanged. Owner authorization to proceed is not technical acceptance - joint rendered inspection still required. Stop and return if gate/data/styles preservation needs scope beyond module-owned routes/views + Shell mapping"
+    scope_in:
+    - apps/Manufacturing/modules/ProductionQueue/routes.php fragment route reusing existing gate closure
+    - apps/Manufacturing/modules/ProductionQueue/Controllers/ProductionQueueController.php report fragment variant (admission/data unchanged)
+    - apps/Manufacturing/modules/ProductionQueue/Views/report.php conditional wrapper + fragment form action + fragment styles
+    - apps/Shell/Services/ReportHubService.php fragment URL only for manufacturing.production_queue.overview
+    - apps/Shell/Tests/probe_report_hub_builder.php focused regression assertions
+    scope_out:
+    - No other-source fragments, shared header/wrapper changes, new embed layer
+    - No provider or data/filter/permission changes, database work, grants or deployment
+  acceptance:
+    criteria:
+    - Desktop+375px Production Queue frame has no nested banner/sidebar/search; heading, organization control, filters and content visible without horizontal overflow
+    - Organization form submission stays on fragment route preserving current behavior
+    - Direct full-report navigation retains full chrome and existing access gate
+    - Other source routes, Merged mode and CSV unchanged
+    - Relevant Builder/Production Queue/route/gate probes pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; non-exercisable access cases recorded as limitations
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - /Applications/ServBay/bin/php apps/Shell/Tests/probe_report_hub_builder.php
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-SHELL-REPORT-BUILDER-PRODUCTIONQUEUE-FRAGMENT-01.md
+    history: docs/active/OH-SHELL-REPORT-BUILDER-PRODUCTIONQUEUE-FRAGMENT-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Agreement recorded before code (Owner standing scoped authorization, 2027-01-01); job ready, implementation follows in next commit and becomes claimed only when implementation+evidence complete. Single-source Production Queue only; other sources/shared wrappers/Merged/CSV untouched.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Daily Orders chromeless fragment"
