@@ -34,7 +34,7 @@ final class ReportHubService
      * @var array<string,array{view?:string,export?:string,print?:string,pdf?:string}>
      */
     private const ROUTES = [
-        'manufacturing.assembly_entries.execution' => ['view' => '/apps/manufacturing/assembly-queue/report', 'export' => '/apps/manufacturing/assembly-queue/export'],
+        'manufacturing.assembly_entries.execution' => ['view' => '/apps/manufacturing/assembly-queue/report', 'fragment' => '/apps/manufacturing/assembly-queue/report/fragment', 'export' => '/apps/manufacturing/assembly-queue/export'],
         'manufacturing.assembly_plans.readiness' => ['view' => '/apps/manufacturing/assembly-plans/report', 'export' => '/apps/manufacturing/assembly-plans/export'],
         'manufacturing.coverage.overview' => ['view' => '/apps/manufacturing/coverage/report', 'fragment' => '/apps/manufacturing/coverage/report/fragment', 'export' => '/apps/manufacturing/coverage/export'],
         'manufacturing.daily_orders.overview' => ['view' => '/apps/manufacturing/daily-orders/report', 'fragment' => '/apps/manufacturing/daily-orders/report/fragment', 'export' => '/apps/manufacturing/daily-orders/export'],

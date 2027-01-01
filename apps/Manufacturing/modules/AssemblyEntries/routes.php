@@ -12,10 +12,11 @@ $assemblyQueueHandler = function() use ($view) {
     return null;
 };
 
-$assemblyQueueReport = function() use ($view) {
+$assemblyQueueReport = function(bool $fragment = false) use ($view) {
     Auth::requireRouteAccess('/manufacturing/assembly-demand-queue');
     $view->render('AssemblyEntries::report.php', [
         'pageTitle' => 'Assembly Execution Report',
+        'fragment' => $fragment,
     ]);
     return null;
 };
@@ -30,6 +31,9 @@ $assemblyQueueExport = function() use ($view) {
 
 $router->get('/apps/manufacturing/assembly-queue', $assemblyQueueHandler);
 $router->get('/apps/manufacturing/assembly-queue/report', $assemblyQueueReport);
+$router->get('/apps/manufacturing/assembly-queue/report/fragment', function () use ($assemblyQueueReport) {
+    return $assemblyQueueReport(true);
+});
 $router->get('/apps/manufacturing/assembly-queue/export', $assemblyQueueExport);
 $router->get('/apps/manufacturing/assembly-demand-queue', function() {
     header('Location: /apps/manufacturing/assembly-queue', true, 302);
