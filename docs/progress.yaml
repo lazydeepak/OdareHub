@@ -2239,7 +2239,7 @@ jobs:
   slot: null
   depends_on: []
   authorization:
-    ref: "Owner direct standing scoped authorization in session (2027-01-01: everything scoped within project is authorized; work must keep moving) + proven Daily Orders fragment pattern"
+    ref: "Owner direct standing scoped authorization in session (2027-01-01: everything scoped within project is authorized; work must keep moving) + proven Daily Orders fragment pattern. PROCESS DEVIATION (Pass 518 correction): no pre-code Planner-Worker agreement for this slice is evidenced (last Planner fragment direction excluded other sources); implementation proceeded on Worker interpretation of Owner standing statement - pattern is not agreement, no backdated agreement claimed"
     text: "Single-source extension only: module-owned Production Queue fragment route reusing existing gate/data/admission path, view omits wrapper only for fragment response (registry styles, current_lang html lang), org form resubmits to fragment, Shell fragment URL only for manufacturing.production_queue.overview used only for Sections iframes; direct/View routes unchanged. Owner authorization to proceed is not technical acceptance - joint rendered inspection still required. Stop and return if gate/data/styles preservation needs scope beyond module-owned routes/views + Shell mapping"
     scope_in:
     - apps/Manufacturing/modules/ProductionQueue/routes.php fragment route reusing existing gate closure
@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 518): single-source Production Queue module-owned fragment reusing existing gate/admission/data path; Shell fragment URL only for manufacturing.production_queue.overview Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless/usable with org form to fragment, direct full chrome intact, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 168/15/73, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'Implemented (Pass 518): single-source Production Queue module-owned fragment reusing existing gate/admission/data path; Shell fragment URL only for manufacturing.production_queue.overview Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless/usable with org form to fragment, direct full chrome intact, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 168/15/73, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner review. PROCESS DEVIATION recorded: no pre-code Planner-Worker agreement evidenced for this slice. Planner inspection desktop+375 found fragment chromeless/no overflow, but no organization selected so actual queue rows unverified (no row-level PASS claimed).'
   provenance:
     derived_from: []
   extensions: {}

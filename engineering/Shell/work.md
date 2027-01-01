@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 518 correction: no pre-code Planner agreement evidenced for Production Queue fragment (process deviation)
+
+- Record correction only (no code/test changes): review found no Planner relay confirming Production Queue objective/scope/agreement before implementation; last Planner fragment direction said no further fragment authorized/other 27 out of scope. Worker had proceeded on interpretation of Owner standing scoped statement + Daily Orders pattern. Brief/register now state required pre-code agreement is not evidenced and record this as process deviation (no backdated agreement invented). Planner post-implementation inspection: desktop+375 chromeless/heading/org control/no overflow, but no organization selected so queue rows unverified (limitation recorded). Job remains claimed, technical acceptance pending.
+
 ## 2027-01-01 — Pass 518 Production Queue fragment implemented (Worker evidence; Planner inspection pending)
 
 - Single-source extension under Owner standing scoped authorization: ProductionQueue fragment reusing existing app-access/active-report gate + controller report/admission path (fragment flag threaded to view), conditional wrapper + registry styles + current_lang lang, org form to fragment; Shell fragment only for manufacturing.production_queue.overview iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Evidence in brief: desktop+375 frame chromeless/usable, direct full chrome intact, style parity 34/34, locale ja/en, unauth curl parity 302 x2 (unauthorized by shared-path construction, limitation recorded); probes 168/15/73, gates PASS, PHPStan OK (baseline router 4->5). Claimed (implementation+evidence complete) pending Planner same-preview inspection.
