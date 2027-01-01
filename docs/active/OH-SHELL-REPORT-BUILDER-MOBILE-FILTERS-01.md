@@ -46,7 +46,7 @@ Implementation shape: aside block moved unchanged before `<main>` inside the sam
 
 Probes/gates: builder probe 159/159 PASS exit 0 (incl. 2 new Pass 515 assertions: aside-before-main DOM order, grid placement + narrow reset); hub probe 15/15; route-drift 69/69; shell-CSS-ownership + operator-confinement gates PASS; PHPStan `[OK]` exit 0; progress check ok.
 
-Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance (job remains claimed, technical state pending).
+Joint inspection at initial implementation submission: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px was still required at that point and the job remained claimed (technical state pending). That inspection and the later correction re-inspection were completed and the job technically accepted in Pass 515 — see the Planner technical acceptance section below.
 
 ## Correction after Planner review (grid-row placement)
 
@@ -55,11 +55,11 @@ Planner inspection of the first implementation (fresh served preview, 1414x770 d
 Bounded correction (this commit, CSS only): both `.report-builder-main` and `.report-builder-filters` now carry explicit `grid-row:1` on desktop (main col 1, filters col 2), and the existing <=860px reset now clears both `grid-column` and `grid-row` to `auto` so narrow-screen order stays filters-before-main. DOM order, form, print CSS and exclusions unchanged. Probe placement assertion updated to require `grid-row:1` both + reset.
 
 Worker recheck (served demo, account `admin`):
-- Desktop 1046x816: main top 304 left 116 width 613; filters top 304 left 745 width 260 right 1005 — same row (top delta 0), main left / filters right preserved; DOM focusable order filters-first; 30 capability badges; Sections CSV link absent; no document overflow. PASS (Planner 1414px re-inspection still required).
+- Desktop 1046x816: main top 304 left 116 width 613; filters top 304 left 745 width 260 right 1005 — same row (top delta 0), main left / filters right preserved; DOM focusable order filters-first; 30 capability badges; Sections CSV link absent; no document overflow. PASS at corrected-implementation submission (Planner 1414px re-inspection was still required at that point; it was later completed in Pass 515 — see the acceptance section below).
 - 375px (same-origin iframe emulation, innerWidth 371): aside top 375, main top 1179, filters before previews; filters-first DOM order; summary-fit regression holds (panel right 342 == parent, ellipsis inside card); 30 badges; no CSV link in Sections; no document overflow. PASS (unchanged).
 - Probes/gates rerun: builder 159/159 incl. updated placement assertion, hub 15/15, route-drift 69/69, CSS-ownership + operator-confinement PASS, progress check ok.
 
-Status unchanged: job remains claimed, technical acceptance pending Planner re-inspection of the corrected preview.
+Status at corrected-implementation submission: job remained claimed, technical acceptance pending Planner re-inspection of the corrected preview. That re-inspection was later completed and the job technically accepted in Pass 515 — see the Planner technical acceptance section below.
 
 ## Planner technical acceptance (Pass 515, 2027-01-01)
 
