@@ -1,0 +1,37 @@
+# OH-SHELL-REPORT-BUILDER-CSV-HONESTY-01
+
+## Objective
+
+Make the Report Builder's CSV behavior honest and predictable.
+
+## Agreement (recorded before code changes)
+
+Planner-Worker agreement (Relay 6ed4e70d, 2027-01-01): Planner bound the scope below and confirmed agreement for one new bounded job subject to recording the job and agreement in the canonical register before code changes. Repeated Sections chrome and mobile filter placement remain separate work and are not part of this job.
+
+Confirmed defect (Pass 512 live fetch + source): in Sections mode the "CSV / Save" action returns a source-list attachment (`report_key,title,view_url` rows for selected sources) instead of report data (`apps/Shell/routes.php` CSV branch listing fallback), while Merged mode returns real merged rows.
+
+## Scope (in)
+
+- In Sections mode, do not show a CSV data-download action.
+- A direct Sections-mode `format=csv` request must not return a source-list attachment. Return a clear, localized response indicating CSV export is available only in Merged mode.
+- In Merged mode, CSV must represent the merged report data. If the result has no rows but has a known column schema, return a header-only CSV. If no exportable schema exists, return a clear localized no-data response without a source-list attachment.
+- Focused regression assertions for Sections UI behavior, direct Sections-mode requests, populated Merged CSV, and the empty Merged case.
+- Keep existing merged data, filters, authorization, and CSV-safety behavior unchanged.
+
+## Exclusions
+
+No provider expansion, repeated-chrome or wrapper changes, mobile filter relocation, preset changes, Designer/E1 work, database or migration work, grants, deployment, or unrelated report changes.
+
+## Acceptance evidence
+
+For each case report the exact request or probe, expected behavior, actual status/headers/body or rendered control, and PASS/FAIL:
+- Sections mode (desktop + 375px): no CSV data-download action presented.
+- Direct Sections-mode `format=csv` request: never returns a source-list attachment; localized Merged-mode-only response.
+- Merged mode populated CSV: exports merged columns and rows (baseline columns/rows preserved).
+- Merged mode empty with schema: header-only CSV attachment with the known column schema.
+- Merged mode with no exportable schema: localized no-data response, no source-list attachment.
+- Relevant builder probe and existing Shell reporting gates pass; Worker and Planner inspect Sections and Merged modes at desktop and 375px before technical acceptance.
+
+## Evidence
+
+Pending implementation (Worker evidence + claimed status to be recorded here; Planner independently reviews evidence and rendered result before technical acceptance).

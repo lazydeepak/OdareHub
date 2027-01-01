@@ -2227,6 +2227,58 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-SHELL-REPORT-BUILDER-CSV-HONESTY-01
+  milestone: OH-SHELL-SURFACE
+  title: "Report Builder CSV honesty (Sections vs Merged)"
+  objective: "Make Report Builder CSV behavior honest and predictable: no CSV action or source-list attachment in Sections mode; Merged mode exports actual merged data (header-only when schema known, localized no-data response when no exportable schema)"
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: Planner-Worker agreement Relay 6ed4e70d (2027-01-01), recorded before code changes
+    text: "Bounded Shell CSV honesty slice only; keep existing merged data, filters, authorization and CSV-safety unchanged; per-case PASS/FAIL evidence and joint desktop+375 inspection before technical acceptance; stop and return if source evidence requires changing agreed behavior or touching an excluded area"
+    scope_in:
+    - apps/Shell/routes.php builder CSV branch (Sections redirect/notice, Merged header-only/no-data handling)
+    - apps/Shell/Views/reports/build.php CSV action gating + localized notices
+    - Localized CSV notice strings (en/ja/ne)
+    - apps/Shell/Tests/probe_report_hub_builder.php focused regression assertions
+    scope_out:
+    - No provider expansion, repeated-chrome or shared-wrapper changes, mobile filter relocation
+    - No preset changes, Designer/E1, database/migration/grant/deployment or unrelated report changes
+  acceptance:
+    criteria:
+    - Sections mode desktop+375px presents no CSV data-download action
+    - Direct Sections-mode format=csv never returns source-list attachment; localized Merged-mode-only response (status/headers/body reported)
+    - Populated Merged CSV exports existing merged columns and rows unchanged
+    - Empty Merged with known schema returns header-only CSV; no exportable schema returns localized no-data response without source-list attachment
+    - Builder probe and Shell reporting gates pass; per-case PASS/FAIL evidence recorded
+    - Worker and Planner inspect Sections and Merged modes at desktop and 375px before technical acceptance
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - /Applications/ServBay/bin/php apps/Shell/Tests/probe_report_hub_builder.php
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-SHELL-REPORT-BUILDER-CSV-HONESTY-01.md
+    history: docs/active/OH-SHELL-REPORT-BUILDER-CSV-HONESTY-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Agreement recorded before code (Relay 6ed4e70d); implementation follows in next commit. Repeated chrome and mobile filter placement remain separate work. Worker evidence + claimed status to be recorded after implementation; Planner review/inspection before technical acceptance.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-SHELL-REPORT-BUILDER-MERGE-CAPABILITY-LABELS-01
   milestone: OH-SHELL-SURFACE
   title: "Report Builder source merged-capability labels"

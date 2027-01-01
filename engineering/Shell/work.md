@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 514 Report Builder CSV honesty job recorded (implementation follows)
+
+- OH-SHELL-REPORT-BUILDER-CSV-HONESTY-01 recorded in register before code (Planner-Worker agreement Relay 6ed4e70d): Sections mode shows no CSV action; direct Sections format=csv never returns source-list attachment (localized Merged-only response); Merged CSV exports merged data, header-only when schema known but no rows, localized no-data response when no exportable schema. Keep merged data/filters/auth/CSV-safety unchanged. Exclusions: providers, repeated chrome/wrapper, mobile filter relocation, presets, Designer/E1, DB/migrations/grants/deployment. Per-case PASS/FAIL evidence + joint desktop/375 inspection required before technical acceptance.
+
 ## 2027-01-01 — Pass 513 Planner TECHNICALLY ACCEPTED Report Builder merge-capability labels
 
 - OH-SHELL-REPORT-BUILDER-MERGE-CAPABILITY-LABELS-01 technically_accepted by Planner after direct signed-in preview inspection at desktop + 375x812 (30/30 labels: 9 Merged table / 21 Separate section; both defaults merged-capable; 375px labels inside rows, summary ellipsizes in card, scrollWidth == clientWidth, no sideways scroll) on Worker evidence reviewed at 74bb3df9 (probes 151/15/69, lint/gates PASS; Planner did not rerun commands, diff reviewed). Scope limited to labels slice: repeated Sections chrome and sections-mode CSV remain separate unresolved; Owner acceptance not requested for this routine correction.
