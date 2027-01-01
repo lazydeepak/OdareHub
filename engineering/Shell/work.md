@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 526 Assembly Plans fragment agreement recorded (job ready; implementation follows)
+
+- Explicit mutual agreement (Planner proposal Relay 69b1c9ba + Worker item-by-item confirmation + Planner confirmation same relay) for OH-SHELL-REPORT-BUILDER-ASSEMBLYPLANS-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Gate/view clarification source-verified: $assemblyPlansReport closure requireRouteAccess('/manufacturing/assembly-plans') + requireAvailability (503 preserved by reuse, renders view); view own findActiveReport before queries - both preserved. Scope incl. fragment-only locale/theme-bootstrap/styles/scrollable body/card backdrop suppression/report-key wrapping from start, Shell fragment only for this key iframe-only, direct/View unchanged. Exclusions incl. other 18 sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.
+
 ## 2027-01-01 — Pass 525 Planner TECHNICALLY ACCEPTED QC Plans fragment
 
 - OH-SHELL-REPORT-BUILDER-QCPLANS-FRAGMENT-01 technically_accepted by Planner covering e7dccf45: joint same-preview desktop+375x812 inspection (375px key fits client==scroll 275, snapshot/empty-state reachable by scrolling, no h-overflow; desktop snapshot/None-breakdowns/upcoming empty-state readable; pale band absent after scrolling cards clear of frame bottom edge + settling - viewport-edge capture/compositor diagnosis, not a code defect; dark theme consistent both views) on Worker evidence accepted as reported (Planner did not rerun). Limitations preserved: no rows in preview so row-level rendering unverified (no row-level claim); unauthorized/unavailable not directly exercised (shared-path only). Brief stale Joint-inspection sentence time-qualified to implementation submission. Owner acceptance not requested.
