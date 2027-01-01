@@ -2,6 +2,7 @@
 $tt = static function (string $key): string {
   return t($key);
 };
+$fragment = !empty($fragment);
 require_once APP_ROOT . '/apps/Manufacturing/Services/ModuleReportRegistryService.php';
 
 use App\Core\DB;
@@ -79,7 +80,32 @@ if (is_array($report)) {
     }
 }
 ?>
+<?php if (!$fragment): ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
+<?php else: ?>
+<!doctype html>
+<html lang="<?= e(function_exists('current_lang') ? (string)current_lang() : 'en') ?>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($tt('coverage.coverage_report_title')) ?></title>
+<?php
+require_once APP_ROOT . '/apps/Shell/Services/StyleRegistryService.php';
+$fragmentStyles = array_merge(
+    \Apps\Shell\Services\StyleRegistryService::globals(),
+    \Apps\Shell\Services\StyleRegistryService::forSurface('admin', [])
+);
+foreach ($fragmentStyles as $fragmentStyle) {
+    $fragmentStyleUrl = (string)($fragmentStyle['url'] ?? '');
+    if ($fragmentStyleUrl !== '') {
+        echo '  <link rel="stylesheet" href="' . e($fragmentStyleUrl) . '?v=' . e((string)($fragmentStyle['version'] ?? '1')) . '">' . "\n";
+    }
+}
+?>
+  <link rel="stylesheet" href="/assets/branding/ipm-logo.css">
+</head>
+<body>
+<?php endif; ?>
 
 <div class="card">
   <div class="module-header">
@@ -164,4 +190,9 @@ if (is_array($report)) {
 </div>
 <?php endif; ?>
 
+<?php if (!$fragment): ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>
+<?php else: ?>
+</body>
+</html>
+<?php endif; ?>

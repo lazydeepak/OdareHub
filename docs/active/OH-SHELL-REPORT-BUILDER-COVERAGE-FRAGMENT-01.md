@@ -33,4 +33,19 @@ If the existing gate, view-query data path, or required styles cannot be preserv
 
 ## Evidence
 
-Pending implementation (job `ready` at agreement; becomes `claimed` only when implementation and evidence are complete, before Planner review).
+Worker evidence (implementation commit after agreement record `e41f8e9f`; served demo `odarehub.local.com`, account username `admin`). Per criterion — expected, actual, verdict:
+
+| Criterion | Expected | Actual | Verdict |
+|---|---|---|---|
+| Desktop pilot frame chromeless + content | No nested banner/sidebar/search; heading/snapshot/table visible | Sections iframe src = `/apps/manufacturing/coverage/report/fragment` (View link remains full route); frame: banner false, navs 0, search false, heading "Coverage Report", snapshot present (Open Orders 11, Demand 420, Shortage 380, Avg 18.2%), 9 table rows, lang="en" | PASS |
+| 375px pilot frame | Same, no sideways scroll | Builder (iframe emulation innerWidth 371): aside top 346 before main 1150, no document overflow; Coverage frame banner false, navs 0, search false, heading + snapshot present, 9 rows | PASS |
+| Fragment-vs-direct content comparison | Same content/data | Fetch comparison: full and fragment both banner differing only by wrapper (full banner true/navs 1, fragment false/0), identical snapshot sample numbers and 9 rows in both | PASS |
+| Direct full route unchanged | Full chrome + existing gate | Direct fetch banner true, 34 stylesheets — unchanged | PASS |
+| Stylesheet parity | Fragment readable without chrome | Fragment head: StyleRegistry globals + admin surface loop + `ipm-logo.css`, `<html lang>` from `current_lang()`; measured vs full: 34/34 hrefs, 0 missing/0 extra; `?lang=ja` → lang="ja", `?lang=en` restores en | PASS |
+| Unauthenticated parity | Fragment matches full route | curl no-cookie: both full and fragment → 302 `/login` | PASS |
+| Unauthorized / unavailable-report | Match full route | Not directly exercised with an unauthorized account; parity by construction — fragment reuses identical app-access + active-report gate closure and unchanged view-query data path (global-pool semantics preserved, no org scoping added). Recorded limitation | PASS by shared-path construction (limitation noted) |
+| Other sources + Merged/CSV unchanged | No behavior change | Only Coverage ROUTES entry gained `fragment`; Sections CSV absence, badges (30), summary-fit and filters-first intact at 375px | PASS |
+
+Probes/gates: builder probe 172/172 PASS exit 0 (incl. 2 new Pass 520 assertions); hub probe 15/15; route-drift 75/75 (71 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 4→5 for Coverage routes new registration); php -l clean on touched PHP; progress check ok.
+
+Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.

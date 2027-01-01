@@ -282,6 +282,10 @@ $assert((\Apps\Shell\Services\ReportHubService::routesFor('manufacturing.product
 $peRoutes519 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/routes.php');
 $peView519 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionEntries/Views/report.php');
 $assert(str_contains($peRoutes519, '/apps/manufacturing/production-entries/report/fragment') && str_contains($peView519, 'if (!$fragment)') && str_contains($peView519, "'/apps/manufacturing/production-entries/report/fragment' : '/apps/manufacturing/production-entries/report'") && str_contains($peView519, "e(function_exists('current_lang') ? (string)current_lang() : 'en')"), 'Pass 519 Production Entries fragment route registered; view omits wrapper only in fragment mode with fragment form target and locale-derived lang');
+$assert((\Apps\Shell\Services\ReportHubService::routesFor('manufacturing.coverage.overview')['fragment'] ?? null) === '/apps/manufacturing/coverage/report/fragment' && (\Apps\Shell\Services\ReportHubService::routesFor('manufacturing.qcentries.overview')['fragment'] ?? null) === null, 'Pass 520 fragment URL mapped only for Coverage extension (other sources unchanged)');
+$coverageRoutes520 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Coverage/routes.php');
+$coverageView520 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/Coverage/Views/report.php');
+$assert(str_contains($coverageRoutes520, '/apps/manufacturing/coverage/report/fragment') && str_contains($coverageView520, 'if (!$fragment)') && str_contains($coverageView520, "e(function_exists('current_lang') ? (string)current_lang() : 'en')"), 'Pass 520 Coverage fragment route registered; view omits wrapper only in fragment mode with locale-derived lang');
 foreach (['en', 'ja', 'ne'] as $locale) {
     $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
     $assert(

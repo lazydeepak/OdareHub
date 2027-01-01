@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 520 Coverage report fragment implemented
+
+- Fragment route added reusing existing app-access + active-report gate; view omits admin wrapper only in fragment mode (registry styles, current_lang html lang), global-pool view queries/data unchanged, no organization scoping added. Direct full report unchanged. Shell Builder consumes fragment only for this source in Sections iframes. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-COVERAGE-FRAGMENT-01 (desktop+375 chromeless, snapshot/9rows visible and identical to direct, style parity 34/34, unauth parity; unauthorized by shared-path construction); claimed pending Planner inspection.
+
 ## 2027-01-01 — Pass 520 Coverage fragment agreement recorded
 
 - Mutual agreement recorded before code for single-source Coverage module-owned fragment (existing gate/view-query path reused, conditional wrapper view, global-pool semantics unchanged, no org scoping added). Job ready; implementation follows; claimed only after implementation+evidence complete.

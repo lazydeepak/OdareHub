@@ -18,7 +18,7 @@ $router->get('/manufacturing/coverage', function () {
     exit;
 });
 
-$router->get('/apps/manufacturing/coverage/report', function() use ($view) {
+$renderCoverageReport = function (bool $fragment = false) use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.coverage.overview');
@@ -27,8 +27,14 @@ $router->get('/apps/manufacturing/coverage/report', function() use ($view) {
         echo t('common.report_unavailable');
         return null;
     }
-    $view->render('Coverage::report.php', ['report' => $report]);
+    $view->render('Coverage::report.php', ['report' => $report, 'fragment' => $fragment]);
     return null;
+};
+$router->get('/apps/manufacturing/coverage/report', function () use ($renderCoverageReport) {
+    return $renderCoverageReport(false);
+});
+$router->get('/apps/manufacturing/coverage/report/fragment', function () use ($renderCoverageReport) {
+    return $renderCoverageReport(true);
 });
 
 $router->get('/apps/manufacturing/coverage/export', function() use ($view) {

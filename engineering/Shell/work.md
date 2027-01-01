@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 520 Coverage fragment implemented (Worker evidence; Planner inspection pending)
+
+- Single-source extension under confirmed mutual agreement: Coverage fragment reusing existing app-access/active-report gate, conditional-wrapper view (registry styles, current_lang lang; no form in view), global-pool query/data semantics unchanged with no org scoping added; Shell fragment only for manufacturing.coverage.overview iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Evidence in brief: desktop+375 frame chromeless with snapshot+9 rows visible (fragment-vs-direct content identical sample), direct full chrome intact, style parity 34/34, locale ja/en, unauth curl parity 302 x2 (unauthorized by shared-path construction, limitation recorded); probes 172/15/75, gates PASS, PHPStan OK (baseline router 4->5). Claimed (implementation+evidence complete) pending Planner same-preview inspection.
+
 ## 2027-01-01 — Pass 520 Coverage fragment agreement recorded (job ready; implementation follows)
 
 - Explicit Planner-Worker mutual agreement (Planner proposal Relay cb466138 + Worker item-by-item confirmation + Planner confirmation Relay bd76c84b) for OH-SHELL-REPORT-BUILDER-COVERAGE-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Basis recorded honestly: measured visible content (snapshot + 9 rows desktop/375) and smaller 2-file delta vs QC empty state; no usage-frequency claim. Scope: fragment route reusing existing app-access/active-report gate, conditional-wrapper view (registry styles, current_lang), global-pool query/data semantics preserved exactly (no org scoping added), Shell fragment only for this key iframe-only. Exclusions incl. other sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.
