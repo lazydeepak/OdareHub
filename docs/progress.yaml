@@ -2577,12 +2577,20 @@ jobs:
     decisions: []
   conversation: null
   blockers:
-  - reason: Inventory ownership prerequisite unmet (all competing writers participating, idempotency/ownership
-      + concurrency evidence required)
+  - reason: Live provisioning decision pending - Owner must name separate release and execution
+      recipients with their org/assignment scopes and confirm the required dual-holding (per
+      2026-12-30 policy recorded in OH-MFG-DISPATCH-MUTATION-01); inventory prerequisite is
+      technically accepted and the hard dependency is met
     owner: owner
-    release_condition: Owner approves inventory mutation design and applicable cross-owner changes
-  next_action: 'NO-GO/HOLD: no authoritative common stock mutation serialization across writer families
-    yet; unsafe single-writer assumption rejected. Design discussion only until prerequisite lands.'
+    release_condition: Owner supplies named release/execution recipient lists with org/assignment
+      scopes and dual-holding confirmation; a bounded Planner-Worker agreement with measurable
+      criteria is still required before execution
+  next_action: 'HOLD on live provisioning only: inventory prerequisite met (hard dependency
+    OH-MFG-INVENTORY-MUTATION-01 technically_accepted; sole-writer serialization evidence
+    recorded in Pass 515 reconciliation). Zero live grants until Owner-named recipients/scopes
+    are recorded and a bounded agreement with measurable criteria exists. Execution code and
+    dual-token authority already implemented and disposable-qualified (Pass 449); partial
+    execution/reversal remain separate decisions.'
   provenance:
     derived_from: []
   extensions:
