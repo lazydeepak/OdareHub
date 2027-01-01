@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder source merged-capability labels"
   objective: "Show beside each Report Builder source whether it has a merged-table provider or remains a separate section in Merged table mode, making source combinations predictable before Apply"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2258,8 +2258,8 @@ jobs:
     - Worker and Planner inspect same rendered preview at desktop and 375px, separate observations recorded before technical acceptance
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2273,7 +2273,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 513): localized Merged table/Separate section labels for all 30 sources from providerKeys() + probe assertions. Worker evidence measured (builder probe 151/151, hub 15/15, route-drift 69/69, gates PASS; rendered desktop 9 merged/21 separate with defaults unchanged and merged default-pair output preserved, 375px badges in viewport with summary-fit regression holding, no overflow). Claimed pending Planner same-preview desktop+375 inspection before technical acceptance. Repeated chrome and sections CSV remain separate unresolved items.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 513, Relay b5119aa9) after direct signed-in same-preview inspection at desktop + 375x812 (30/30 labels: 9 Merged table / 21 Separate section, both defaults merged-capable; 375px labels inside rows, summary ellipsizes in card, scrollWidth == clientWidth, no sideways scroll) on Worker evidence reviewed at 74bb3df9 (probes 151/15/69, lint/gates PASS; Planner did not rerun commands). Owner acceptance not requested for this routine bounded correction. Repeated Sections chrome and sections-mode CSV remain separate unresolved items.'
   provenance:
     derived_from: []
   extensions: {}

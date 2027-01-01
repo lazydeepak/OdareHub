@@ -39,3 +39,15 @@ Worker evidence (implementation commit, served demo `odarehub.local.com`, accoun
 - Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance (job remains claimed, technical state pending).
 
 Separate unresolved items preserved, untouched: repeated full chrome inside Sections previews; sections-mode CSV listing behavior.
+
+## Planner technical acceptance (Pass 513, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** (limited to this capability-labels job only), Relay 41a4a4d2 / b5119aa9.
+
+Planner same-preview inspection (signed-in Report Builder):
+- Desktop: all 30 source labels visible — 9 "Merged table", 21 "Separate section"; both defaults are merged-table capable.
+- 375x812: labels stay inside their source rows, selected-source summary ellipsizes inside the card, documentElement.scrollWidth == clientWidth, no page-wide horizontal overflow.
+
+Worker evidence reviewed by Planner at commit 74bb3df9 (commands not rerun by Planner): builder probe 151/151, hub probe 15/15, route-drift 69/69, PHP lint, CSS-ownership and operator-confinement gates, progress validation passing; commit diff confirms labels/translations/Shell styling/probe assertions/docs only, with no provider-registration or selection/output behavior change.
+
+Explicitly outside this verdict: repeated full chrome inside Sections previews and Sections-mode CSV behavior remain separate unresolved items. Owner acceptance not requested for this routine bounded correction; technical acceptance does not imply it.
