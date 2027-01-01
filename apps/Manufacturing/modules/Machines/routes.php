@@ -97,7 +97,7 @@ $router->post('/machines/operational-state/close', function () {
     exit;
 });
 
-$renderMachinesReport = function () use ($view) {
+$renderMachinesReport = function (bool $fragment = false) use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.machines.overview');
@@ -106,10 +106,13 @@ $renderMachinesReport = function () use ($view) {
         echo t('common.report_unavailable');
         return null;
     }
-    $view->render('Machines::report.php', ['report' => $report]);
+    $view->render('Machines::report.php', ['report' => $report, 'fragment' => $fragment]);
     return null;
 };
 $router->get('/apps/manufacturing/machines/report', $renderMachinesReport);
+$router->get('/apps/manufacturing/machines/report/fragment', function () use ($renderMachinesReport) {
+    return $renderMachinesReport(true);
+});
 $router->get('/machines/report', function () {
     $query = $_SERVER['QUERY_STRING'] ?? '';
     $target = '/apps/manufacturing/machines/report' . ($query !== '' ? ('?' . $query) : '');

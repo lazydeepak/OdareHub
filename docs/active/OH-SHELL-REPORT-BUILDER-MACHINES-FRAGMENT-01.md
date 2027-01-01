@@ -34,4 +34,19 @@ If the existing gate, data path, styles, theme behavior, or row scrollability ca
 
 ## Evidence
 
-Pending implementation (job `ready` at agreement; becomes `claimed` only when implementation and evidence are complete, before Planner review).
+Worker evidence (implementation commit after agreement record `10379176`; served demo `odarehub.local.com`, account username `admin`). Per criterion — expected, actual, verdict:
+
+| Criterion | Expected | Actual | Verdict |
+|---|---|---|---|
+| Desktop pilot frame chromeless + usable | No nested banner/sidebar/search; heading, snapshot, rows visible and scrollable through last row | Sections iframe src = `/apps/manufacturing/machines/report/fragment` (View link remains full route); frame: banner false, navs 0, search false, heading "Machines Report", Fleet Snapshot present, 6 rows, lang="en", theme="dark" (account default system→dark); html scrollHeight 1052 > clientHeight 692, last row bottom 1017 → 656 after scroll (in view) | PASS |
+| 375px pilot frame | Same, no sideways scroll | Builder (iframe emulation innerWidth 371): aside top 346 before main 1150, no document overflow; Machines frame banner false, navs 0, search false, heading/snapshot present, 6 rows; html scrollHeight 1167 > clientHeight 688, last row in view after scroll (653 ≤ 688) | PASS |
+| Theme parity (stored prefs) | Fragment matches direct for light/dark/system; contrast ≥4.5:1 | Per stored preference, fragment dataset + computed table bg/text **identical to direct**: light bg rgb(253,253,253)/text rgb(22,36,61) contrast 15.25:1; dark bg rgb(30,41,59)/text rgb(237,244,255) contrast 13.23:1; system resolves dark in this browser on both pages identically. Test preferences removed afterwards | PASS |
+| Direct full route unchanged | Full chrome + existing gate | Direct fetch: banner true, 34 stylesheets, 6 rows — unchanged | PASS |
+| Stylesheet parity | Fragment readable without chrome | Fragment head: server fallback theme attrs (header derivation) + early bootstrap (localStorage/system) before registry styles + `ipm-logo.css` + scrollable-body override; measured vs full: 34/34 hrefs, 0 missing/0 extra; `?lang=ja` → lang="ja", `?lang=en` restores en | PASS |
+| Unauthenticated parity | Fragment matches full route | curl no-cookie: both full and fragment → 302 `/login` | PASS |
+| Unauthorized / unavailable-report | Match full route | Not directly exercised with an unauthorized account; parity by construction — fragment reuses identical app-access/active-report gate closure and unchanged view fleet queries (global semantics preserved, no org scoping added). Recorded limitation | PASS by shared-path construction (limitation noted) |
+| Other sources + Merged/CSV unchanged | No behavior change | Only Machines ROUTES entry gained `fragment`; Sections CSV absence, badges (30), summary-fit and filters-first intact at 375px | PASS |
+
+Probes/gates: builder probe 176/176 PASS exit 0 (incl. 2 new Pass 521 assertions); hub probe 15/15; route-drift 76/76 (72 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 14→15 for Machines routes new registration); php -l clean on touched PHP; progress check ok.
+
+Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.

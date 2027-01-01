@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 521 Machines report fragment implemented
+
+- Fragment route added reusing existing app-access + active-report gate; view omits admin wrapper only in fragment mode (registry styles, current_lang html lang + server theme fallback attrs + early bootstrap, scrollable body), global fleet queries unchanged. Direct full report unchanged. Shell Builder consumes fragment only for this source in Sections iframes. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-MACHINES-FRAGMENT-01 (desktop+375 chromeless, snapshot/6rows visible+scrollable, theme/style parity, unauth parity; unauthorized by shared-path construction); claimed pending Planner inspection.
+
 ## 2027-01-01 — Pass 521 Machines fragment agreement recorded
 
 - Mutual agreement recorded before code for single-source Machines module-owned fragment (existing gate/view fleet-query path reused, conditional wrapper view with styles/theme/scrollable body from start, global fleet semantics unchanged). Job ready; implementation follows; claimed only after implementation+evidence complete.

@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Machines chromeless fragment"
   objective: "Remove nested application chrome from the Machines Sections preview with a module-owned fragment, preserving the direct full report route and all other behavior"
-  status: ready
+  status: claimed
   priority:
     value: null
     set_by: documented_order
@@ -2260,7 +2260,7 @@ jobs:
       mode: planner_required
       state: pending
       by: null
-    verification: legacy_unmeasured
+    verification: measured
     owner:
       state: pending
       by: null
@@ -2273,7 +2273,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Mutual agreement recorded before code (Relays 964a56fc + 7de6a270); job ready, implementation follows in next commit and becomes claimed only when implementation+evidence complete. Single-source Machines only; other sources/shared wrappers/Merged/CSV untouched.'
+  next_action: 'Implemented (Pass 521): single-source Machines module-owned fragment reusing existing gate/view fleet-query path (global semantics preserved, no org scoping added); Shell fragment URL only for manufacturing.machines.overview Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless with snapshot+6 rows scrollable to last row, theme stored light/dark/system parity vs direct with contrast 15.25:1/13.23:1, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 176/15/76, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
   provenance:
     derived_from: []
   extensions: {}
