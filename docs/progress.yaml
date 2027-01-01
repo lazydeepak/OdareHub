@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder chromeless fragments pilot (Production Plans + Materials)"
   objective: "Remove duplicated application chrome from Sections previews for Production Plans and Materials via module-owned fragments, keeping direct full-report pages and all other Builder sources unchanged"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2260,8 +2260,8 @@ jobs:
     - Relevant probes/gates PASS with per-case expected/actual/PASS-or-FAIL; joint desktop+375 inspection before technical acceptance
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2275,7 +2275,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Corrected after Planner review (Pass 516): fragment <html lang> now derives from current_lang() with e() escaping in both pilot views (probe assertion added). Worker recheck: ?lang=ja fetch returns lang=ja both fragments (?lang=en restores), desktop+375 pilot frames chromeless with headings/Plans fragment form intact, probes 164/15/71 + schedule 54/54 + gates PASS. Unauthorized/unavailable parity limitation unchanged (shared-path construction only, not directly exercised). Job remains claimed pending Planner re-inspection before technical acceptance.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 516, Relay 8a3071e8) covering 88265b98 + language correction 6bea6d33: independent served inspection desktop+375px (both pilot frames on fragment routes, headings without nested nav/search chrome, lang=en, Plans form targets fragment, 375px no overflow in document/frames, Materials content visible) on Worker evidence accepted as reported incl. style parity and probes/gates (Planner did not rerun commands). Limitation preserved: unauthorized/unavailable-report parity not directly exercised (shared-path construction only). Owner acceptance not requested for this routine in-scope closeout.'
   provenance:
     derived_from: []
   extensions: {}

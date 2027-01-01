@@ -63,3 +63,13 @@ Worker recheck (served demo, account `admin`):
 - Probes/gates rerun: builder 164/164 (incl. new locale assertion), hub 15/15, route-drift 71/71, schedule-report 54/54, CSS-ownership + operator-confinement PASS, progress check ok.
 
 Limitation carried forward unchanged: unauthorized/unavailable-report parity remains by shared gate-construction only (no unauthorized account exercised; see evidence table above). Status unchanged: job remains claimed, technical acceptance pending Planner re-inspection.
+
+## Planner technical acceptance (Pass 516, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** (covering implementation 88265b98 and language correction 6bea6d33), Relay 8a3071e8.
+
+Planner inspection evidence:
+- Independently inspected the served Builder at desktop and 375px: both pilot frames use their fragment routes, render report headings without nested navigation or search chrome, and report `lang="en"`; Production Plans form targets its fragment route; at 375px the Builder document and both frames had no horizontal overflow; Materials report content visible.
+- Worker evidence for the other agreed checks accepted as reported, including style parity and probe/gate results; Planner did not rerun commands.
+
+Limitation preserved: unauthorized-account and unavailable-report parity were not directly exercised (shared gate-path construction only, as recorded in the evidence table). Owner acceptance not requested for this routine in-scope closeout; technical acceptance does not imply it.

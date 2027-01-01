@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 516 Planner TECHNICALLY ACCEPTED Report Builder fragments pilot (+ language correction)
+
+- OH-SHELL-REPORT-BUILDER-FRAGMENTS-PILOT-01 technically_accepted by Planner covering 88265b98 + lang correction 6bea6d33: independent served inspection desktop+375px (both pilot frames on fragment routes, headings without nested nav/search chrome, lang=en via current_lang(), Plans form targets fragment, 375px no overflow in document or frames, Materials content visible) on Worker evidence accepted as reported incl. style parity 34/34 and probes/gates (Planner did not rerun). Limitation preserved: unauthorized/unavailable-report parity not directly exercised (shared-path construction only). Owner acceptance not requested for this routine closeout.
+
 ## 2027-01-01 — Pass 516 correction: fragment document language follows active locale
 
 - Planner blocked acceptance on hardcoded <html lang="en"> in both fragment views (full layout uses current_lang()). Correction limited to the two module fragment views: lang now e(current_lang()) with function_exists fallback; builder probe assertion added. Recheck: ?lang=ja fetch returns lang=ja both reports (?lang=en restores en), desktop+375 pilot frames chromeless with headings/form intact, probes 164/15/71 + schedule 54/54 + gates PASS. Unauthorized/unavailable parity limitation unchanged (shared-path construction only). Claimed pending Planner re-inspection.
