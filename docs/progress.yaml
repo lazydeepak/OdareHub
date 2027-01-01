@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder QC Plans chromeless fragment"
   objective: "Remove nested application chrome from the QC Plans Sections preview while preserving the direct report and its existing behavior"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2258,8 +2258,8 @@ jobs:
     - Relevant probes/gates pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; non-exercisable row/access cases recorded as limitations
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2273,7 +2273,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 525): single-source QC Plans module-owned fragment reusing existing $renderQcPlanReport gate closure and same view/data path (view-query global semantics preserved, no org scoping added); Shell fragment URL only for manufacturing.qc_plans.range Sections iframes, direct/View/print-PDF full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless with snapshot/empty state scrollable — 0 rows, row-level limitation noted; 375px report key wraps client==scroll 271; theme stored light/dark/system parity vs direct, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 184/15/80, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 525, Relay 999dfb29) covering e7dccf45: joint same-preview desktop+375x812 inspection (375px key fits client==scroll 275, snapshot/empty-state reachable by scrolling, no h-overflow; desktop snapshot/None-breakdowns/upcoming empty-state readable, dark theme consistent; pale band absent after scrolling cards clear of frame bottom edge + settling, supporting viewport-edge capture/compositor diagnosis, not a code defect) on Worker evidence accepted as reported (Planner did not rerun). Limitations preserved: no rows in preview so row-level rendering unverified (no row-level claim); unauthorized/unavailable not directly exercised (shared-path construction only). Owner acceptance not requested for this routine in-scope closeout.'
   provenance:
     derived_from: []
   extensions: {}

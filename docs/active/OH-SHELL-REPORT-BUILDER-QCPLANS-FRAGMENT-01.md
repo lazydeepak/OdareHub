@@ -49,4 +49,15 @@ Worker evidence (implementation commit after agreement record `d0048f3b`; served
 
 Probes/gates: builder probe 184/184 PASS exit 0 (incl. 2 new Pass 525 assertions); hub probe 15/15; route-drift 80/80 (76 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 18→19 for QCPlans routes new registration); php -l clean on touched PHP; progress check ok.
 
-Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+Joint inspection at implementation submission: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px was still required at that point and the job became `claimed` with the implementation commit (implementation and evidence complete), technical state pending Planner review. That inspection was later completed and the job technically accepted in Pass 525 — see the Planner technical acceptance section below.
+
+## Planner technical acceptance (Pass 525, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted**, covering implementation e7dccf45, Relay 999dfb29.
+
+Planner joint inspection evidence:
+- 375x812: fragment chromeless, report key fits within frame (`clientWidth == scrollWidth == 275`), snapshot and empty state reachable by scrolling, outer page no horizontal overflow.
+- Desktop: fragment chromeless with snapshot, "None." breakdowns, and upcoming-plans empty state readable. After scrolling the frame slightly so cards were clear of its bottom edge and settling, the pale band was absent — supporting the viewport-edge capture/compositor diagnosis recorded in the Pass 525 investigation (band tracked the iframe viewport bottom edge across scroll positions; computed card styles uniformly dark with backdrop `none`; no DOM overlay by hit-test). **Not recorded as a code defect.**
+- Dark theme consistent in both viewports. Worker probe/gate results accepted as reported; Planner did not rerun commands.
+
+Limitations preserved explicitly: preview has no rows, so row-level rendering is unverified (no row-level claim); unauthorized/unavailable-report cases were not directly exercised (shared-path construction only). Owner acceptance is not requested for this routine in-scope closeout.
