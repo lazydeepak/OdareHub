@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Assembly Entries chromeless fragment"
   objective: "Remove nested application chrome from the Assembly Entries Sections preview through a module-owned fragment, preserving the direct report and its existing behavior"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2258,8 +2258,8 @@ jobs:
     - Relevant probes/gates pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; zero-row preview limitation and non-exercisable access cases recorded honestly
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2273,7 +2273,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 524): single-source Assembly Entries module-owned fragment reusing existing $assemblyQueueReport closure and same view/data path (global query semantics preserved, no org scoping added); Shell fragment URL only for manufacturing.assembly_entries.execution Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless with snapshot/empty state scrollable — 0 rows, row-level limitation noted; 375px report key wraps client==scroll 271; theme stored light/dark/system parity vs direct, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 182/15/79, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 524, Relay 758f485c) covering 5f77da64: joint same-preview desktop+375x812 inspection (chromeless fragment, heading/snapshot visible, empty-state reachable, 375px key wraps client==scroll 275, no page h-overflow, dark theme consistent both views) on Worker evidence accepted as reported (Planner did not rerun). Limitations preserved: no rows in preview account so row-level rendering unverified (no row-level claim); unauthorized/unavailable not directly exercised (shared-path construction only). Owner acceptance not requested for this routine in-scope closeout.'
   provenance:
     derived_from: []
   extensions: {}

@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 524 Planner TECHNICALLY ACCEPTED Assembly Entries fragment
+
+- OH-SHELL-REPORT-BUILDER-ASSEMBLYENTRIES-FRAGMENT-01 technically_accepted by Planner covering 5f77da64: joint same-preview desktop+375x812 inspection (chromeless fragment, heading/snapshot visible, empty-state reachable, 375px key wraps client==scroll 275, no page h-overflow, dark theme consistent both views) on Worker evidence accepted as reported (Planner did not rerun). Limitations preserved: no rows in preview account so row-level rendering unverified (no row-level claim); unauthorized/unavailable not directly exercised (shared-path only). Brief stale Joint-inspection sentence time-qualified to implementation submission. Owner acceptance not requested; single-source scope only.
+
 ## 2027-01-01 — Pass 524 Assembly Entries fragment implemented (Worker evidence; Planner inspection pending)
 
 - Single-source extension under confirmed mutual agreement: AssemblyEntries fragment reusing $assemblyQueueReport closure (requireRouteAccess only; view findActiveReport unchanged) + same view/query path (global semantics preserved, no org scoping added), conditional-wrapper view with registry styles + server fallback theme attrs + early bootstrap + scrollable body + report-key wrapping from start; Shell fragment only for manufacturing.assembly_entries.execution iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Evidence in brief: desktop+375 frame chromeless (snapshot/empty state, 0 rows limitation noted; 375 key client==scroll 271 wraps), theme stored light/dark/system parity with direct, style parity 34/34, locale ja/en, unauth curl parity 302 x2 (unauthorized by shared-path construction, limitation recorded); probes 182/15/79, gates PASS, PHPStan OK (baseline router 4->5). Claimed (implementation+evidence complete) pending Planner same-preview inspection.

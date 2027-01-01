@@ -50,4 +50,16 @@ Worker evidence (implementation commit after agreement record `860226e5`; served
 
 Probes/gates: builder probe 182/182 PASS exit 0 (incl. 2 new Pass 524 assertions); hub probe 15/15; route-drift 79/79 (75 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 4→5 for AssemblyEntries routes new registration); php -l clean on touched PHP; progress check ok.
 
-Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+Joint inspection at implementation submission: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px was still required at that point and the job became `claimed` with the implementation commit (implementation and evidence complete), technical state pending Planner review. That inspection was later completed and the job technically accepted in Pass 524 — see the Planner technical acceptance section below.
+
+## Planner technical acceptance (Pass 524, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** for the agreed Assembly Entries single-source scope, covering implementation 5f77da64, Relay 758f485c.
+
+Planner joint inspection evidence:
+- Desktop: chromeless fragment, Assembly Entries heading and snapshot visible, empty-state content reachable, no page-level horizontal overflow.
+- 375x812: fragment remains chromeless, report key wraps inside the frame (`clientWidth == scrollWidth == 275`), empty-state cards reachable by scrolling; page width 375 with no horizontal overflow.
+- Dark theme rendered consistently in both views.
+- Worker probe/gate results accepted as reported; Planner did not rerun commands.
+
+Limitations preserved explicitly: the preview account has no rows, so row-level rendering is unverified (no row-level claim); unauthorized and unavailable-report cases were not directly exercised (shared-path construction only). Owner acceptance is not requested for this routine in-scope closeout.
