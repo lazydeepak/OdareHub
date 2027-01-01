@@ -181,7 +181,7 @@ $router->get('/dispatch-entries/download-pdf', function() { // compatibility ali
     exit;
 });
 
-$renderDispatchReport = function() use ($view) {
+$renderDispatchReport = function(bool $fragment = false) use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
 
@@ -192,10 +192,13 @@ $renderDispatchReport = function() use ($view) {
         return null;
     }
 
-    $view->render('DispatchEntries::report.php', ['report' => $report]);
+    $view->render('DispatchEntries::report.php', ['report' => $report, 'fragment' => $fragment]);
     return null;
 };
 $router->get('/apps/manufacturing/dispatch-entries/report', $renderDispatchReport);
+$router->get('/apps/manufacturing/dispatch-entries/report/fragment', function () use ($renderDispatchReport) {
+    return $renderDispatchReport(true);
+});
 $router->get('/dispatch-entries/report', function() { // compatibility alias redirect to canonical
     $query = $_SERVER['QUERY_STRING'] ?? '';
     $target = '/apps/manufacturing/dispatch-entries/report' . ($query !== '' ? ('?' . $query) : '');

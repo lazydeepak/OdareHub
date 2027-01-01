@@ -38,7 +38,7 @@ final class ReportHubService
         'manufacturing.assembly_plans.readiness' => ['view' => '/apps/manufacturing/assembly-plans/report', 'export' => '/apps/manufacturing/assembly-plans/export'],
         'manufacturing.coverage.overview' => ['view' => '/apps/manufacturing/coverage/report', 'fragment' => '/apps/manufacturing/coverage/report/fragment', 'export' => '/apps/manufacturing/coverage/export'],
         'manufacturing.daily_orders.overview' => ['view' => '/apps/manufacturing/daily-orders/report', 'fragment' => '/apps/manufacturing/daily-orders/report/fragment', 'export' => '/apps/manufacturing/daily-orders/export'],
-        'manufacturing.dispatch_entries.execution' => ['view' => '/apps/manufacturing/dispatch-entries/report', 'export' => '/apps/manufacturing/dispatch-entries/export'],
+        'manufacturing.dispatch_entries.execution' => ['view' => '/apps/manufacturing/dispatch-entries/report', 'fragment' => '/apps/manufacturing/dispatch-entries/report/fragment', 'export' => '/apps/manufacturing/dispatch-entries/export'],
         'manufacturing.ledger.overview' => ['view' => '/apps/manufacturing/ledger/report', 'fragment' => '/apps/manufacturing/ledger/report/fragment', 'export' => '/apps/manufacturing/ledger/export'],
         'manufacturing.machines.overview' => ['view' => '/apps/manufacturing/machines/report', 'fragment' => '/apps/manufacturing/machines/report/fragment', 'export' => '/apps/manufacturing/machines/export'],
         'manufacturing.material_management.overview' => ['view' => '/apps/manufacturing/materials/report', 'fragment' => '/apps/manufacturing/materials/report/fragment', 'export' => '/apps/manufacturing/materials/export'],
