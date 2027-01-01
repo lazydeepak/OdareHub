@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 520 correction: Coverage fragment body scrollable
+
+- Coverage fragment view head adds body override (height:auto;min-height:0;overflow-y:auto) in fragment branch only so standalone fragment rows are reachable inside Builder iframe; shared shell body rule and direct full report unchanged (verified direct overflow hidden/viewport height). Global-pool data semantics untouched. Evidence in Shell brief; claimed pending Planner re-inspection.
+
 ## 2027-01-01 — Pass 520 Coverage report fragment implemented
 
 - Fragment route added reusing existing app-access + active-report gate; view omits admin wrapper only in fragment mode (registry styles, current_lang html lang), global-pool view queries/data unchanged, no organization scoping added. Direct full report unchanged. Shell Builder consumes fragment only for this source in Sections iframes. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-COVERAGE-FRAGMENT-01 (desktop+375 chromeless, snapshot/9rows visible and identical to direct, style parity 34/34, unauth parity; unauthorized by shared-path construction); claimed pending Planner inspection.

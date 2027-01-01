@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 520 correction implemented: Coverage fragment body scrollable (Planner re-inspection pending)
+
+- Agreed correction only: Coverage fragment head body override (height:auto;min-height:0;overflow-y:auto) after stylesheet links; shared shell-layout body rule, builder iframe sizing, other fragments (latent same mechanism, separate candidates), Merged/CSV/data untouched. Recheck in brief: desktop frame body 1729px scrollable html 1729>692 last row in view after scroll; 375px html 1970>688 last row in view; snapshot/9rows match direct; direct body still hidden/viewport height; builder probe 173/173, hub 15/15, drift 75/75. Claimed pending Planner same-preview re-inspection.
+
 ## 2027-01-01 — Pass 520 correction agreement recorded (Coverage fragment body clipping; implementation follows)
 
 - Planner-Worker agreement for bounded correction only: fragment-head body override (height:auto;min-height:0;overflow-y:auto) in Coverage fragment view after stylesheet links, staying within agreed module-owned scope and existing row-visibility acceptance. Root cause traced to Shell shell-layout.css global body{height:100dvh;overflow:hidden} loaded for style parity into standalone fragment (measured body 565px overflow hidden, last row bottom ~1314px). Shared Shell CSS, builder iframe sizing, other fragments (latent same mechanism, separate candidates), Merged/CSV/data untouched. Amended recheck criteria in brief (scrollable rows reachable desktop+375, no h-overflow, direct/content parity); job remains claimed pending re-inspection.

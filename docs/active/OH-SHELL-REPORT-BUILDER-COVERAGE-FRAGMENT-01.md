@@ -63,3 +63,16 @@ Revised measurable recheck:
 - Direct report retains existing wrapper/body behavior.
 - Other fragments, Merged mode, CSV, and global-pool semantics unchanged.
 - Relevant probes/gates pass; same-preview Worker + Planner inspection afterwards. Stop-and-return if the local fragment-view correction cannot meet these checks without changing shared Shell behavior or expanding scope.
+
+## Correction implementation evidence (fragment body clipping)
+
+Implemented correction (commit follows agreement record `5ba9a010`): Coverage fragment head adds `<style>body{height:auto;min-height:0;overflow-y:auto}</style>` after the stylesheet links — fragment branch only, shared Shell body rule untouched. Builder probe gained the Pass 520 correction assertion.
+
+Worker recheck (served demo, account `admin`):
+- Desktop (builder viewport 1046x816, fragment iframe innerWidth 577/innerHeight 692): body computed height auto (1729px), overflowY auto; html scrollHeight 1729 > clientHeight 692 (scrollable); after scrolling frame to bottom, last row bottom 657 ≤ 692 — **last row in view**; 9 rows, snapshot present. PASS.
+- 375px (iframe emulation, builder innerWidth 371, frame innerWidth 308/innerHeight 688): builder aside top 346 before main 1150, no document overflow; fragment body scrollHeight 1970 > clientHeight 688, overflowY auto; after scroll last row bottom 653 ≤ 688 — **in view**; 9 rows, snapshot present, banner false. PASS.
+- Content compare: fetched full and fragment both show Coverage Snapshot with identical sample numbers and 9 rows. PASS.
+- Direct report unchanged: top-level direct page body computed overflowY hidden / height 816px (viewport) with banner present and 9 rows — shared shell rule behavior retained. PASS.
+- Probes/gates rerun: builder probe 173/173 PASS (incl. correction assertion), hub 15/15, route-drift 75/75, progress check ok. (PHPStan/CSS gates unaffected by this view-only change; not rerun this correction slice.)
+
+Joint inspection: Worker rendered recheck recorded above; Planner same-preview re-inspection at desktop + 375px still required before technical acceptance. Job remains `claimed`, technical state pending.

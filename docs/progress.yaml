@@ -2272,7 +2272,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 520): single-source Coverage module-owned fragment reusing existing app-access/active-report gate and view-query data path (global-pool semantics preserved, no org scoping added); Shell fragment URL only for manufacturing.coverage.overview Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless with snapshot+9 rows visible and fragment-vs-direct content identical, direct full chrome intact, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 172/15/75, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'Correction implemented (Pass 520): Coverage fragment-head body override (height:auto;min-height:0;overflow-y:auto) makes standalone fragment scrollable within agreed module-owned scope; shared shell body rule untouched. Worker recheck measured in brief (desktop html scrollHeight 1729>clientHeight 692 last row in view after scroll; 375px 1970>688 last row in view; snapshot/9rows match direct; direct body still hidden/viewport-height; builder probe 173/173, hub 15/15, drift 75/75). Claimed, technical acceptance pending Planner same-preview desktop+375 re-inspection. Other fragments latent same mechanism remain separate candidates.'
   provenance:
     derived_from: []
   extensions: {}
