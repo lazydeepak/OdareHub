@@ -269,6 +269,7 @@ $plansView516 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/module
 $materialsView516 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Views/report.php');
 $assert(str_contains($plansRoutes516, '/apps/manufacturing/production-plans/report/fragment') && str_contains($materialsRoutes516, '/apps/manufacturing/materials/report/fragment'), 'Pass 516 both pilot modules register fragment routes');
 $assert(str_contains($plansView516, 'if (!$fragment)') && str_contains($plansView516, '/apps/manufacturing/production-plans/report/fragment') && str_contains($materialsView516, 'if (!$fragment)'), 'Pass 516 pilot views render chromeless only in fragment mode (full pages keep admin wrapper)');
+$assert(str_contains($plansView516, "e(function_exists('current_lang') ? (string)current_lang() : 'en')") && str_contains($materialsView516, "e(function_exists('current_lang') ? (string)current_lang() : 'en')") && !str_contains($plansView516, '<html lang="en">') && !str_contains($materialsView516, '<html lang="en">'), 'Pass 516 correction fragment document language follows active locale via current_lang() with escaping (no hardcoded lang)');
 foreach (['en', 'ja', 'ne'] as $locale) {
     $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
     $assert(

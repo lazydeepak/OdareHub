@@ -66,7 +66,7 @@ if (is_array($report)) {
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
 <?php else: ?>
 <!doctype html>
-<html lang="en">
+<html lang="<?= e(function_exists('current_lang') ? (string)current_lang() : 'en') ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

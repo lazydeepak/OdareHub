@@ -2275,7 +2275,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 516): module-owned chromeless fragments for Production Plans + Materials reusing identical gates/data paths; Shell fragment URLs for exactly two keys used only by Sections iframes, View/direct full routes unchanged. Worker evidence measured in brief (desktop+375 pilot frames chromeless with usable content/org form, direct routes full chrome, style parity 34/34, unauthenticated parity 302 x4, unauthorized/unavailable by shared-path construction with limitation recorded; probes 163/15/71 + schedule 54/54, gates PASS, PHPStan OK). Claimed pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'Corrected after Planner review (Pass 516): fragment <html lang> now derives from current_lang() with e() escaping in both pilot views (probe assertion added). Worker recheck: ?lang=ja fetch returns lang=ja both fragments (?lang=en restores), desktop+375 pilot frames chromeless with headings/Plans fragment form intact, probes 164/15/71 + schedule 54/54 + gates PASS. Unauthorized/unavailable parity limitation unchanged (shared-path construction only, not directly exercised). Job remains claimed pending Planner re-inspection before technical acceptance.'
   provenance:
     derived_from: []
   extensions: {}

@@ -49,3 +49,17 @@ Worker evidence (implementation commit after record `07886859`; served demo `oda
 Probes/gates: builder probe 163/163 PASS exit 0 (incl. 4 new Pass 516 assertions + prior suites); hub probe 15/15; route-drift 71/71 (67 actions); ProductionPlans schedule probe 54/54 (selector assertion updated for fragment-conditional action); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` counts bumped +1 in each touched routes file for the new registrations); php -l clean on all touched PHP; progress check ok.
 
 Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance (job remains claimed, technical state pending).
+
+## Correction after Planner review (fragment document language)
+
+Planner desktop/375 inspection of the first implementation confirmed chromeless pilot frames and fragment form targeting, but blocked acceptance on one source-backed defect: both fragment documents hardcoded `<html lang="en">` while the full layout derives language from the active locale (`header.php:532` `lang="<?= e($lang) ?>"` with `$lang = current_lang()` at header.php:45; `current_lang()` in `app/Core/helpers.php:171` reads session/default locale validated against supported langs).
+
+Bounded correction (this commit, two fragment views only): fragment `<html>` now renders `lang="<?= e(function_exists('current_lang') ? (string)current_lang() : 'en') ?>"` — the existing project mechanism, escaped with `e()`. No routes, gates, report behavior, shared layouts, or pilot scope changed. Builder probe gained an assertion requiring the `current_lang()` expression in both views and forbidding hardcoded `<html lang="en">`.
+
+Worker recheck (served demo, account `admin`):
+- Locale fetch: fragment URLs with `?lang=ja` return `<html lang="ja">` for both reports; `?lang=en` restores `lang="en"` for both (session restored to en after the check). PASS.
+- Desktop (1046px): both pilot frames lang="en" (account default), banner false, navs 0, search false, headings present; Plans form action `/apps/manufacturing/production-plans/report/fragment`. PASS.
+- 375px (iframe emulation, innerWidth 371): builder aside top 375 before main 1179, no document overflow; both pilot frames lang="en", banner false, navs 0, headings present. PASS.
+- Probes/gates rerun: builder 164/164 (incl. new locale assertion), hub 15/15, route-drift 71/71, schedule-report 54/54, CSS-ownership + operator-confinement PASS, progress check ok.
+
+Limitation carried forward unchanged: unauthorized/unavailable-report parity remains by shared gate-construction only (no unauthorized account exercised; see evidence table above). Status unchanged: job remains claimed, technical acceptance pending Planner re-inspection.

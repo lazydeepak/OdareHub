@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 516 correction: fragment document language follows active locale
+
+- Planner blocked acceptance on hardcoded <html lang="en"> in both fragment views (full layout uses current_lang()). Correction limited to the two module fragment views: lang now e(current_lang()) with function_exists fallback; builder probe assertion added. Recheck: ?lang=ja fetch returns lang=ja both reports (?lang=en restores en), desktop+375 pilot frames chromeless with headings/form intact, probes 164/15/71 + schedule 54/54 + gates PASS. Unauthorized/unavailable parity limitation unchanged (shared-path construction only). Claimed pending Planner re-inspection.
+
 ## 2027-01-01 — Pass 516 Report Builder fragments pilot implemented (Worker evidence; Planner inspection pending)
 
 - Module-owned chromeless fragments for Production Plans + Materials only: fragment routes reuse identical gate closures/controllers (Plans route-access + declared permission + org admission, org form resubmits to fragment; Materials app-access/global data unchanged), views skip admin wrapper only in fragment mode with registry-loop styles (+ipm-logo.css; measured 34/34 stylesheet parity, full pages unchanged 34 + banner/nav). Shell ROUTES gained fragment only for the two pilot keys; Builder iframes prefer fragment_url, View links/full routes unchanged, other 28 unchanged. Evidence in brief: desktop+375 pilot frames chromeless with headings usable, unauthenticated curl parity 302-login x4 (unauthorized/unavailable by shared-path construction, limitation recorded); probes builder 163/163, hub 15/15, drift 71/71, schedule 54/54, gates PASS, PHPStan OK (baseline router counts +1 per touched routes file). Claimed pending Planner same-preview inspection.
