@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Coverage chromeless fragment"
   objective: "Remove nested application chrome from the Coverage Sections preview with a module-owned fragment, preserving the direct full report route and all other behavior"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2257,8 +2257,8 @@ jobs:
     - Relevant probes/gates pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; limits recorded honestly
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2272,7 +2272,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Theme correction implemented (Pass 520): Coverage fragment keeps server-resolved fallback theme attrs (header.php derivation) then early bootstrap applies erp-theme-preference localStorage + prefers-color-scheme before stylesheets; no hardcoded dark, shared theme code/other fragments untouched. Worker recheck measured in brief (stored light/dark/system dataset + computed table colors identical to direct per preference, contrast 15.25:1 light / 13.23:1 dark vs 1.14:1 pre-fix; desktop+375 rows still reachable/no overflow; builder probe 174/174, hub 15/15, drift 75/75, PHPStan OK). Claimed pending Planner same-preview desktop+375 re-inspection before technical acceptance.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 520, Relay 2848fc5a) covering implementation through 1101ade4 (initial fragment + scroll correction + theme correction): independent same-preview desktop+375x812 inspection (dark-mode fragment/direct theme attributes and table colors matched, vertically scrollable with all 9 rows after scrolling, no horizontal overflow) on Worker evidence accepted as reported (light/dark/system parity, contrast, probes/gates; Planner did not rerun). Limitations preserved: unauthorized/unavailable not directly exercised (shared-path construction only); global-pool behavior preserved with no organization scoping added. Owner acceptance not requested for this routine in-scope closeout.'
   provenance:
     derived_from: []
   extensions: {}

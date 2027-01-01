@@ -48,7 +48,7 @@ Worker evidence (implementation commit after agreement record `e41f8e9f`; served
 
 Probes/gates: builder probe 172/172 PASS exit 0 (incl. 2 new Pass 520 assertions); hub probe 15/15; route-drift 75/75 (71 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 4→5 for Coverage routes new registration); php -l clean on touched PHP; progress check ok.
 
-Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+Joint inspection at implementation submission: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px was still required at that point and the job became `claimed` with the implementation commit (implementation and evidence complete), technical state pending Planner review. That inspection and later correction re-inspections were completed and the job technically accepted in Pass 520 — see the final Planner technical acceptance section below.
 
 ## Correction agreement after Planner inspection (fragment body clipping)
 
@@ -75,7 +75,7 @@ Worker recheck (served demo, account `admin`):
 - Direct report unchanged: top-level direct page body computed overflowY hidden / height 816px (viewport) with banner present and 9 rows — shared shell rule behavior retained. PASS.
 - Probes/gates rerun: builder probe 173/173 PASS (incl. correction assertion), hub 15/15, route-drift 75/75, progress check ok. (PHPStan/CSS gates unaffected by this view-only change; not rerun this correction slice.)
 
-Joint inspection: Worker rendered recheck recorded above; Planner same-preview re-inspection at desktop + 375px still required before technical acceptance. Job remains `claimed`, technical state pending.
+Joint inspection at correction submission: Worker rendered recheck recorded above; Planner same-preview re-inspection at desktop + 375px was still required at that point and the job remained `claimed`, technical state pending. That re-inspection and the later theme-correction acceptance were completed in Pass 520 — see the final Planner technical acceptance section below.
 
 ## Theme correction agreement (fragment theme parity)
 
@@ -99,4 +99,14 @@ Worker recheck (served demo, account `admin`; stored preference set per-case in 
 - Desktop + 375px: fragment rows remain scrollable/reachable (375px html scrollHeight 1970 > clientHeight 688, last row in view after scroll), snapshot/9 rows present, banner false, no horizontal overflow. PASS.
 - Probes/gates rerun: builder 174/174 incl. theme-correction assertion, hub 15/15, route-drift 75/75, PHPStan `[OK]`, progress check ok.
 
-Joint inspection: Worker rendered verification recorded above; Planner same-preview re-inspection at desktop + 375px still required before technical acceptance. Job remains `claimed`, technical state pending.
+Joint inspection at theme-correction submission: Worker rendered verification recorded above; Planner same-preview re-inspection at desktop + 375px was still required at that point and the job remained `claimed`, technical state pending. That re-inspection was later completed and the job technically accepted in Pass 520 — see the final Planner technical acceptance section below.
+
+## Planner technical acceptance (Pass 520, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** for the agreed Coverage-only fragment scope, covering implementation through 1101ade4 (initial implementation, scroll correction, and theme correction), Relay 2848fc5a.
+
+Planner inspection evidence:
+- Independently inspected the same Builder preview at desktop and 375x812: in dark mode fragment and direct Coverage report theme attributes and table colors matched; fragment remained vertically scrollable with all 9 rows visible after scrolling; no horizontal overflow at either viewport.
+- Worker light/dark/system preference checks and probe/gate results accepted as reported; Planner did not rerun commands.
+
+Limitations preserved explicitly: unauthorized/unavailable access was not directly exercised (shared-path construction only), and Coverage's existing global-pool data behavior was preserved without adding organization scoping. Owner acceptance is not requested for this routine in-scope closeout.
