@@ -1558,12 +1558,13 @@ final class ProductionPlansController
      *
      * @param array<string,mixed>|null $report
      */
-    public static function scheduleReport(View $view, ?array $report = null): void
+    public static function scheduleReport(View $view, ?array $report = null, bool $fragment = false): void
     {
         $admission = self::resolveScheduleAdmission();
         [$startDate, $endDate] = ProductionPlanScheduleReportService::windowBounds();
         $data = [
             'report' => $report,
+            'fragment' => $fragment,
             'selection_state' => $admission['state'],
             'organization_id' => $admission['organization_id'],
             'eligible_organization_options' => $admission['options'],

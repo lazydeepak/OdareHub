@@ -61,8 +61,10 @@ $effectiveFor = static function (string $key) use ($perSourceFilters, $globalFil
     }
     return $effective;
 };
-$frameUrlFor = static function (array $source) use ($effectiveFor): string {
-    $url = (string)($source['view_url'] ?? '');
+$frameUrlFor = static function (array $source, bool $preferFragment = false) use ($effectiveFor): string {
+    $url = ($preferFragment && !empty($source['fragment_url']))
+        ? (string)$source['fragment_url']
+        : (string)($source['view_url'] ?? '');
     $effective = $effectiveFor((string)$source['report_key']);
     $params = array_filter($effective, static fn ($value): bool => $value !== '');
     // R7: destination reports read different filter vocabularies; forward common aliases.
@@ -357,7 +359,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
                   <h3><?= e((string)($source['title'] ?? $source['report_key'])) ?></h3>
                   <a class="btn" href="<?= e($frameUrlFor($source)) ?>" target="_blank" rel="noopener"><?= e($tt('reports.action_view')) ?></a>
                 </div>
-                <iframe class="report-builder-frame" src="<?= e($frameUrlFor($source)) ?>" loading="lazy" title="<?= e((string)($source['title'] ?? $source['report_key'])) ?>"></iframe>
+                <iframe class="report-builder-frame" src="<?= e($frameUrlFor($source, true)) ?>" loading="lazy" title="<?= e((string)($source['title'] ?? $source['report_key'])) ?>"></iframe>
               </section>
             <?php endif; ?>
           <?php endforeach; ?>
@@ -375,7 +377,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
                 <h3><?= e((string)($source['title'] ?? $source['report_key'])) ?></h3>
                 <a class="btn" href="<?= e($frameUrlFor($source)) ?>" target="_blank" rel="noopener"><?= e($tt('reports.action_view')) ?></a>
               </div>
-              <iframe class="report-builder-frame" src="<?= e($frameUrlFor($source)) ?>" loading="lazy" title="<?= e((string)($source['title'] ?? $source['report_key'])) ?>"></iframe>
+              <iframe class="report-builder-frame" src="<?= e($frameUrlFor($source, true)) ?>" loading="lazy" title="<?= e((string)($source['title'] ?? $source['report_key'])) ?>"></iframe>
             </section>
           <?php endforeach; ?>
         <?php endif; ?>

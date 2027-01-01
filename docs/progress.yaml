@@ -2262,7 +2262,7 @@ jobs:
       mode: planner_required
       state: pending
       by: null
-    verification: legacy_unmeasured
+    verification: measured
     owner:
       state: pending
       by: null
@@ -2275,7 +2275,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Agreement recorded before code (Relay 2bda46e2 under OWNER-DEC-20270101-BUILDER-FRAGMENTS-PILOT); implementation follows in next commit. Worker evidence + claimed status after implementation; Planner same-preview inspection before technical acceptance.'
+  next_action: 'Implemented (Pass 516): module-owned chromeless fragments for Production Plans + Materials reusing identical gates/data paths; Shell fragment URLs for exactly two keys used only by Sections iframes, View/direct full routes unchanged. Worker evidence measured in brief (desktop+375 pilot frames chromeless with usable content/org form, direct routes full chrome, style parity 34/34, unauthenticated parity 302 x4, unauthorized/unavailable by shared-path construction with limitation recorded; probes 163/15/71 + schedule 54/54, gates PASS, PHPStan OK). Claimed pending Planner same-preview desktop+375 inspection before technical acceptance.'
   provenance:
     derived_from: []
   extensions: {}

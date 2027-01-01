@@ -15,7 +15,7 @@ if (is_file($queueBoardService)) {
     require_once $queueBoardService;
 }
 
-$renderProductionPlansReport = function() use ($view) {
+$renderProductionPlansReport = function(bool $fragment = false) use ($view) {
     Auth::requireRouteAccess('/production-plans');
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.production_plans.next_two_weeks');
     if (!is_array($report)) {
@@ -32,10 +32,13 @@ $renderProductionPlansReport = function() use ($view) {
         echo t('production_plans.schedule_access_denied');
         return null;
     }
-    \Apps\Manufacturing\Controllers\ProductionPlansController::scheduleReport($view, $report);
+    \Apps\Manufacturing\Controllers\ProductionPlansController::scheduleReport($view, $report, $fragment);
     return null;
 };
 $router->get('/apps/manufacturing/production-plans/report', $renderProductionPlansReport);
+$router->get('/apps/manufacturing/production-plans/report/fragment', function () use ($renderProductionPlansReport) {
+    return $renderProductionPlansReport(true);
+});
 $router->get('/production-plans/report', function() {
     $query = $_SERVER['QUERY_STRING'] ?? '';
     $target = '/apps/manufacturing/production-plans/report' . ($query !== '' ? ('?' . $query) : '');

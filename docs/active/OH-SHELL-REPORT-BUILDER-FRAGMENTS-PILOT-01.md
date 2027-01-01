@@ -32,4 +32,20 @@ No shared header/wrapper changes, registered embed layer, fragments for other so
 
 ## Evidence
 
-Pending implementation (Worker evidence + claimed status to be recorded here; Planner same-preview inspection before technical acceptance).
+Worker evidence (implementation commit after record `07886859`; served demo `odarehub.local.com`, account username `admin`). Per criterion — expected, actual, verdict:
+
+| Criterion | Expected | Actual | Verdict |
+|---|---|---|---|
+| Pilot frames chromeless, desktop | Both pilot previews show report content without nested banner/sidebar/topbar search | Builder Sections defaults load fragment URLs (`/production-plans/report/fragment`, `/materials/report/fragment`); frame DOM: banner false, navs 0, search false; headings "Production Plan Report" / "Material Management Report" present | PASS |
+| Pilot frames chromeless, 375px | Same at 375px | Both pilot frames at innerWidth ~308: banner false, navs 0, search false, headings present; builder: filters before previews (aside top 375 vs main 1179), summary ellipsizes in card, 30 badges, no CSV link in Sections, no document overflow | PASS |
+| Plans org selection in frame | Usable, resubmits to fragment route | Fragment form action = `/apps/manufacturing/production-plans/report/fragment`; `organization_id` control + Show Report present in frame | PASS |
+| Materials content/actions | Usable, unchanged global-data behavior | Fragment renders existing Material Management Report content/actions; no org scoping added or claimed | PASS |
+| Direct full routes unchanged | Full chrome retained | Fetch of both full routes: banner true, navs 1, 34 stylesheets — unchanged | PASS |
+| Stylesheet approach/parity | Fragment loads needed styles without chrome | Fragment head replicates the registry style loop (`StyleRegistryService::globals()` + `forSurface('admin', [])`, same pattern as display floor template) + `/assets/branding/ipm-logo.css`; measured parity vs full pages: 34/34 stylesheet hrefs, 0 missing, 0 extra for both reports | PASS |
+| Unauthenticated parity | Fragment matches full route | curl no-cookie: all four URLs (full + fragment × 2 reports) → 302 to `/login` | PASS |
+| Unauthorized / unavailable-report parity | Fragment matches full route | Not directly measurable with available accounts (no unauthorized-permission account; unavailable-report would require deactivating a registry report). Parity is by construction: fragment routes reuse the identical gate closures/controllers as full routes (Plans: route-access + declared permission + org admission; Materials: app-access + active-report) — recorded limitation | PASS by shared-path construction (limitation noted) |
+| Other 28 + Merged unchanged | No behavior change | Only two ROUTES entries gained `fragment`; iframes prefer it, View links still `view_url`; Merged/CSV code untouched this slice | PASS |
+
+Probes/gates: builder probe 163/163 PASS exit 0 (incl. 4 new Pass 516 assertions + prior suites); hub probe 15/15; route-drift 71/71 (67 actions); ProductionPlans schedule probe 54/54 (selector assertion updated for fragment-conditional action); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` counts bumped +1 in each touched routes file for the new registrations); php -l clean on all touched PHP; progress check ok.
+
+Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance (job remains claimed, technical state pending).

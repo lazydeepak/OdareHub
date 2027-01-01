@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 516 Production Plans + Materials report fragments pilot
+
+- Fragment routes added reusing existing gates/data (Plans: route-access + declared permission + org admission via scheduleReport fragment variant, org form posts to fragment; Materials: app-access + active-report, global-data view unchanged). Views render content without admin wrapper only in fragment mode (registry styles; 34/34 parity measured). Direct full reports unchanged. Shell Builder pilot iframes consume fragments; other sources unchanged. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-FRAGMENTS-PILOT-01; claimed pending Planner inspection.
+
 ## 2026-12-30 — Pass 508 Planner-Worker rule delta recorded (AGENTS edit follows)
 
 - Instruction recorded in register before guidance edit: verdict responsibility (Planner decides, Worker records, Planner verifies), lifecycle wording limited to tool-supported statuses, five-exchange counts substantive attempts only. Five delta sentences to root AGENTS.md only; guide/Git/autonomy unchanged.

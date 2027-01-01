@@ -261,6 +261,14 @@ $asidePos = strpos($viewSource, '<aside class="report-builder-filters">');
 $mainPos = strpos($viewSource, '<main class="report-builder-main');
 $assert($asidePos !== false && $mainPos !== false && $asidePos < $mainPos, 'Pass 515 filters aside precedes main in DOM (controls-first keyboard/AT order)');
 $assert(str_contains($css, 'min-width:0;grid-column:2;grid-row:1') && str_contains($css, 'min-width:0;grid-column:1;grid-row:1') && str_contains($css, '.report-builder-main,.report-builder-filters{grid-column:auto;grid-row:auto}'), 'Pass 515 desktop grid placement main-left/filters-right same row (grid-row:1) with narrow-screen reset');
+$assert((\Apps\Shell\Services\ReportHubService::routesFor('manufacturing.production_plans.next_two_weeks')['fragment'] ?? null) === '/apps/manufacturing/production-plans/report/fragment' && (\Apps\Shell\Services\ReportHubService::routesFor('manufacturing.material_management.overview')['fragment'] ?? null) === '/apps/manufacturing/materials/report/fragment', 'Pass 516 fragment URLs mapped for exactly the two pilot sources');
+$assert((\Apps\Shell\Services\ReportHubService::routesFor('procurement.report.overview')['fragment'] ?? null) === null && str_contains($viewSource, '$frameUrlFor($source, true)') && str_contains($viewSource, '$source[\'fragment_url\']'), 'Pass 516 iframes prefer fragment URL when present; non-pilot sources have no fragment URL');
+$plansRoutes516 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/routes.php');
+$materialsRoutes516 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/routes.php');
+$plansView516 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/ProductionPlans/Views/report.php');
+$materialsView516 = (string)file_get_contents(APP_ROOT . '/apps/Manufacturing/modules/MaterialManagement/Views/report.php');
+$assert(str_contains($plansRoutes516, '/apps/manufacturing/production-plans/report/fragment') && str_contains($materialsRoutes516, '/apps/manufacturing/materials/report/fragment'), 'Pass 516 both pilot modules register fragment routes');
+$assert(str_contains($plansView516, 'if (!$fragment)') && str_contains($plansView516, '/apps/manufacturing/production-plans/report/fragment') && str_contains($materialsView516, 'if (!$fragment)'), 'Pass 516 pilot views render chromeless only in fragment mode (full pages keep admin wrapper)');
 foreach (['en', 'ja', 'ne'] as $locale) {
     $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
     $assert(

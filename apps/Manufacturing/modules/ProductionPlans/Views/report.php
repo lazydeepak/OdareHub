@@ -2,6 +2,7 @@
 $tt = static function (string $key): string {
   return t($key);
 };
+$fragment = !empty($fragment);
 $report = $report ?? null;
 $selectionState = (string)($selection_state ?? 'required');
 $organizationId = (int)($organization_id ?? 0);
@@ -18,7 +19,32 @@ $totalText = strtr((string)$tt('module.production_plans.print_total'), [
   '{count}' => (string)(int)($total_rows ?? 0),
 ]);
 ?>
+<?php if (!$fragment): ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
+<?php else: ?>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($tt('production_plans.production_plan_report_title')) ?></title>
+<?php
+require_once APP_ROOT . '/apps/Shell/Services/StyleRegistryService.php';
+$fragmentStyles = array_merge(
+    \Apps\Shell\Services\StyleRegistryService::globals(),
+    \Apps\Shell\Services\StyleRegistryService::forSurface('admin', [])
+);
+foreach ($fragmentStyles as $fragmentStyle) {
+    $fragmentStyleUrl = (string)($fragmentStyle['url'] ?? '');
+    if ($fragmentStyleUrl !== '') {
+        echo '  <link rel="stylesheet" href="' . e($fragmentStyleUrl) . '?v=' . e((string)($fragmentStyle['version'] ?? '1')) . '">' . "\n";
+    }
+}
+?>
+  <link rel="stylesheet" href="/assets/branding/ipm-logo.css">
+</head>
+<body>
+<?php endif; ?>
 
 <div class="card">
   <div class="module-header">
@@ -34,7 +60,7 @@ $totalText = strtr((string)$tt('module.production_plans.print_total'), [
 
 <?php if (is_array($report)): ?>
 <div class="card">
-  <form method="get" action="/apps/manufacturing/production-plans/report">
+  <form method="get" action="<?= e($fragment ? '/apps/manufacturing/production-plans/report/fragment' : '/apps/manufacturing/production-plans/report') ?>">
     <div class="row">
       <label class="control-field-compact">
         <span class="control-label"><?= e($tt('production_plans.schedule_organization_label')) ?></span>
@@ -111,4 +137,9 @@ $totalText = strtr((string)$tt('module.production_plans.print_total'), [
 <?php endif; ?>
 <?php endif; ?>
 
+<?php if (!$fragment): ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>
+<?php else: ?>
+</body>
+</html>
+<?php endif; ?>

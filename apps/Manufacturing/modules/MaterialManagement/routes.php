@@ -210,7 +210,7 @@ $router->get('/apps/manufacturing/materials/cost', function () use ($view) {
     return null;
 });
 
-$router->get('/apps/manufacturing/materials/report', function () use ($view) {
+$renderMaterialsReport = function (bool $fragment = false) use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.material_management.overview');
@@ -219,8 +219,14 @@ $router->get('/apps/manufacturing/materials/report', function () use ($view) {
         echo t('common.report_unavailable');
         return null;
     }
-    $view->render('MaterialManagement::report.php', ['report' => $report]);
+    $view->render('MaterialManagement::report.php', ['report' => $report, 'fragment' => $fragment]);
     return null;
+};
+$router->get('/apps/manufacturing/materials/report', function () use ($renderMaterialsReport) {
+    return $renderMaterialsReport(false);
+});
+$router->get('/apps/manufacturing/materials/report/fragment', function () use ($renderMaterialsReport) {
+    return $renderMaterialsReport(true);
 });
 
 $router->get('/apps/manufacturing/materials/export', function () use ($view) {

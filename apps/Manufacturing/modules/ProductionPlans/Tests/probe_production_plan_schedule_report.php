@@ -189,8 +189,8 @@ $check(str_contains($appRoutes, "requireRouteAccess('/production-plans/print-nex
 // --- View contracts ---
 $reportView = (string)file_get_contents($root . '/apps/Manufacturing/modules/ProductionPlans/Views/report.php');
 $check(!str_contains($reportView, 'DB::'), 'module report view contains no database queries');
-$check(str_contains($reportView, 'action="/apps/manufacturing/production-plans/report"'),
-    'report selector posts to the canonical report route');
+$check(str_contains($reportView, "'/apps/manufacturing/production-plans/report/fragment' : '/apps/manufacturing/production-plans/report'"),
+    'report selector posts to the canonical report route by default and to the fragment route when embedded (Pass 516)');
 $check(str_contains($reportView, '/apps/manufacturing/production-plans/export?organization_id=')
     && str_contains($reportView, '/apps/manufacturing/production-plans/print-next-two-weeks?organization_id=')
     && str_contains($reportView, '/apps/manufacturing/production-plans/print-next-two-weeks-pdf?organization_id='),
