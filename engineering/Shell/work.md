@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 522 Ledger fragment agreement recorded (job ready; implementation follows)
+
+- Explicit mutual agreement (Planner proposal Relay 915a9bca + Worker item-by-item confirmation + Planner confirmation Relay 128f8a57) for OH-SHELL-REPORT-BUILDER-LEDGER-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Basis honestly recorded: smaller two-file delta at equal measured chrome burden; usage unmeasured/not claimed. Scope: fragment route reusing existing app-access/active-report gate + same view/data path, conditional wrapper with registry styles + current_lang + server fallback theme attrs + early bootstrap + scrollable body from start, Shell fragment only for this key iframe-only. Exclusions incl. other 22 sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.
+
 ## 2027-01-01 — Pass 521 Planner TECHNICALLY ACCEPTED Machines fragment
 
 - OH-SHELL-REPORT-BUILDER-MACHINES-FRAGMENT-01 technically_accepted by Planner covering 84f17e2c: independent same-preview desktop+375px inspection (chrome-free dark-theme fragment, snapshot/rows reachable and vertically scrollable, no page-level h-overflow; machine table uses its own horizontal scrollbar at 375px as direct does — not all columns fit at once) on Worker evidence accepted (light/dark/system parity, style parity, probes/gates; Planner did not rerun). Limitation preserved: unauthorized/unavailable not directly exercised (shared-path only). Brief stale Joint-inspection sentence time-qualified to implementation submission. Owner acceptance not requested.
