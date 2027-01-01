@@ -2227,6 +2227,57 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-SHELL-REPORT-BUILDER-QCPLANS-FRAGMENT-01
+  milestone: OH-SHELL-SURFACE
+  title: "Report Builder QC Plans chromeless fragment"
+  objective: "Remove nested application chrome from the QC Plans Sections preview while preserving the direct report and its existing behavior"
+  status: ready
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: "Planner-Worker mutual agreement Relay 0a87b281 under Owner module-owned-fragment direction and standing in-project scoped authorization"
+    text: "Single-source extension only: QC Plans fragment route reusing existing $renderQcPlanReport gate closure (requireRouteAccess('/qc-plans') + session + findActiveReport 404) and same view/data path (view own findActiveReport + queries unchanged), view omits wrapper only for fragment response (registry styles, current_lang html lang, server fallback theme attributes, early bootstrap, scrollable body, fragment-only report-key wrapping), Shell fragment URL only for manufacturing.qc_plans.range used only for Sections iframes; direct/View/print-PDF routes unchanged. Stop and return evidence if gate/availability/data/styles/theme/scrollability/key-wrapping cannot be preserved within this scope"
+    scope_in:
+    - apps/Manufacturing/modules/QCPlans/routes.php fragment route reusing existing $renderQcPlanReport closure
+    - apps/Manufacturing/modules/QCPlans/Views/report.php conditional wrapper + fragment styles/theme/scrollable body/report-key wrapping (view queries unchanged)
+    - apps/Shell/Services/ReportHubService.php fragment URL only for manufacturing.qc_plans.range
+    - apps/Shell/Tests/probe_report_hub_builder.php focused regression assertions
+    scope_out:
+    - No other-source fragments, shared header/wrapper or Shell layout changes, new embed layer
+    - No Merged/CSV/provider changes, data/filter/permission changes, database work, grants or deployment; print/PDF routes unchanged
+  acceptance:
+    criteria:
+    - Desktop+375px QC Plans fragment has no nested banner/navigation/search; heading, snapshot and available rows or empty state visible and reachable; full report key readable inside frame at 375px; no page-level horizontal overflow; table-internal scrolling matches direct
+    - Fragment and direct report content, styles and theme match including stored light/dark/system preferences with contrast at least 4.5:1 where a table renders
+    - Direct route/gate and print/PDF routes unchanged; unauthenticated behavior matches
+    - Other sources and Merged/CSV behavior unchanged
+    - Relevant probes/gates pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; non-exercisable row/access cases recorded as limitations
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - /Applications/ServBay/bin/php apps/Shell/Tests/probe_report_hub_builder.php
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-SHELL-REPORT-BUILDER-QCPLANS-FRAGMENT-01.md
+    history: docs/active/OH-SHELL-REPORT-BUILDER-QCPLANS-FRAGMENT-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Mutual agreement recorded before code (Relay 0a87b281); job ready, implementation follows in next commit and becomes claimed only when implementation+evidence complete. Single-source QC Plans only; other sources/shared wrappers/Merged/CSV/print-PDF untouched.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-SHELL-REPORT-BUILDER-ASSEMBLYENTRIES-FRAGMENT-01
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Assembly Entries chromeless fragment"

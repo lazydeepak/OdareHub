@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 525 QC Plans fragment agreement recorded (job ready; implementation follows)
+
+- Explicit mutual agreement (Planner proposal Relay 0a87b281 + Worker item-by-item confirmation + Planner confirmation same relay) for OH-SHELL-REPORT-BUILDER-QCPLANS-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Gate/view clarification source-verified: $renderQcPlanReport closure requireRouteAccess('/qc-plans') + session + findActiveReport 404, view also own findActiveReport before queries - both preserved. Scope incl. fragment-only locale/theme-bootstrap/styles/scrollable body/report-key wrapping from start, Shell fragment only for this key iframe-only, direct/View/print-PDF unchanged. Exclusions incl. other 19 sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.
+
 ## 2027-01-01 — Pass 524 Planner TECHNICALLY ACCEPTED Assembly Entries fragment
 
 - OH-SHELL-REPORT-BUILDER-ASSEMBLYENTRIES-FRAGMENT-01 technically_accepted by Planner covering 5f77da64: joint same-preview desktop+375x812 inspection (chromeless fragment, heading/snapshot visible, empty-state reachable, 375px key wraps client==scroll 275, no page h-overflow, dark theme consistent both views) on Worker evidence accepted as reported (Planner did not rerun). Limitations preserved: no rows in preview account so row-level rendering unverified (no row-level claim); unauthorized/unavailable not directly exercised (shared-path only). Brief stale Joint-inspection sentence time-qualified to implementation submission. Owner acceptance not requested; single-source scope only.
