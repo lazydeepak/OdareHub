@@ -60,3 +60,16 @@ Worker recheck (served demo, account `admin`):
 - Probes/gates rerun: builder 159/159 incl. updated placement assertion, hub 15/15, route-drift 69/69, CSS-ownership + operator-confinement PASS, progress check ok.
 
 Status unchanged: job remains claimed, technical acceptance pending Planner re-inspection of the corrected preview.
+
+## Planner technical acceptance (Pass 515, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** (covering implementation c6a916e4 and correction f026d84b), Relay 01598e21.
+
+Planner inspection evidence (fresh served preview):
+- Desktop 1414x770: filters and main both start at y=304px — same grid row; main left, filters right; document scroll width equals client width.
+- 375x812: filters start at y=375px, main at y=1179px — filters reachable before the long previews; document scroll width equals client width.
+- DOM order is filters before main at both sizes, matching the agreed keyboard/reading order. Recorded desktop limitation preserved: keyboard and assistive-technology users encounter the filter rail before the main actions and preview content on desktop (visual layout unchanged).
+- Source diff confirms explicit desktop `grid-row:1` placement on both grid items and `grid-row:auto` reset at the narrow breakpoint.
+- Worker evidence for focus order, print behavior, regression checks, probes and gates reviewed; Planner did not rerun the reported commands.
+
+Explicitly outside this verdict: repeated full chrome inside Sections previews and other separate issues remain unresolved. Owner acceptance not requested for this routine in-scope fix; technical acceptance does not imply it.

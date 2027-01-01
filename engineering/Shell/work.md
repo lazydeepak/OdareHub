@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 515 Planner TECHNICALLY ACCEPTED Report Builder mobile filters (+ correction)
+
+- OH-SHELL-REPORT-BUILDER-MOBILE-FILTERS-01 technically_accepted by Planner covering c6a916e4 + correction f026d84b: fresh preview desktop 1414x770 filters/main both y=304 same row (main left, filters right, scrollWidth == clientWidth), 375x812 filters y375 before main y1179, DOM filters-before-main both sizes; source diff confirms grid-row:1 placement + narrow reset; Worker evidence reviewed (not rerun). Recorded desktop limitation preserved: keyboard/AT users meet filter rail before main actions/preview content on desktop. Repeated Sections chrome/other separate issues outside verdict; Owner acceptance not requested for this routine fix.
+
 ## 2027-01-01 — Pass 515 correction: desktop grid-row placement for Report Builder filters/main
 
 - Planner inspection found first implementation put desktop filters/main on different rows (1414px: filters y304, main y1066) despite correct 375px behavior; acceptance declined, job stays claimed. Correction CSS-only: grid-row:1 on both main (col1) and filters (col2) desktop, grid-column/row auto reset at <=860px; probe assertion updated. Recheck: desktop 1046px both tops 304 (delta 0), main left116/filters right745, DOM filters-first; 375px unchanged (aside 375 before main 1179, summary-fit/badges/CSV intact, no overflow); probes 159/15/69 + gates PASS. Pending Planner re-inspection; no status/verdict change.

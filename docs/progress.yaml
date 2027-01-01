@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder filters before previews on narrow screens"
   objective: "Make Report Builder filters reachable before users scroll through long section previews on narrow screens, with DOM/keyboard/AT order controls-first and desktop visual layout preserved"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2259,8 +2259,8 @@ jobs:
     - Worker and Planner inspect same rendered preview desktop+375px before technical acceptance
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Corrected after Planner review (Pass 515): desktop grid-row:1 added on main+filters (same row) with <=860px auto reset; Worker recheck desktop 1046px both tops 304 delta 0 main-left/filters-right, 375px unchanged filters-before-previews, probes 159/15/69 + gates PASS. Job remains claimed (status unchanged) pending Planner re-inspection of corrected preview at desktop+375 before technical acceptance. Desktop filters-first keyboard/reading order limitation as recorded.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 515, Relay 01598e21) covering c6a916e4 + correction f026d84b: fresh preview desktop 1414x770 filters/main both y=304 same row (main left, filters right, scrollWidth == clientWidth), 375x812 filters y375 before main y1179, DOM filters-before-main both sizes; diff confirms grid-row:1 + narrow reset; Worker evidence reviewed (not rerun). Recorded desktop limitation: keyboard/AT users encounter filter rail before main actions/preview content. Owner acceptance not requested for this routine fix. Repeated Sections chrome and other separate issues remain unresolved.'
   provenance:
     derived_from: []
   extensions: {}
