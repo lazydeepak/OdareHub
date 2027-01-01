@@ -49,3 +49,17 @@ Worker evidence (implementation commit after agreement record `e41f8e9f`; served
 Probes/gates: builder probe 172/172 PASS exit 0 (incl. 2 new Pass 520 assertions); hub probe 15/15; route-drift 75/75 (71 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 4→5 for Coverage routes new registration); php -l clean on touched PHP; progress check ok.
 
 Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+
+## Correction agreement after Planner inspection (fragment body clipping)
+
+Planner inspection of the accepted-candidate preview found the 9 Coverage rows present in the DOM but clipped by the fragment body: global `body{height:100vh/100dvh;overflow:hidden}` from Shell `shell-layout.css:830-838` (loaded by the fragment's registry styles for parity) fixes the standalone fragment body to the iframe viewport height (measured 565px at desktop) with no scroll path, while the last row bottom sits at ~1314px. Row visibility therefore failed the acceptance intent of this job.
+
+Planner-Worker agreement for the bounded correction (Relay 6477cb0b, 2027-01-01), recorded before code: add only a fragment-head body override (`body{height:auto;min-height:0;overflow-y:auto}`) in the Coverage fragment view, after the stylesheet links. It stays within the already agreed module-owned fragment view and the existing row-visibility acceptance requirement. No shared Shell CSS, builder iframe sizing, other fragments, or data behavior changes. The same latent mechanism in other fragments is recorded as separate follow-on candidates, not fixed here. Job remains `claimed`; technical acceptance remains pending Planner re-inspection.
+
+Revised measurable recheck:
+- Desktop + 375px: fragment vertical content scrollable; last of 9 rows can be brought into view. Report frame height, body clientHeight/scrollHeight, overflow, visible-row result.
+- No horizontal overflow in Builder or fragment.
+- Snapshot values and rows match the direct report.
+- Direct report retains existing wrapper/body behavior.
+- Other fragments, Merged mode, CSV, and global-pool semantics unchanged.
+- Relevant probes/gates pass; same-preview Worker + Planner inspection afterwards. Stop-and-return if the local fragment-view correction cannot meet these checks without changing shared Shell behavior or expanding scope.

@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 520 correction agreement recorded (Coverage fragment body clipping; implementation follows)
+
+- Planner-Worker agreement for bounded correction only: fragment-head body override (height:auto;min-height:0;overflow-y:auto) in Coverage fragment view after stylesheet links, staying within agreed module-owned scope and existing row-visibility acceptance. Root cause traced to Shell shell-layout.css global body{height:100dvh;overflow:hidden} loaded for style parity into standalone fragment (measured body 565px overflow hidden, last row bottom ~1314px). Shared Shell CSS, builder iframe sizing, other fragments (latent same mechanism, separate candidates), Merged/CSV/data untouched. Amended recheck criteria in brief (scrollable rows reachable desktop+375, no h-overflow, direct/content parity); job remains claimed pending re-inspection.
+
 ## 2027-01-01 — Pass 520 Coverage fragment implemented (Worker evidence; Planner inspection pending)
 
 - Single-source extension under confirmed mutual agreement: Coverage fragment reusing existing app-access/active-report gate, conditional-wrapper view (registry styles, current_lang lang; no form in view), global-pool query/data semantics unchanged with no org scoping added; Shell fragment only for manufacturing.coverage.overview iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Evidence in brief: desktop+375 frame chromeless with snapshot+9 rows visible (fragment-vs-direct content identical sample), direct full chrome intact, style parity 34/34, locale ja/en, unauth curl parity 302 x2 (unauthorized by shared-path construction, limitation recorded); probes 172/15/75, gates PASS, PHPStan OK (baseline router 4->5). Claimed (implementation+evidence complete) pending Planner same-preview inspection.
