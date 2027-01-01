@@ -35,7 +35,7 @@ final class ReportHubService
      */
     private const ROUTES = [
         'manufacturing.assembly_entries.execution' => ['view' => '/apps/manufacturing/assembly-queue/report', 'fragment' => '/apps/manufacturing/assembly-queue/report/fragment', 'export' => '/apps/manufacturing/assembly-queue/export'],
-        'manufacturing.assembly_plans.readiness' => ['view' => '/apps/manufacturing/assembly-plans/report', 'export' => '/apps/manufacturing/assembly-plans/export'],
+        'manufacturing.assembly_plans.readiness' => ['view' => '/apps/manufacturing/assembly-plans/report', 'fragment' => '/apps/manufacturing/assembly-plans/report/fragment', 'export' => '/apps/manufacturing/assembly-plans/export'],
         'manufacturing.coverage.overview' => ['view' => '/apps/manufacturing/coverage/report', 'fragment' => '/apps/manufacturing/coverage/report/fragment', 'export' => '/apps/manufacturing/coverage/export'],
         'manufacturing.daily_orders.overview' => ['view' => '/apps/manufacturing/daily-orders/report', 'fragment' => '/apps/manufacturing/daily-orders/report/fragment', 'export' => '/apps/manufacturing/daily-orders/export'],
         'manufacturing.dispatch_entries.execution' => ['view' => '/apps/manufacturing/dispatch-entries/report', 'fragment' => '/apps/manufacturing/dispatch-entries/report/fragment', 'export' => '/apps/manufacturing/dispatch-entries/export'],

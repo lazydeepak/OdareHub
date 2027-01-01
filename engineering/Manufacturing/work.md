@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 526 Assembly Plans report fragment implemented
+
+- Fragment route added reusing existing $assemblyPlansReport closure (requireRouteAccess('/manufacturing/assembly-plans') + AssemblyPlanService::requireAvailability() 503 preserved) and same view path (view own findActiveReport + approximation queries unchanged, no org scoping added); view omits admin wrapper only in fragment mode (registry styles, current_lang html lang + server theme fallback attrs + early bootstrap, scrollable body, card backdrop suppression, report-key wrapping), direct full report unchanged. Shell Builder consumes fragment only for this source in Sections iframes. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-ASSEMBLYPLANS-FRAGMENT-01 (desktop+375 chromeless, snapshot/empty state, key wraps 271==271 at 375, theme/style parity, unauth parity; unauthorized by shared-path construction); claimed pending Planner inspection.
+
 ## 2027-01-01 — Pass 526 Assembly Plans fragment agreement recorded
 
 - Mutual agreement recorded before code for single-source Assembly Plans module-owned fragment (existing $assemblyPlansReport closure + requireAvailability + same view/data path reused incl. view findActiveReport/approximation semantics, conditional wrapper view with styles/theme/scrollable body/key wrapping). Job ready; implementation follows; claimed only after implementation+evidence complete.

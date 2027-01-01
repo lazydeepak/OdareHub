@@ -23,11 +23,12 @@ $assemblyPlansDetail = function () use ($view) {
     return null;
 };
 
-$assemblyPlansReport = function () use ($view) {
+$assemblyPlansReport = function (bool $fragment = false) use ($view) {
     Auth::requireRouteAccess('/manufacturing/assembly-plans');
     AssemblyPlanService::requireAvailability();
     $view->render('AssemblyPlans::report.php', [
         'pageTitle' => 'Assembly Plan Report',
+        'fragment' => $fragment,
     ]);
     return null;
 };
@@ -99,6 +100,9 @@ $router->get('/apps/manufacturing/assembly-workbench', function () {
     exit;
 });
 $router->get('/apps/manufacturing/assembly-plans/report', $assemblyPlansReport);
+$router->get('/apps/manufacturing/assembly-plans/report/fragment', function () use ($assemblyPlansReport) {
+    return $assemblyPlansReport(true);
+});
 $router->get('/apps/manufacturing/assembly-plans/export', $assemblyPlansExport);
 $router->get('/apps/manufacturing/assembly-plans/detail', $assemblyPlansDetail);
 $router->post('/apps/manufacturing/assembly-plans/update', $assemblyPlansUpdate);

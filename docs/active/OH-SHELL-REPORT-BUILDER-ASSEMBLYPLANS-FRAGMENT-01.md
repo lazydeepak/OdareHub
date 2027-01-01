@@ -34,4 +34,19 @@ If the existing route gate, availability behavior, view/data path, styles, theme
 
 ## Evidence
 
-Pending implementation (job `ready` at agreement; becomes `claimed` only when implementation and evidence are complete, before Planner review).
+Worker evidence (implementation commit after agreement record `6f7087c2`; served demo `odarehub.local.com`, account username `admin`). Per criterion — expected, actual, verdict:
+
+| Criterion | Expected | Actual | Verdict |
+|---|---|---|---|
+| Desktop pilot frame chromeless + usable | No nested banner/sidebar/search; heading/snapshot/empty state visible and scrollable | Sections iframe src = `/apps/manufacturing/assembly-plans/report/fragment` (View link remains full route); frame: banner false, navs 0, search false, heading "Assembly Plans Readiness Report", Plan Coverage Snapshot present (all-zero counts) with not-yet-provisioned approximation notice, 0 rows; html scrollHeight 766 > clientHeight 692, overflowY auto; key fits, lang="en", theme dark, card backdrop none | PASS (rows limitation noted) |
+| 375px pilot frame + key wrap | Same, full report key readable inside frame, no sideways scroll | Builder (iframe emulation innerWidth 371): aside top 346 before main 1150, no document overflow; Assembly frame innerWidth 308: banner false, navs 0, search false, heading/snapshot/notice present, 0 rows; report-key element clientWidth == scrollWidth (271), `overflow-wrap:anywhere` — full `manufacturing.assembly_plans.readiness` readable inside frame | PASS (rows limitation noted) |
+| Theme parity (stored prefs) | Fragment matches direct for light/dark/system; readable contrast | Per stored preference (`light-liquid-glass`, `dark-liquid-glass`, `system-liquid-glass` set in this browser, removed afterwards): fragment dataset (theme/mode/color-style/preference/scheme) **identical to direct** in every case (system resolves dark in this browser on both pages); computed card/body colors identical per preference (dark rgb(237,244,255), light rgb(22,36,61)); no table element rendered in empty state on either page, so parity is established by identical computed colors/dataset rather than a standalone table contrast ratio | PASS |
+| Direct full route unchanged | Full chrome + existing gate/availability | Direct fetch: banner true, 34 stylesheets — unchanged; closure/view availability paths reused verbatim | PASS |
+| Stylesheet parity | Fragment readable without chrome | Fragment head: server fallback theme attrs (header derivation) + early bootstrap before registry styles + `ipm-logo.css` + scrollable-body/report-key/backdrop overrides; measured vs full: 34/34 hrefs, 0 missing/0 extra; `?lang=ja` → lang="ja", `?lang=en` restores en | PASS |
+| Unauthenticated parity | Fragment matches full route | curl no-cookie: both full and fragment → 302 `/login` | PASS |
+| Unauthorized / unavailable-report | Match full route | Not directly exercised with an unauthorized account; parity by construction — fragment reuses identical `$assemblyPlansReport` closure (`requireRouteAccess('/manufacturing/assembly-plans')` + `requireAvailability()` 503 preserved) and same view path (`findActiveReport` + approximation queries unchanged, no org scoping added). Recorded limitation | PASS by shared-path construction (limitation noted) |
+| Other sources + Merged/CSV unchanged | No behavior change | Only Assembly Plans ROUTES entry gained `fragment`; Sections CSV absence, badges (30), summary-fit and filters-first intact at 375px | PASS |
+
+Probes/gates: builder probe 186/186 PASS exit 0 (incl. 2 new Pass 526 assertions); hub probe 15/15; route-drift 81/81 (77 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 10→11 for AssemblyPlans routes new registration); php -l clean on touched PHP; progress check ok.
+
+Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
