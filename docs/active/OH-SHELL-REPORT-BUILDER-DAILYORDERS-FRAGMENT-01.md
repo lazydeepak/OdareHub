@@ -44,3 +44,14 @@ Worker evidence (implementation commit after agreement record `0807fc07`; served
 Probes/gates: builder probe 166/166 PASS exit 0 (incl. 2 new Pass 517 assertions); hub probe 15/15; route-drift 72/72 (68 actions); CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 4→5 for DailyOrders routes new registration); php -l clean on touched PHP; progress check ok.
 
 Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+
+## Planner technical acceptance (Pass 517, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** (covering implementation b417141a), Relay 279dd08b.
+
+Planner inspection evidence:
+- Diff reviewed; served Builder inspected at desktop and 375px: Daily Orders iframe uses the fragment route, shows heading and organization control, no nested navigation/search chrome, no horizontal overflow.
+- Form action targets the fragment route; Planner submitted it with organization ID blank and verified the iframe stayed on the fragment route and retained the required-selection message.
+- Direct-route, access, style-parity and probe/gate results accepted from Worker evidence; Planner did not rerun commands.
+
+Limitations preserved explicitly: the preview account had **no organization selected**, so the required-selection state was verified but **actual order rows were not inspected** — no row-level visual verification is claimed. Unauthorized/unavailable-report cases were not directly exercised (shared-path construction only, as recorded above). Owner acceptance not requested for this routine in-scope closeout; acceptance is limited to the agreed single-source fragment.

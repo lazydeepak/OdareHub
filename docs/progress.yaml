@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Daily Orders chromeless fragment"
   objective: "Remove duplicated application chrome from the Daily Orders Sections preview via a module-owned fragment, keeping direct full-report page and all other Builder sources unchanged"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2259,8 +2259,8 @@ jobs:
     - Relevant Builder/Daily Orders/route/gate probes pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; non-exercisable access cases recorded as limitations
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 517): single-source Daily Orders module-owned fragment reusing existing gate/data path; Shell fragment URL only for manufacturing.daily_orders.overview Sections iframes, direct/View full routes unchanged, other 27/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless/usable with org form to fragment, direct full chrome intact, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 166/15/72, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 517, Relay 279dd08b) covering b417141a: diff reviewed + served desktop+375px inspection (fragment iframe chrome-free with heading/org control, form targets fragment, blank-org submit stayed on fragment with required-selection message, no overflow) on Worker evidence accepted (style parity/access/probes/gates; Planner did not rerun). Limitations preserved: preview account had no organization selected so actual order rows were not inspected (no row-level visual verification claimed); unauthorized/unavailable parity not directly exercised (shared-path construction only). Owner acceptance not requested for this routine in-scope closeout; single-source scope only.'
   provenance:
     derived_from: []
   extensions: {}
