@@ -2273,7 +2273,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 523): single-source Dispatch Entries module-owned fragment reusing existing app-access/active-report gate and view dispatch-query data path (semantics preserved); Shell fragment URL only for manufacturing.dispatch_entries.execution Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless with snapshot/empty state scrollable — 0 rows, row-level limitation noted; theme stored light/dark/system parity vs direct, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 180/15/78, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'Correction implemented (Pass 523): Dispatch fragment report key wraps (report-key-value overflow-wrap:anywhere in fragment head only; direct computed behavior unchanged). Worker recheck in brief (375px key client==scroll 271 right291<=308 anywhere; desktop fits; direct overflow-wrap normal; snapshot present; builder probe 180/180, hub 15/15, drift 78/78). Claimed pending Planner re-inspection of corrected preview at desktop+375 before technical acceptance.'
   provenance:
     derived_from: []
   extensions: {}

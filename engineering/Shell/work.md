@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 523 correction: Dispatch fragment report key wraps at 375px
+
+- Planner mobile inspection found unbreakable report-key token clipped in 308px fragment frame (measured scroll 320 > client 303, overflow-wrap normal). Bounded correction in Dispatch fragment view only: report-key-value class + fragment-head overflow-wrap:anywhere alongside scrollable-body override; direct computed overflow-wrap remains normal. Recheck: 375px key client==scroll 271 right291<=308 anywhere, desktop fits, snapshot present, no builder overflow; builder probe 180/180, hub 15/15, drift 78/78. Claimed pending Planner re-inspection.
+
 ## 2027-01-01 — Pass 523 Dispatch Entries fragment implemented (Worker evidence; Planner inspection pending)
 
 - Single-source extension under confirmed mutual agreement: DispatchEntries fragment reusing existing app-access/active-report gate + same view dispatch-query path (data semantics unchanged), conditional-wrapper view with registry styles + server fallback theme attrs + early bootstrap + scrollable body from start; Shell fragment only for manufacturing.dispatch_entries.execution iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Evidence in brief: desktop+375 frame chromeless (snapshot/empty state, 0 rows limitation noted), theme stored light/dark/system parity with direct, style parity 34/34, locale ja/en, unauth curl parity 302 x2 (unauthorized by shared-path construction, limitation recorded); probes 180/15/78, gates PASS, PHPStan OK (baseline router 30->31). Claimed (implementation+evidence complete) pending Planner same-preview inspection.

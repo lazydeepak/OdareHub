@@ -146,7 +146,7 @@ foreach ($fragmentStyles as $fragmentStyle) {
 }
 ?>
   <link rel="stylesheet" href="/assets/branding/ipm-logo.css">
-  <style>body{height:auto;min-height:0;overflow-y:auto}</style>
+  <style>body{height:auto;min-height:0;overflow-y:auto}.report-key-value{overflow-wrap:anywhere}</style>
 </head>
 <body>
 <?php endif; ?>
@@ -167,7 +167,7 @@ foreach ($fragmentStyles as $fragmentStyle) {
   <?php if (is_array($report)): ?>
     <div class="row u-style-f679ea63c2">
       <div class="ui-block">
-        <div class="ui-block"><strong> <?= e($tt('dispatch_entries.report_key_label')) ?> </strong> <?= e((string)($report['report_key'] ?? '-')) ?></div>
+        <div class="ui-block report-key-value"><strong> <?= e($tt('dispatch_entries.report_key_label')) ?> </strong> <?= e((string)($report['report_key'] ?? '-')) ?></div>
         <div class="muted"><strong>Owner:</strong> <?= e((string)($report['owner'] ?? 'module')) ?> &middot; <strong>Scope:</strong> <?= e((string)($report['scope'] ?? '-')) ?></div>
       </div>
       <div class="ui-block"><a class="btn" href="/apps/manufacturing/dispatch-entries/export"> <?= e($tt('dispatch_entries.open_link')) ?> </a></div>

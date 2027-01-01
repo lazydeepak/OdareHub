@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 523 correction: Dispatch report key wraps in fragment at 375px
+
+- Dispatch view report-key div gains report-key-value class; fragment-head style adds overflow-wrap:anywhere (fragment branch only) so manufacturing.dispatch_entries.execution wraps inside narrow frame instead of clipping (measured pre-fix scroll320>client303; post-fix 271==271 at 375px). Direct report computed behavior unchanged. Evidence in Shell brief; claimed pending Planner re-inspection.
+
 ## 2027-01-01 — Pass 523 Dispatch Entries report fragment implemented
 
 - Fragment route added reusing existing app-access + active-report gate; view omits admin wrapper only in fragment mode (registry styles, current_lang html lang + server theme fallback attrs + early bootstrap, scrollable body), dispatch view queries/data unchanged. Direct full report unchanged. Shell Builder consumes fragment only for this source in Sections iframes. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-DISPATCH-FRAGMENT-01 (desktop+375 chromeless, snapshot/empty state, theme/style parity, unauth parity; unauthorized by shared-path construction); claimed pending Planner inspection.

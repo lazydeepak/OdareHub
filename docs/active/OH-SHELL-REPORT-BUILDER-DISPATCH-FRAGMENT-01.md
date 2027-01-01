@@ -49,3 +49,17 @@ Worker evidence (implementation commit after agreement record `c7c06664`; served
 Probes/gates: builder probe 180/180 PASS exit 0 (incl. 2 new Pass 523 assertions; Pass 517 sample source moved to QC Entries, still fragment-less); hub probe 15/15; route-drift 78/78 (74 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 30→31 for DispatchEntries routes new registration); php -l clean on touched PHP; progress check ok.
 
 Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+
+## Correction after Planner review (report-key clipping at 375px)
+
+Planner mobile inspection found the unbreakable report-key token (`manufacturing.dispatch_entries.execution`) clipped inside the 308px-wide fragment frame while the direct report shows the full key at the same viewport; measured pre-fix element scrollWidth 320 > clientWidth 303 with `overflow-wrap:normal`, so no row-level/acceptance claim could pass on mobile readability.
+
+Bounded correction (this commit, Dispatch fragment view only): the report-key div gains class `report-key-value` (markup-only, present in both modes) and the fragment-head style block adds `.report-key-value{overflow-wrap:anywhere}` alongside the scrollable-body override. The style exists only in the fragment branch, so the direct report's computed behavior is unchanged (verified overflow-wrap normal there). No shared Shell CSS, builder iframe sizing, routes/gates, data, or other fragments touched.
+
+Worker recheck (served demo, account `admin`):
+- 375px (iframe emulation, frame innerWidth 308): key element clientWidth 271 == scrollWidth 271, right edge 291 ≤ 308, `overflow-wrap:anywhere` — full key wraps and remains readable inside frame; banner false, snapshot present; builder no document overflow (aside top 346 before main 1150). PASS.
+- Desktop (frame innerWidth 577): key clientWidth == scrollWidth (393), heading/snapshot present, banner false. PASS.
+- Direct report: key element overflow-wrap normal (unchanged), clientWidth == scrollWidth at direct viewport, banner true. PASS.
+- Probes: builder 180/180 incl. updated Pass 523 wrappable-key assertion; hub 15/15; route-drift 78/78; progress check ok.
+
+Job remains `claimed`; technical acceptance pending Planner re-inspection of the corrected preview.
