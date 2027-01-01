@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 516 Report Builder fragments pilot job recorded (implementation follows)
+
+- OH-SHELL-REPORT-BUILDER-FRAGMENTS-PILOT-01 recorded before code under Owner direction OWNER-DEC-20270101-BUILDER-FRAGMENTS-PILOT + Planner-Worker agreement Relay 2bda46e2: module-owned chromeless fragments for Production Plans + Materials only, reusing existing gates/data paths (Plans declared permission + org admission, org form resubmits to fragment; Materials app-access/global data unchanged, no org scoping claimed/added), Shell mapping fragment URLs used only for Sections iframes (View/direct links stay full-page, other 28 unchanged), fragment styles without chrome. Exclusions: shared header/wrapper, embed layer, other-source fragments, providers, CSV/filter semantics, DB/grants/deployment. Stop-and-return if gates/styles cannot be preserved in module-owned routes/views. Joint desktop+375 inspection required before acceptance.
+
 ## 2027-01-01 — Pass 515 Planner TECHNICALLY ACCEPTED Report Builder mobile filters (+ correction)
 
 - OH-SHELL-REPORT-BUILDER-MOBILE-FILTERS-01 technically_accepted by Planner covering c6a916e4 + correction f026d84b: fresh preview desktop 1414x770 filters/main both y=304 same row (main left, filters right, scrollWidth == clientWidth), 375x812 filters y375 before main y1179, DOM filters-before-main both sizes; source diff confirms grid-row:1 placement + narrow reset; Worker evidence reviewed (not rerun). Recorded desktop limitation preserved: keyboard/AT users meet filter rail before main actions/preview content on desktop. Repeated Sections chrome/other separate issues outside verdict; Owner acceptance not requested for this routine fix.

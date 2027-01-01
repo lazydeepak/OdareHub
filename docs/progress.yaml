@@ -2227,6 +2227,59 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-SHELL-REPORT-BUILDER-FRAGMENTS-PILOT-01
+  milestone: OH-SHELL-SURFACE
+  title: "Report Builder chromeless fragments pilot (Production Plans + Materials)"
+  objective: "Remove duplicated application chrome from Sections previews for Production Plans and Materials via module-owned fragments, keeping direct full-report pages and all other Builder sources unchanged"
+  status: claimed
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: Planner-Worker agreement Relay 2bda46e2 under Owner direction OWNER-DEC-20270101-BUILDER-FRAGMENTS-PILOT
+    text: "Bounded pilot only: module-owned fragment routes/views reusing existing gates/data paths for the two pilot reports; fragment URLs for exactly two Shell source keys used only for Sections iframes; direct/View routes unchanged; stop and return for renewed agreement if gates/styles cannot be preserved within module-owned routes/views + Shell mapping"
+    scope_in:
+    - ProductionPlans module fragment route + scheduleReport fragment variant + conditional-wrapper view (org form resubmits to fragment)
+    - MaterialManagement module fragment route + conditional-wrapper view (global-data behavior unchanged, no org scoping added)
+    - apps/Shell/Services/ReportHubService.php fragment URLs for exactly manufacturing.production_plans.next_two_weeks and manufacturing.material_management.overview
+    - apps/Shell/Views/reports/build.php iframe src fragment preference (View links unchanged)
+    - Focused route/builder/gate regression assertions in existing Shell builder probe
+    scope_out:
+    - No shared header/wrapper changes, registered embed layer, or fragments for other sources
+    - No provider expansion, filter/data semantics changes, new authorization grants, database/migration/deployment
+  acceptance:
+    criteria:
+    - Desktop+375px both pilot frames show report content without nested banner/sidebar/topbar search; Plans org selection usable in frame; Materials content/actions usable
+    - Direct full-report URLs still show full chrome with existing access checks
+    - Fragment access matches full route for unauthenticated/unauthorized/unavailable cases (as measurable; limitations recorded)
+    - Other 28 previews keep existing routes; Merged mode and CSV behavior unchanged
+    - Fragment stylesheet approach recorded and styling compared with direct reports
+    - Relevant probes/gates PASS with per-case expected/actual/PASS-or-FAIL; joint desktop+375 inspection before technical acceptance
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - /Applications/ServBay/bin/php apps/Shell/Tests/probe_report_hub_builder.php
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-SHELL-REPORT-BUILDER-FRAGMENTS-PILOT-01.md
+    history: docs/active/OH-SHELL-REPORT-BUILDER-FRAGMENTS-PILOT-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Agreement recorded before code (Relay 2bda46e2 under OWNER-DEC-20270101-BUILDER-FRAGMENTS-PILOT); implementation follows in next commit. Worker evidence + claimed status after implementation; Planner same-preview inspection before technical acceptance.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-SHELL-REPORT-BUILDER-MOBILE-FILTERS-01
   milestone: OH-SHELL-SURFACE
   title: "Report Builder filters before previews on narrow screens"
