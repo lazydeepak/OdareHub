@@ -49,4 +49,15 @@ Worker evidence (implementation commit after agreement record `10379176`; served
 
 Probes/gates: builder probe 176/176 PASS exit 0 (incl. 2 new Pass 521 assertions); hub probe 15/15; route-drift 76/76 (72 actions); shell-CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 14→15 for Machines routes new registration); php -l clean on touched PHP; progress check ok.
 
-Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.
+Joint inspection at implementation submission: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px was still required at that point and the job became `claimed` with the implementation commit (implementation and evidence complete), technical state pending Planner review. That inspection was later completed and the job technically accepted in Pass 521 — see the Planner technical acceptance section below.
+
+## Planner technical acceptance (Pass 521, 2027-01-01)
+
+Planner verdict recorded by Worker in canonical register: **technically_accepted** for the agreed single-source scope, covering implementation 84f17e2c, Relay 173b5400.
+
+Planner inspection evidence:
+- Independently inspected the same served preview at desktop and 375px: fragment is chrome-free, keeps the dark theme, and its content is vertically scrollable; fleet snapshot and machine rows are reachable, with no page-level horizontal overflow.
+- Mobile detail recorded accurately: at 375px the machine table uses its own horizontal scrollbar, as the direct report does — **not all columns fit at once**; no claim is made that they do. Page-level (document) horizontal overflow remains absent.
+- Direct route retains full chrome. Implementation diff reviewed; Worker light/dark/system checks and probe/gate results accepted as reported; Planner did not rerun commands.
+
+Limitations preserved: unauthorized/unavailable access was not directly exercised (shared-path construction only). Owner acceptance is not requested for this routine in-scope closeout.

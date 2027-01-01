@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Machines chromeless fragment"
   objective: "Remove nested application chrome from the Machines Sections preview with a module-owned fragment, preserving the direct full report route and all other behavior"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2258,8 +2258,8 @@ jobs:
     - Relevant probes/gates pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; non-exercisable access cases recorded as limitations
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2273,7 +2273,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 521): single-source Machines module-owned fragment reusing existing gate/view fleet-query path (global semantics preserved, no org scoping added); Shell fragment URL only for manufacturing.machines.overview Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless with snapshot+6 rows scrollable to last row, theme stored light/dark/system parity vs direct with contrast 15.25:1/13.23:1, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 176/15/76, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 521, Relay 173b5400) covering 84f17e2c: independent same-preview desktop+375px inspection (chrome-free dark-theme fragment, snapshot/machine rows reachable and vertically scrollable, no page-level h-overflow; machine table uses its own horizontal scrollbar at 375px as direct does, not all columns fit at once) on Worker evidence accepted as reported (light/dark/system parity, contrast, style parity, probes/gates; Planner did not rerun). Limitation preserved: unauthorized/unavailable not directly exercised (shared-path construction only). Owner acceptance not requested for this routine in-scope closeout.'
   provenance:
     derived_from: []
   extensions: {}
