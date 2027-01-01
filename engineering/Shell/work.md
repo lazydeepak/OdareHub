@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 514 Report Builder CSV honesty implemented (Worker evidence; Planner review pending)
+
+- Sections mode no longer shows CSV action; direct Sections format=csv 302s to localized Merged-only notice (never source-list attachment, listing fallback removed); Merged CSV exports merged data, header-only when schema known/no rows, localized no-data redirect when no exportable schema (columns beyond __source). Evidence per case in brief: Sections UI desktop+375 PASS (no CSV link), direct PASS, populated merged PASS (baseline header/rows), empty-schema PASS (header-only plans), no-schema PASS; probes builder 157/157, hub 15/15, route-drift 69/69, gates PASS, PHPStan OK. Claimed pending Planner independent review + rendered inspection; repeated chrome + mobile filters untouched.
+
 ## 2027-01-01 — Pass 514 Report Builder CSV honesty job recorded (implementation follows)
 
 - OH-SHELL-REPORT-BUILDER-CSV-HONESTY-01 recorded in register before code (Planner-Worker agreement Relay 6ed4e70d): Sections mode shows no CSV action; direct Sections format=csv never returns source-list attachment (localized Merged-only response); Merged CSV exports merged data, header-only when schema known but no rows, localized no-data response when no exportable schema. Keep merged data/filters/auth/CSV-safety unchanged. Exclusions: providers, repeated chrome/wrapper, mobile filter relocation, presets, Designer/E1, DB/migrations/grants/deployment. Per-case PASS/FAIL evidence + joint desktop/375 inspection required before technical acceptance.

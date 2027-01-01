@@ -2261,7 +2261,7 @@ jobs:
       mode: planner_required
       state: pending
       by: null
-    verification: legacy_unmeasured
+    verification: measured
     owner:
       state: pending
       by: null
@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Agreement recorded before code (Relay 6ed4e70d); implementation follows in next commit. Repeated chrome and mobile filter placement remain separate work. Worker evidence + claimed status to be recorded after implementation; Planner review/inspection before technical acceptance.'
+  next_action: 'Implemented (Pass 514): Sections CSV action removed + direct Sections csv redirects to localized Merged-only notice (listing fallback deleted); Merged CSV header-only when schema known, localized no-data redirect when no exportable schema. Worker per-case evidence measured in brief (all PASS: Sections UI desktop+375 no CSV link, direct Sections no attachment, populated merged baseline header/rows, empty-schema header-only, no-schema localized notice; probes 157/15/69, gates PASS, PHPStan OK). Claimed pending Planner independent evidence review + rendered Sections/Merged inspection at desktop+375 before technical acceptance. Repeated chrome and mobile filter placement remain separate work.'
   provenance:
     derived_from: []
   extensions: {}

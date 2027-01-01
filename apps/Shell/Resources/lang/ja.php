@@ -381,6 +381,8 @@ return [
     'reports.builder_mode_merged' => '統合テーブル',
     'reports.builder_capability_merged' => '統合テーブル',
     'reports.builder_capability_sections_only' => '別セクション',
+    'reports.builder_csv_requires_merged' => 'CSV エクスポートは統合テーブルモードでのみ利用できます。',
+    'reports.builder_csv_no_data' => '現在の選択ではエクスポートする統合レポートデータがありません。',
     'reports.builder_view_type' => '表示',
     'reports.builder_layout_stacked' => '縦積み',
     'reports.builder_layout_grid' => 'グリッド',

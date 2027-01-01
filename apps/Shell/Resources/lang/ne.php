@@ -381,6 +381,8 @@ return [
     'reports.builder_mode_merged' => 'मर्ज तालिका',
     'reports.builder_capability_merged' => 'मर्ज तालिका',
     'reports.builder_capability_sections_only' => 'छुट्टै सेक्सन',
+    'reports.builder_csv_requires_merged' => 'CSV निर्यात मर्ज तालिका मोडमा मात्र उपलब्ध छ।',
+    'reports.builder_csv_no_data' => 'हालको चयनका लागि निर्यात गर्न मर्ज गरिएको रिपोर्ट डेटा छैन।',
     'reports.builder_view_type' => 'दृश्य',
     'reports.builder_layout_stacked' => 'ठाडो',
     'reports.builder_layout_grid' => 'ग्रिड',

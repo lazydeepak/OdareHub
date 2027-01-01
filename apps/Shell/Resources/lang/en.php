@@ -381,6 +381,8 @@ return [
     'reports.builder_mode_merged' => 'Merged table',
     'reports.builder_capability_merged' => 'Merged table',
     'reports.builder_capability_sections_only' => 'Separate section',
+    'reports.builder_csv_requires_merged' => 'CSV export is available in Merged table mode only.',
+    'reports.builder_csv_no_data' => 'No merged report data to export for the current selection.',
     'reports.builder_view_type' => 'View',
     'reports.builder_layout_stacked' => 'Stacked',
     'reports.builder_layout_grid' => 'Grid',

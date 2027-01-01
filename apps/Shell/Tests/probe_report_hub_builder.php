@@ -254,6 +254,16 @@ $assert(str_contains($css, '.report-builder-sources-panel{flex:1 1 100%;min-widt
 $assert(count(\Apps\Shell\Services\ReportMergeService::providerKeys()) === 9, 'Pass 513 exactly 9 merged-table provider keys registered (remaining hub sources are sections-only)');
 $assert(str_contains($viewSource, 'ReportMergeService::providerKeys()') && str_contains($viewSource, 'report-builder-capability') && str_contains($viewSource, 'builder_capability_merged') && str_contains($viewSource, 'builder_capability_sections_only'), 'Pass 513 sources panel labels each source merged-table vs separate-section from providerKeys()');
 $assert(str_contains($css, '.report-builder-capability{'), 'Pass 513 capability labels styled in owning Shell CSS');
+$assert(str_contains($routesSource, 'csv_requires_merged') && str_contains($routesSource, 'csv_no_data') && str_contains($routesSource, "\$key !== '__source'"), 'Pass 514 direct Sections CSV redirects with localized notice; empty merged schema detected beyond internal Source column');
+$assert(!str_contains($routesSource, "'report_key', 'title', 'view_url'"), 'Pass 514 source-list CSV fallback attachment removed (Sections CSV never downloads a listing)');
+$assert(str_contains($viewSource, "\$mode === 'merged' && \$csvUrl !== ''") && str_contains($viewSource, 'builder_csv_requires_merged') && str_contains($viewSource, 'builder_csv_no_data'), 'Pass 514 CSV action renders only in Merged mode with localized notices');
+foreach (['en', 'ja', 'ne'] as $locale) {
+    $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
+    $assert(
+        str_contains($lang, "'reports.builder_csv_requires_merged'") && str_contains($lang, "'reports.builder_csv_no_data'"),
+        $locale . ' catalog carries Pass 514 CSV notice strings'
+    );
+}
 foreach (['en', 'ja', 'ne'] as $locale) {
     $lang = (string)file_get_contents(APP_ROOT . '/apps/Shell/Resources/lang/' . $locale . '.php');
     $assert(

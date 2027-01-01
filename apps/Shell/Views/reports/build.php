@@ -19,6 +19,8 @@ $merged = is_array($merged ?? null) ? $merged : null;
 $pdfUrl = (string)($pdfUrl ?? '');
 $csvUrl = (string)($csvUrl ?? '');
 $pdfUnavailable = !empty($pdfUnavailable);
+$csvRequiresMerged = !empty($csvRequiresMerged);
+$csvNoData = !empty($csvNoData);
 $sourceByKey = [];
 foreach ($builderSources as $sourceRow) {
     $sourceByKey[(string)($sourceRow['report_key'] ?? '')] = $sourceRow;
@@ -98,6 +100,12 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
   <?php if ($pdfUnavailable): ?>
     <p class="muted"><?= e($tt('reports.builder_pdf_unavailable')) ?></p>
   <?php endif; ?>
+  <?php if ($csvRequiresMerged): ?>
+    <p class="muted"><?= e($tt('reports.builder_csv_requires_merged')) ?></p>
+  <?php endif; ?>
+  <?php if ($csvNoData): ?>
+    <p class="muted"><?= e($tt('reports.builder_csv_no_data')) ?></p>
+  <?php endif; ?>
 
   <form method="get" action="/apps/shell/reports/build">
     <input type="hidden" name="state_submitted" value="1">
@@ -172,7 +180,7 @@ $frameUrlFor = static function (array $source) use ($effectiveFor): string {
           <?php if ($pdfUrl !== ''): ?>
             <a class="btn" href="<?= e($pdfUrl) ?>" target="_blank" rel="noopener"><?= e($tt('reports.builder_pdf_save')) ?></a>
           <?php endif; ?>
-          <?php if ($csvUrl !== ''): ?>
+          <?php if ($mode === 'merged' && $csvUrl !== ''): ?>
             <a class="btn" href="<?= e($csvUrl) ?>"><?= e($tt('reports.builder_csv_save')) ?></a>
           <?php endif; ?>
         </div>

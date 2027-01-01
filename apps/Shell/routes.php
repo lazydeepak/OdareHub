@@ -169,30 +169,38 @@ $router->get('/apps/shell/reports/build', function () use ($view) {
         );
     }
     if (($_GET['format'] ?? '') === 'csv') {
+        if (($state['mode'] ?? '') !== 'merged') {
+            $query = $_GET;
+            unset($query['format']);
+            $query['csv_requires_merged'] = '1';
+            header('Location: /apps/shell/reports/build?' . http_build_query($query), true, 302);
+            exit;
+        }
+        $mergedColumns = is_array($merged) ? (array)($merged['columns'] ?? []) : [];
+        $exportableKeys = array_values(array_filter(
+            array_keys($mergedColumns),
+            static fn ($key): bool => $key !== '__source'
+        ));
+        if ($exportableKeys === []) {
+            $query = $_GET;
+            unset($query['format']);
+            $query['csv_no_data'] = '1';
+            header('Location: /apps/shell/reports/build?' . http_build_query($query), true, 302);
+            exit;
+        }
         $csvSafe = static function (mixed $value): string {
             $text = is_scalar($value) ? (string)$value : '';
             return preg_match('/^[=+\-@\t\r]/', $text) === 1 ? "'" . $text : $text;
         };
         $stream = fopen('php://temp', 'r+');
-        if ($stream !== false && is_array($merged) && ($merged['rows'] ?? []) !== []) {
-            fputcsv($stream, array_values(array_map(static fn (mixed $v): string => $csvSafe($v), array_values((array)$merged['columns']))));
-            foreach ((array)$merged['rows'] as $csvRow) {
+        if ($stream !== false) {
+            fputcsv($stream, array_values(array_map(static fn (mixed $v): string => $csvSafe($v), array_values($mergedColumns))));
+            foreach ((array)($merged['rows'] ?? []) as $csvRow) {
                 $cells = [];
-                foreach (array_keys((array)$merged['columns']) as $csvKey) {
+                foreach (array_keys($mergedColumns) as $csvKey) {
                     $cells[] = $csvSafe($csvRow[$csvKey] ?? '');
                 }
                 fputcsv($stream, $cells);
-            }
-        } elseif ($stream !== false) {
-            fputcsv($stream, ['report_key', 'title', 'view_url']);
-            foreach ($sources as $sourceRow) {
-                if (in_array((string)($sourceRow['report_key'] ?? ''), $state['selectedKeys'], true)) {
-                    fputcsv($stream, [
-                        $csvSafe($sourceRow['report_key'] ?? ''),
-                        $csvSafe($sourceRow['title'] ?? ''),
-                        $csvSafe($sourceRow['view_url'] ?? ''),
-                    ]);
-                }
             }
         }
         $csvBody = '';
@@ -241,6 +249,8 @@ $router->get('/apps/shell/reports/build', function () use ($view) {
         'pdfUrl' => '/apps/shell/reports/build?' . http_build_query($pdfQuery),
         'csvUrl' => '/apps/shell/reports/build?' . http_build_query($csvQuery),
         'pdfUnavailable' => (($_GET['pdf_unavailable'] ?? '') === '1'),
+        'csvRequiresMerged' => (($_GET['csv_requires_merged'] ?? '') === '1'),
+        'csvNoData' => (($_GET['csv_no_data'] ?? '') === '1'),
     ]);
     return null;
 });

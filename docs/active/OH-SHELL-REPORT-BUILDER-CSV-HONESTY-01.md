@@ -34,4 +34,20 @@ For each case report the exact request or probe, expected behavior, actual statu
 
 ## Evidence
 
-Pending implementation (Worker evidence + claimed status to be recorded here; Planner independently reviews evidence and rendered result before technical acceptance).
+Worker evidence (implementation commit `a2955d1c` record → this commit; served demo `odarehub.local.com`, account username `admin`). Per case — request/probe, expected, actual, verdict:
+
+| Case | Expected | Actual | Verdict |
+|---|---|---|---|
+| Sections UI, desktop | No CSV data-download action | Main actions = Print / Save PDF, PDF / Save only; no CSV link | PASS |
+| Sections UI, 375px (iframe emulation, innerWidth 371) | No CSV action; no page sideways scroll | Actions = Print / Save PDF, PDF / Save; `scrollWidth ≤ clientWidth` | PASS |
+| Direct Sections `format=csv` (production-plans source) | No source-list attachment; localized Merged-only response | 302 → builder `csv_requires_merged=1` HTML notice "CSV export is available in Merged table mode only."; `Content-Disposition: null`; listing header absent | PASS |
+| Merged populated CSV (machines) | Attachment with merged columns + rows, unchanged | 200 `text/csv`, attachment `reports-*.csv`, header `Source,Machine,Section,Status,"Today Jobs","Open Jobs"` + data rows (baseline-identical) | PASS |
+| Merged empty with schema (production-plans, 0 rows on demo) | Header-only CSV attachment with known schema | 200 `text/csv` attachment; single header line `Source,Date,Part,Machine,"Planned Qty",Status` | PASS |
+| Merged no exportable schema (procurement-only selection) | Localized no-data response; no source-list attachment | 302 → builder `csv_no_data=1` HTML notice "No merged report data to export for the current selection."; disposition null; listing header absent | PASS |
+| Merged UI link, desktop | CSV action present in Merged mode | Actions include "CSV / Save" in merged mode | PASS |
+
+Probes/gates: builder probe 157/157 PASS exit 0 (incl. 6 new Pass 514 assertions: redirect/no-data handling, listing-fallback removal, Merged-only gating, en/ja/ne strings); hub probe 15/15; route-drift 69/69; shell-CSS-ownership + operator-confinement gates PASS; PHPStan `[OK]` exit 0; php -l clean (routes, view, 3 lang files); progress check ok. Existing merged data/filters/authorization and CSV-safety (`$csvSafe`) unchanged — diff limited to CSV branch gating/schema handling, view link gating + two notices, lang keys, probe assertions.
+
+Joint inspection: Worker rendered/fetch verification recorded above; Planner independent review of this evidence and rendered Sections/Merged inspection at desktop + 375px still required before technical acceptance (job remains claimed, technical state pending).
+
+Separate unresolved items preserved, untouched: repeated full chrome inside Sections previews (decision-gated); mobile filter placement after previews.
