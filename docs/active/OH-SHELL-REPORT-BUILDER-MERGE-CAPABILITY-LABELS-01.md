@@ -36,7 +36,7 @@ Worker evidence (implementation commit, served demo `odarehub.local.com`, accoun
 - Rendered desktop (1046px, panel expanded): 30/30 sources badged — 9 "Merged table", 21 "Separate section", 0 missing; checked defaults unchanged (Production Plan Next Two Weeks + Materials & Supply Report); summary intact; no document overflow.
 - Merged default pair preserved: merged GET for the two defaults renders 8 Materials rows with Production Plans named under "No rows in current filters" — same output/notices as pre-change baseline.
 - Rendered 375px (same-origin 375px iframe emulation, innerWidth 371, panel expanded): 9/21 badge counts; sampled badges inside viewport; summary-fit regression holds (panel right 342 == parent right, root 359 ≤ 371, summary ellipsizes inside card); no document overflow; Mode/View/Apply present.
-- Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance (job remains claimed, technical state pending).
+- Joint inspection at implementation submission: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px was still required at that point and the job remained claimed (technical state pending). That inspection was later completed and the job technically accepted in Pass 513 — see the Planner technical acceptance section below.
 
 Separate unresolved items preserved, untouched: repeated full chrome inside Sections previews; sections-mode CSV listing behavior.
 
