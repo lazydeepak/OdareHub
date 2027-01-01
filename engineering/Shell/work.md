@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 521 Machines fragment agreement recorded (job ready; implementation follows)
+
+- Explicit mutual agreement (Planner proposal Relay 964a56fc + Worker item-by-item confirmation + Planner confirmation Relay 7de6a270) for OH-SHELL-REPORT-BUILDER-MACHINES-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Basis honestly recorded: measured visible fleet content (snapshot+6 rows desktop/375) and smaller delta vs QC empty state; usage frequency unmeasured/not claimed. Scope: fragment route reusing existing gate closure + same view/data path, conditional wrapper with registry styles + current_lang + server fallback theme attrs + early bootstrap + scrollable body from start, Shell fragment only for this key iframe-only. Exclusions incl. other 23 sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.
+
 ## 2027-01-01 — Pass 520 Planner TECHNICALLY ACCEPTED Coverage fragment (incl. scroll + theme corrections)
 
 - OH-SHELL-REPORT-BUILDER-COVERAGE-FRAGMENT-01 technically_accepted by Planner covering through 1101ade4: independent same-preview desktop+375x812 inspection (dark mode fragment/direct theme attributes and table colors matched, vertically scrollable with all 9 rows after scrolling, no horizontal overflow either viewport) on Worker evidence accepted (light/dark/system parity, contrast 15.25:1/13.23:1, probes/gates; Planner did not rerun). Limitations preserved: unauthorized/unavailable not directly exercised (shared-path only); global-pool behavior preserved with no org scoping added. Stale inspection-pending sentences time-qualified to their submission points. Owner acceptance not requested.
