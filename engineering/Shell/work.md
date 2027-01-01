@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 517 Daily Orders fragment implemented (Worker evidence; Planner inspection pending)
+
+- Single-source extension only: DailyOrders fragment route reuses existing gate closure + controller report data/admission path (fragment flag threaded controller->view), view omits wrapper only in fragment mode with registry-loop styles + current_lang() html lang, org form resubmits to fragment while embedded; Shell ROUTES fragment only for manufacturing.daily_orders.overview, Builder iframes prefer it, View/direct full routes unchanged, other 27 + Merged/CSV untouched. Evidence in brief: desktop+375 frame chromeless/usable, direct full chrome intact, style parity 34/34, locale fetch ja/en, unauth curl parity 302 x2 (unauthorized by shared-path construction, limitation recorded); probes 166/15/72, gates PASS, PHPStan OK (baseline router 4->5 DailyOrders routes). Claimed (implementation+evidence complete) pending Planner same-preview inspection.
+
 ## 2027-01-01 — Pass 517 Daily Orders fragment agreement confirmed (job ready; implementation follows)
 
 - Planner confirmed (Relay 85d199ae) Owner go-ahead supersedes earlier Stay-idle answer and confirmed objective/scope/exclusions/stop/acceptance for OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01 single-source extension only (other 27 unchanged). Job set ready (claimed only after implementation+evidence complete). Recorded before code; implementation follows in next commit.

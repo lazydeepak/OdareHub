@@ -389,7 +389,7 @@ final class DailyOrdersController
      * A query failure renders a localized unavailable state instead of the
      * previous misleading zero-demand summary.
      */
-    public static function report(View $view): void
+    public static function report(View $view, bool $fragment = false): void
     {
         $report = \Apps\Manufacturing\Services\ModuleReportRegistryService::findActiveReport('manufacturing.daily_orders.overview');
         if (!is_array($report)) {
@@ -401,6 +401,7 @@ final class DailyOrdersController
         $admission = self::resolveReportAdmission();
         $data = [
             'report' => $report,
+            'fragment' => $fragment,
             'selection_state' => $admission['state'],
             'organization_id' => $admission['organization_id'],
             'eligible_organization_ids' => $admission['eligible'],

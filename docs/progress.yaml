@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Daily Orders chromeless fragment"
   objective: "Remove duplicated application chrome from the Daily Orders Sections preview via a module-owned fragment, keeping direct full-report page and all other Builder sources unchanged"
-  status: ready
+  status: claimed
   priority:
     value: null
     set_by: documented_order
@@ -2261,7 +2261,7 @@ jobs:
       mode: planner_required
       state: pending
       by: null
-    verification: legacy_unmeasured
+    verification: measured
     owner:
       state: pending
       by: null
@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Agreement confirmed and recorded (Relay 85d199ae); job ready, implementation follows in next commit and becomes claimed only when implementation+evidence complete. Single-source Daily Orders only; other 27/shared wrappers/Merged/CSV untouched.'
+  next_action: 'Implemented (Pass 517): single-source Daily Orders module-owned fragment reusing existing gate/data path; Shell fragment URL only for manufacturing.daily_orders.overview Sections iframes, direct/View full routes unchanged, other 27/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless/usable with org form to fragment, direct full chrome intact, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 166/15/72, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
   provenance:
     derived_from: []
   extensions: {}

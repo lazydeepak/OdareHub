@@ -2,6 +2,7 @@
 $tt = static function (string $key): string {
   return t($key);
 };
+$fragment = !empty($fragment);
 $report = $report ?? null;
 $selectionState = (string)($selection_state ?? 'required');
 $organizationId = (int)($organization_id ?? 0);
@@ -13,7 +14,32 @@ $eligibleCount = (int)($eligible_count ?? 0);
 $evidenceUnavailable = !empty($evidence_unavailable);
 $ready = $selectionState === 'ready' && $summary !== null && !$evidenceUnavailable;
 ?>
+<?php if (!$fragment): ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-open.php'; ?>
+<?php else: ?>
+<!doctype html>
+<html lang="<?= e(function_exists('current_lang') ? (string)current_lang() : 'en') ?>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= e($tt('daily_orders.daily_orders_report_title')) ?></title>
+<?php
+require_once APP_ROOT . '/apps/Shell/Services/StyleRegistryService.php';
+$fragmentStyles = array_merge(
+    \Apps\Shell\Services\StyleRegistryService::globals(),
+    \Apps\Shell\Services\StyleRegistryService::forSurface('admin', [])
+);
+foreach ($fragmentStyles as $fragmentStyle) {
+    $fragmentStyleUrl = (string)($fragmentStyle['url'] ?? '');
+    if ($fragmentStyleUrl !== '') {
+        echo '  <link rel="stylesheet" href="' . e($fragmentStyleUrl) . '?v=' . e((string)($fragmentStyle['version'] ?? '1')) . '">' . "\n";
+    }
+}
+?>
+  <link rel="stylesheet" href="/assets/branding/ipm-logo.css">
+</head>
+<body>
+<?php endif; ?>
 
 <!-- print styles: @media print exception follows the approved module print pattern -->
 <style>
@@ -56,7 +82,7 @@ $ready = $selectionState === 'ready' && $summary !== null && !$evidenceUnavailab
 
 <?php if (is_array($report)): ?>
 <div class="card no-print">
-  <form method="get" action="/apps/manufacturing/daily-orders/report">
+  <form method="get" action="<?= e($fragment ? '/apps/manufacturing/daily-orders/report/fragment' : '/apps/manufacturing/daily-orders/report') ?>">
     <div class="row">
       <label class="control-field-compact">
         <span class="control-label"><?= e($tt('daily_orders.report_organization_label')) ?></span>
@@ -160,4 +186,9 @@ $ready = $selectionState === 'ready' && $summary !== null && !$evidenceUnavailab
 </div>
 <?php endif; ?>
 
+<?php if (!$fragment): ?>
 <?php require APP_ROOT . '/public/views/layouts/admin-wrapper-close.php'; ?>
+<?php else: ?>
+</body>
+</html>
+<?php endif; ?>

@@ -29,4 +29,18 @@ No other-source fragments, shared header/wrapper changes, new embed layer, provi
 
 ## Evidence
 
-Pending implementation under the confirmed agreement above (job `ready`; becomes `claimed` only when implementation and evidence are complete, before Planner review).
+Worker evidence (implementation commit after agreement record `0807fc07`; served demo `odarehub.local.com`, account username `admin`). Per criterion — expected, actual, verdict:
+
+| Criterion | Expected | Actual | Verdict |
+|---|---|---|---|
+| Desktop pilot frame chromeless + usable | No nested banner/sidebar/search; heading, organization control, filters, content visible | Sections iframe src = `/apps/manufacturing/daily-orders/report/fragment` (View link remains full route); frame: banner false, navs 0, search false, heading "Daily Orders Report", `organization_id` control present, form action = fragment route, lang="en" | PASS |
+| 375px pilot frame | Same, no sideways scroll | Builder (iframe emulation innerWidth 371): aside top 375 before main 1179, no document overflow; Daily Orders frame located with banner false, navs 0, heading present, org control present, form action fragment | PASS |
+| Direct full route unchanged | Full chrome + existing gate | Direct fetch: banner true, navs 1, 34 stylesheets — unchanged | PASS |
+| Stylesheet parity | Fragment readable without chrome | Fragment head uses StyleRegistry globals + admin surface loop + `ipm-logo.css` (pilot pattern, `current_lang()` for `<html lang>`); measured vs full: 34/34 hrefs, 0 missing, 0 extra; `?lang=ja` fetch returns lang="ja", `?lang=en` restores en | PASS |
+| Unauthenticated parity | Fragment matches full route | curl no-cookie: both full and fragment → 302 `/login` | PASS |
+| Unauthorized / unavailable-report | Match full route | Not directly exercised with an unauthorized account; parity by construction — fragment reuses the identical gate closure and `DailyOrdersController::report` data/admission path. Recorded limitation | PASS by shared-path construction (limitation noted) |
+| Other 27 + Merged/CSV unchanged | No behavior change | Only Daily Orders ROUTES entry gained `fragment`; Merged Daily Orders CSV spot-check returns attachment with merged header `Source,Date,Part,Customer,Qty,Shortage,Status`; Sections CSV absence regression intact (30 badges, summary-fit intact at 375px) | PASS |
+
+Probes/gates: builder probe 166/166 PASS exit 0 (incl. 2 new Pass 517 assertions); hub probe 15/15; route-drift 72/72 (68 actions); CSS-ownership + operator-confinement PASS; PHPStan `[OK]` exit 0 (baseline `$router` count 4→5 for DailyOrders routes new registration); php -l clean on touched PHP; progress check ok.
+
+Joint inspection: Worker rendered verification recorded above; Planner same-preview inspection at desktop + 375px still required before technical acceptance. Job becomes `claimed` with this implementation commit (implementation and evidence complete), technical state pending Planner review.

@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 517 Daily Orders report fragment (Report Builder Sections)
+
+- DailyOrders module-owned fragment route added reusing existing app-access + active-report gate and controller report/admission data path; fragment variant threaded through DailyOrdersController::report($view,$fragment) to view, which omits admin wrapper only in fragment mode (registry styles, current_lang html lang) and posts org form to fragment route. Direct full report unchanged. Shell Builder consumes fragment only for this source in Sections iframes. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-DAILYORDERS-FRAGMENT-01 (desktop+375 chromeless/usable, style parity 34/34, unauth parity; unauthorized by shared-path construction); claimed pending Planner inspection.
+
 ## 2027-01-01 — Pass 516 Production Plans + Materials report fragments pilot
 
 - Fragment routes added reusing existing gates/data (Plans: route-access + declared permission + org admission via scheduleReport fragment variant, org form posts to fragment; Materials: app-access + active-report, global-data view unchanged). Views render content without admin wrapper only in fragment mode (registry styles; 34/34 parity measured). Direct full reports unchanged. Shell Builder pilot iframes consume fragments; other sources unchanged. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-FRAGMENTS-PILOT-01; claimed pending Planner inspection.

@@ -8,7 +8,7 @@ use Plugins\DailyOrders\Controllers\DailyOrdersController;
 require_once __DIR__ . '/Controllers/DailyOrdersController.php';
 require_once APP_ROOT . '/apps/Manufacturing/Services/ModuleReportRegistryService.php';
 
-$renderDailyOrdersReport = function() use ($view) {
+$renderDailyOrdersReport = function(bool $fragment = false) use ($view) {
     Auth::requireAppAccess('manufacturing');
     Auth::bootSession();
     $report = ModuleReportRegistryService::findActiveReport('manufacturing.daily_orders.overview');
@@ -17,10 +17,13 @@ $renderDailyOrdersReport = function() use ($view) {
         echo t('common.report_unavailable');
         return null;
     }
-    DailyOrdersController::report($view);
+    DailyOrdersController::report($view, $fragment);
     return null;
 };
 $router->get('/apps/manufacturing/daily-orders/report', $renderDailyOrdersReport);
+$router->get('/apps/manufacturing/daily-orders/report/fragment', function () use ($renderDailyOrdersReport) {
+    return $renderDailyOrdersReport(true);
+});
 $router->get('/daily-orders/report', function() {
     $query = $_SERVER['QUERY_STRING'] ?? '';
     $target = '/apps/manufacturing/daily-orders/report' . ($query !== '' ? ('?' . $query) : '');
