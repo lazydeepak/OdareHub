@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 519 Planner TECHNICALLY ACCEPTED Production Entries fragment
+
+- OH-SHELL-REPORT-BUILDER-PRODUCTIONENTRIES-FRAGMENT-01 technically_accepted by Planner covering b417141a-equivalent PE implementation b9fe8d6e: diff reviewed + same-preview desktop/375px inspection (fragment chromeless, heading/controls visible, no overflow, 375px filters before preview, form action fragment) on Worker evidence as reported. Limitations preserved: no organization selected so rows unverified (no row-level claim); unauthorized parity by shared-path construction only, not directly exercised. Stale Joint-inspection sentence time-qualified to implementation submission. Owner acceptance not requested; single-source scope only.
+
 ## 2027-01-01 — Pass 519 Production Entries fragment implemented (Worker evidence; Planner inspection pending)
 
 - Single-source extension under confirmed mutual agreement: ProductionEntries fragment reusing existing app-access/active-report gate + controller monitoring admission/data path (fragment flag threaded to view), conditional wrapper + registry styles + current_lang lang, org form to fragment; Shell fragment only for manufacturing.production_entries.overview iframe use, direct/View unchanged, other sources/Merged/CSV untouched. Evidence in brief: desktop+375 frame chromeless/usable (rows 0 required-selection state, row-level unverified), direct full chrome intact, style parity 34/34, locale ja/en, unauth curl parity 302 x2 (unauthorized by shared-path construction, limitation recorded); probes 170/15/74, gates PASS, PHPStan OK (baseline router 24->25). Claimed (implementation+evidence complete) pending Planner same-preview inspection.

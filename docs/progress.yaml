@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Production Entries chromeless fragment"
   objective: "Remove nested application chrome from the Production Entries Sections preview with a module-owned fragment, preserving the direct full report route and all other behavior"
-  status: claimed
+  status: technically_accepted
   priority:
     value: null
     set_by: documented_order
@@ -2259,8 +2259,8 @@ jobs:
     - Relevant probes/gates pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; unavailable access cases and no-organization row limitation recorded honestly
     technical:
       mode: planner_required
-      state: pending
-      by: null
+      state: accepted
+      by: Planner
     verification: measured
     owner:
       state: pending
@@ -2274,7 +2274,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Implemented (Pass 519): single-source Production Entries module-owned fragment reusing existing gate/monitoring admission/data path; Shell fragment URL only for manufacturing.production_entries.overview Sections iframes, direct/View full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless/usable with org form to fragment — rows 0 required-selection state, row-level unverified; direct full chrome intact, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 170/15/74, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
+  next_action: 'TECHNICALLY ACCEPTED by Planner (Pass 519, Relay 50bd87a3) covering b9fe8d6e: diff reviewed + same-preview desktop+375px inspection (fragment chromeless, heading/controls visible, no overflow, 375px filters before preview, form action fragment) on Worker evidence as reported. Limitations preserved: no organization selected so rows unverified (no row-level claim); unauthorized/unavailable parity not directly exercised (shared-path construction only). Owner acceptance not requested for this routine in-scope closeout; single-source scope only.'
   provenance:
     derived_from: []
   extensions: {}
