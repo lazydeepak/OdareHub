@@ -1,5 +1,9 @@
 # Manufacturing — Work
 
+## 2027-01-01 — Pass 525 QC Plans report fragment implemented
+
+- Fragment route added reusing existing $renderQcPlanReport closure (requireRouteAccess('/qc-plans') + session + findActiveReport) and same view path (view own findActiveReport + global queries unchanged); view omits admin wrapper only in fragment mode (registry styles, current_lang html lang + server theme fallback attrs + early bootstrap, scrollable body, report-key wrapping), direct full report and print/PDF unchanged. Shell Builder consumes fragment only for this source in Sections iframes. Worker evidence in Shell brief OH-SHELL-REPORT-BUILDER-QCPLANS-FRAGMENT-01 (desktop+375 chromeless, snapshot/empty state, key wraps 271==271 at 375, theme/style parity, unauth parity; unauthorized by shared-path construction); claimed pending Planner inspection.
+
 ## 2027-01-01 — Pass 525 QC Plans fragment agreement recorded
 
 - Mutual agreement recorded before code for single-source QC Plans module-owned fragment (existing $renderQcPlanReport closure + same view/data path reused incl. view findActiveReport, conditional wrapper view with styles/theme/scrollable body/key wrapping, global query semantics unchanged). Job ready; implementation follows; claimed only after implementation+evidence complete.

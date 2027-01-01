@@ -49,7 +49,7 @@ final class ReportHubService
         'manufacturing.production_queue.overview' => ['view' => '/apps/manufacturing/production-queue/report', 'fragment' => '/apps/manufacturing/production-queue/report/fragment', 'export' => '/apps/manufacturing/production-queue/export'],
         'manufacturing.products.overview' => ['view' => '/apps/manufacturing/products/report', 'export' => '/apps/manufacturing/products/export'],
         'manufacturing.qcentries.overview' => ['view' => '/apps/manufacturing/qc-entries/report', 'export' => '/apps/manufacturing/qc-entries/export', 'print' => '/apps/manufacturing/qc-entries/print', 'pdf' => '/apps/manufacturing/qc-entries/print-pdf'],
-        'manufacturing.qc_plans.range' => ['view' => '/apps/manufacturing/qc-plans/report', 'export' => '/apps/manufacturing/qc-plans/export', 'pdf' => '/apps/manufacturing/qc-plans/print-pdf'],
+        'manufacturing.qc_plans.range' => ['view' => '/apps/manufacturing/qc-plans/report', 'fragment' => '/apps/manufacturing/qc-plans/report/fragment', 'export' => '/apps/manufacturing/qc-plans/export', 'pdf' => '/apps/manufacturing/qc-plans/print-pdf'],
         'platform.organization.overview' => ['view' => '/ops/organization/report', 'export' => '/ops/organization/export'],
         'platform.qrcode.overview' => ['view' => '/qr/report', 'export' => '/qr/export'],
         'sbaio.customers.overview' => ['view' => '/apps/sbaio/customers/report', 'export' => '/apps/sbaio/customers/export'],

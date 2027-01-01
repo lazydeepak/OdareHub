@@ -2231,7 +2231,7 @@ jobs:
   milestone: OH-SHELL-SURFACE
   title: "Report Builder QC Plans chromeless fragment"
   objective: "Remove nested application chrome from the QC Plans Sections preview while preserving the direct report and its existing behavior"
-  status: ready
+  status: claimed
   priority:
     value: null
     set_by: documented_order
@@ -2260,7 +2260,7 @@ jobs:
       mode: planner_required
       state: pending
       by: null
-    verification: legacy_unmeasured
+    verification: measured
     owner:
       state: pending
       by: null
@@ -2273,7 +2273,7 @@ jobs:
     decisions: []
   conversation: null
   blockers: []
-  next_action: 'Mutual agreement recorded before code (Relay 0a87b281); job ready, implementation follows in next commit and becomes claimed only when implementation+evidence complete. Single-source QC Plans only; other sources/shared wrappers/Merged/CSV/print-PDF untouched.'
+  next_action: 'Implemented (Pass 525): single-source QC Plans module-owned fragment reusing existing $renderQcPlanReport gate closure and same view/data path (view-query global semantics preserved, no org scoping added); Shell fragment URL only for manufacturing.qc_plans.range Sections iframes, direct/View/print-PDF full routes unchanged, other sources/Merged/CSV untouched. Worker evidence measured in brief (desktop+375 frame chromeless with snapshot/empty state scrollable — 0 rows, row-level limitation noted; 375px report key wraps client==scroll 271; theme stored light/dark/system parity vs direct, style parity 34/34, locale fetch ja/en, unauth curl parity 302; unauthorized/unavailable by shared-path construction limitation recorded; probes 184/15/80, gates PASS, PHPStan OK). Claimed (implementation+evidence complete) pending Planner same-preview desktop+375 inspection before technical acceptance.'
   provenance:
     derived_from: []
   extensions: {}

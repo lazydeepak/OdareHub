@@ -97,7 +97,7 @@ $router->get('/qc-plans/print-pdf', function () { // compatibility alias redirec
     exit;
 });
 
-$renderQcPlanReport = function () use ($view) {
+$renderQcPlanReport = function (bool $fragment = false) use ($view) {
     Auth::requireRouteAccess('/qc-plans');
     Auth::bootSession();
 
@@ -108,10 +108,13 @@ $renderQcPlanReport = function () use ($view) {
         return null;
     }
 
-    $view->render('QCPlans::report.php', ['report' => $report]);
+    $view->render('QCPlans::report.php', ['report' => $report, 'fragment' => $fragment]);
     return null;
 };
 $router->get('/apps/manufacturing/qc-plans/report', $renderQcPlanReport);
+$router->get('/apps/manufacturing/qc-plans/report/fragment', function () use ($renderQcPlanReport) {
+    return $renderQcPlanReport(true);
+});
 $router->get('/qc-plans/report', function () { // compatibility alias redirect to canonical
     $query = $_SERVER['QUERY_STRING'] ?? '';
     $target = '/apps/manufacturing/qc-plans/report' . ($query !== '' ? ('?' . $query) : '');
