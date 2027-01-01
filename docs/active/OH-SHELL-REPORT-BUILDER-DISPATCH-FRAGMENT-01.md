@@ -63,3 +63,13 @@ Worker recheck (served demo, account `admin`):
 - Probes: builder 180/180 incl. updated Pass 523 wrappable-key assertion; hub 15/15; route-drift 78/78; progress check ok.
 
 Job remains `claimed`; technical acceptance pending Planner re-inspection of the corrected preview.
+
+## Correction agreement (fragment backdrop-filter wash)
+
+Planner-Worker mutual agreement (Planner proposal Relay ddbb358f; Worker explicit confirmation; Planner confirmation Relay e7dd9205, 2027-01-01), recorded before correction code. Job remains `claimed`; technical acceptance pending Planner re-inspection.
+
+Evidence basis: Planner connected-Chrome desktop captures show a broad pale wash over lower Dispatch fragment cards after reload/settling while the direct report stays dark; Worker reproduced the wash in the same connected Chrome (scroll + clip captures, persists after settle) with computed styles dark and no DOM overlay, and a runtime-only `backdrop-filter:none` repaint cleared it. Treated as a real desktop rendering defect for this target browser (compositor/backdrop-filter interaction in the scrolled iframe), pending correction + reinspection.
+
+Agreed correction (Dispatch fragment view only, fragment head): disable `backdrop-filter` and `-webkit-backdrop-filter` on `.card` in the existing fragment-head style block. Keep existing dark colors, route/gate/data behavior, report-key wrapping, direct report behavior, and all other fragments unchanged. No shared Shell CSS/layout changes.
+
+Acceptance recheck: desktop scroll-through with no pale wash and readable cards; 375px report key still wraps, empty state reachable, no page-level horizontal overflow; direct report backdrop behavior unchanged; probe assertion updated; relevant probes/gates pass; joint re-inspection before acceptance.

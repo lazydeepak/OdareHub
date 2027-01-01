@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 523 backdrop correction agreement recorded (Dispatch fragment only; implementation follows)
+
+- Mutual agreement (Relay ddbb358f proposal + Worker confirmation + Relay e7dd9205 confirmation) recorded before code: disable backdrop-filter/-webkit-backdrop-filter on .card in Dispatch fragment head only. Basis: connected-Chrome captures reproduce pale wash over lower fragment cards after scroll/settle while computed styles are dark/no overlay and runtime backdrop-off repaint cleared it - treated as real desktop rendering defect for target browser. Direct report/other fragments/shared Shell CSS untouched. Recheck criteria in brief; claimed pending re-inspection.
+
 ## 2027-01-01 — Pass 523 correction: Dispatch fragment report key wraps at 375px
 
 - Planner mobile inspection found unbreakable report-key token clipped in 308px fragment frame (measured scroll 320 > client 303, overflow-wrap normal). Bounded correction in Dispatch fragment view only: report-key-value class + fragment-head overflow-wrap:anywhere alongside scrollable-body override; direct computed overflow-wrap remains normal. Recheck: 375px key client==scroll 271 right291<=308 anywhere, desktop fits, snapshot present, no builder overflow; builder probe 180/180, hub 15/15, drift 78/78. Claimed pending Planner re-inspection.
