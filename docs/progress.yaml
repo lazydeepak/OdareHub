@@ -2227,6 +2227,57 @@ jobs:
     derived_from: []
   extensions: {}
 
+- id: OH-SHELL-REPORT-BUILDER-DISPATCH-FRAGMENT-01
+  milestone: OH-SHELL-SURFACE
+  title: "Report Builder Dispatch Entries chromeless fragment"
+  objective: "Remove nested application chrome from the Dispatch Entries Sections preview through a module-owned fragment, preserving the direct report and its existing behavior"
+  status: ready
+  priority:
+    value: null
+    set_by: documented_order
+  role_owner: worker
+  slot: null
+  depends_on: []
+  authorization:
+    ref: "Planner-Worker mutual agreement Relays d1c65702 + 9f99b1f0 under Owner module-owned-fragment direction and standing in-project scoped authorization"
+    text: "Single-source extension only: Dispatch Entries fragment route reusing existing app-access/active-report gate and same view/data path, view omits wrapper only for fragment response (registry styles, current_lang html lang, server fallback theme attributes, early bootstrap, scrollable body), Shell fragment URL only for manufacturing.dispatch_entries.execution used only for Sections iframes; direct/View routes unchanged; existing view-query data semantics preserved exactly. Stop and return evidence if gate/data/styles/theme/scrollability cannot be preserved within this scope"
+    scope_in:
+    - apps/Manufacturing/modules/DispatchEntries/routes.php fragment route reusing existing gate closure
+    - apps/Manufacturing/modules/DispatchEntries/Views/report.php conditional wrapper + fragment styles/theme/scrollable body (dispatch queries unchanged)
+    - apps/Shell/Services/ReportHubService.php fragment URL only for manufacturing.dispatch_entries.execution
+    - apps/Shell/Tests/probe_report_hub_builder.php focused regression assertions
+    scope_out:
+    - No other-source fragments, shared header/wrapper or Shell layout changes, no new embed layer
+    - No Merged/CSV/provider changes, data/filter/permission changes, database work, grants or deployment
+  acceptance:
+    criteria:
+    - Desktop+375px Dispatch fragment has no nested banner/navigation/search; heading, snapshot and available rows or empty state visible and reachable; no page-level horizontal overflow; table-internal scrolling matches direct report
+    - Fragment and direct report content, styles and theme match including stored light/dark/system preferences with contrast at least 4.5:1 where a table renders
+    - Direct route retains full chrome and existing gate; unauthenticated behavior matches
+    - Other sources and Merged/CSV behavior unchanged
+    - Relevant probes/gates pass per-case PASS/FAIL; joint desktop+375 inspection before technical acceptance; non-exercisable access cases recorded as limitations
+    technical:
+      mode: planner_required
+      state: pending
+      by: null
+    verification: legacy_unmeasured
+    owner:
+      state: pending
+      by: null
+  verify_commands:
+  - /Applications/ServBay/bin/php apps/Shell/Tests/probe_report_hub_builder.php
+  - python3 scripts/progress_tool.py check
+  records:
+    record: docs/active/OH-SHELL-REPORT-BUILDER-DISPATCH-FRAGMENT-01.md
+    history: docs/active/OH-SHELL-REPORT-BUILDER-DISPATCH-FRAGMENT-01.md
+    decisions: []
+  conversation: null
+  blockers: []
+  next_action: 'Mutual agreement recorded before code (Relays d1c65702 + 9f99b1f0); job ready, implementation follows in next commit and becomes claimed only when implementation+evidence complete. Single-source Dispatch Entries only; other sources/shared wrappers/Merged/CSV untouched.'
+  provenance:
+    derived_from: []
+  extensions: {}
+
 - id: OH-SHELL-REPORT-BUILDER-LEDGER-FRAGMENT-01
   milestone: OH-SHELL-SURFACE
   title: "Report Builder Ledger chromeless fragment"

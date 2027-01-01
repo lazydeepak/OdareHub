@@ -1,5 +1,9 @@
 # Shell — Work
 
+## 2027-01-01 — Pass 523 Dispatch Entries fragment agreement recorded (job ready; implementation follows)
+
+- Explicit mutual agreement (Planner proposal Relay d1c65702 + Worker item-by-item confirmation + Planner confirmation Relay 9f99b1f0) for OH-SHELL-REPORT-BUILDER-DISPATCH-FRAGMENT-01 single-source extension only, under Owner module-owned-fragment direction + standing scoped authorization. Basis honestly recorded: measured visible Execution Snapshot desktop+375 and smaller route/view delta; usage frequency unmeasured/not claimed. Scope: fragment route reusing existing app-access/active-report gate, conditional-wrapper view (registry styles, current_lang, server fallback theme attrs + early bootstrap, scrollable body from start), Shell fragment only for this key iframe-only, view-query semantics preserved. Exclusions incl. other 21 sources/shared wrapper/embed layer/Merged/CSV/semantics. Recorded ready before code; claimed only after implementation+evidence.
+
 ## 2027-01-01 — Pass 522 Planner TECHNICALLY ACCEPTED Ledger fragment
 
 - OH-SHELL-REPORT-BUILDER-LEDGER-FRAGMENT-01 technically_accepted by Planner covering 41d5bde0: same-preview desktop+375x812 inspection (375px page width 375 no h-overflow; fragment no nested nav/search, heading/snapshot/movement breakdown/empty state visible, frame scroll brings No-recent-movements into view; desktop heading/snapshot/empty state without nested chrome) on Worker evidence accepted as reported. Limitations preserved: 0 rows in preview account so row-level rendering unverified and no standalone table contrast measurement (no table rendered); unauthorized/unavailable not directly exercised (shared-path only). Brief stale Joint-inspection sentence time-qualified to implementation submission. Owner acceptance not requested; single-source scope only.
